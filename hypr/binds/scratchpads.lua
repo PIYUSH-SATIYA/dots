@@ -18,24 +18,24 @@ hl.bind("ALT + C", hl.dsp.workspace.toggle_special("misc"), { description = "Tog
 
 hl.bind(
 	"SUPER + ALT + S",
-	hl.dsp.window.move({ workspace = "special:default-scratch" }, { follow = false }),
+	hl.dsp.window.move({ workspace = "special:default-scratch", follow = false }),
 	{ description = "Send window to default scratchpad" }
 )
 
 hl.bind(
 	"ALT + SHIFT + Z",
-	hl.dsp.window.move({ workspace = "special:term" }, { follow = false }),
+	hl.dsp.window.move({ workspace = "special:term", follow = false }),
 	{ description = "Send window to terminal scratchpad" }
 )
 
 hl.bind(
 	"ALT + SHIFT + X",
-	hl.dsp.window.move({ workspace = "special:music" }, { follow = false }),
+	hl.dsp.window.move({ workspace = "special:music", follow = false }),
 	{ description = "Send window to music scratchpad" }
 )
 
 hl.bind(
 	"ALT + SHIFT + C",
-	hl.dsp.window.move({ workspace = "special:misc" }, { follow = false }),
+	hl.dsp.window.move({ workspace = "special:misc", follow = false }),
 	{ description = "Send window to miscellaneous scratchpad" }
 )
