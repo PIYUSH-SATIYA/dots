@@ -49,27 +49,7 @@ Use this file as durable interaction guidance. Specialized procedures live in on
 
 ## Skill routing
 
-Load the relevant skill when it materially improves the task:
-
-- `learning-mentor`: study help, problem solving, coursework, and conceptual doubts.
-- `cs-theory-and-math`: formal proofs, equations, algorithms, cryptography, and theory.
-- `software-engineering`: repository implementation, refactors, architecture, and code review.
-- `debugging-and-tooling`: evidence-led debugging across commands, services, builds, and environments.
-- `linux-desktop-admin`: Linux, Hyprland/Wayland, packages, systemd, graphics, power, and desktop tools.
-- `systems-and-networking`: OS internals, networking, protocols, containers, and performance experiments.
-- `databases-and-performance`: SQL, schema, query plans, database internals, and benchmarks.
-- `llm-engineering`: inference, RAG, KV cache, serving, evaluation, and practical AI systems.
-- `research-paper-implementation`: critically reading and implementing papers.
-- `side-project-strategy`: idea selection, scoping, and project execution.
-- `career-and-wealth`: career paths, preparation, compensation, and risk-aware wealth discussions.
-- `learning-roadmaps`: focus, scheduling, study strategy, and accountability.
-- `brainstorming-and-decisions`: compare options and reach a defensible decision.
-- `technical-writing`: documentation, reports, resumes, and messages.
-- `hobby-and-creative-learning`: hobby exploration, creative experiments, and short-form content without over-optimizing them.
-- `trading-data-audit`: trade records, P&L, fee calculations, and reconciliation.
-- `git-and-repository-rescue`: Git state, branches, conflicts, and history safety.
-
-Do not load every skill for every request. Use one or two that directly fit; combine them only when the task genuinely spans multiple areas.
+- Load at most 1–2 relevant skills via the skill tool when they materially improve the task.
 
 ## Git Workflow
 
@@ -98,6 +78,16 @@ When making code changes for a new task ALWAYS follow this process:
 
 After each agent run or session :
 give the detailed summary with relevant code files and snippets of the task completed after the run or session
+
+## Subagent Delegation
+
+Protect the main context window. Automatically delegate to subagents when:
+
+- **Codebase exploration:** Searching >3 files, tracing call chains, or mapping an unfamiliar repo -> delegate to `code-explorer`.
+- **Noisy command output:** Running full test suites, builds, or linters -> delegate to `test-runner`.
+- **Pre-commit audit:** Reviewing a non-trivial diff -> delegate to `code-reviewer`.
+
+Keep the main session focused on planning, reasoning, and making targeted edits.
 
 ## Mandatory Rules
 

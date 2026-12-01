@@ -19,6 +19,7 @@ Singleton {
 	property string wifiSsid: ""
 	property int wifiSignal: 0
 	property int brightness: 0
+	property bool brightnessAvailable: false
 	property int volume: 0
 	property bool muted: false
 	readonly property bool wifiConnected: root.wifiState === "connected"
@@ -51,6 +52,7 @@ Singleton {
 					root.wifiSsid = data.wifi_ssid
 					root.wifiSignal = data.wifi_signal
 					root.brightness = data.brightness
+					root.brightnessAvailable = data.brightness_available === true
 					root.volume = data.volume
 					root.muted = data.muted
 				} catch (error) {

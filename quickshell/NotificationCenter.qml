@@ -109,6 +109,29 @@ Scope {
 	}
 
 	PanelWindow {
+		id: centerBackdrop
+
+		visible: NotificationHub.centerOpen
+		anchors {
+			top: true
+			bottom: true
+			left: true
+			right: true
+		}
+		exclusiveZone: 0
+		focusable: false
+		color: "transparent"
+		WlrLayershell.namespace: "quickshell-notification-backdrop"
+		WlrLayershell.layer: WlrLayer.Top
+		WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+		MouseArea {
+			anchors.fill: parent
+			onClicked: NotificationHub.centerOpen = false
+		}
+	}
+
+	PanelWindow {
 		id: centerWindow
 
 		visible: NotificationHub.centerOpen
@@ -320,7 +343,7 @@ Scope {
 						width: brightnessRow.width - 22 - 44 - 20
 						height: 20
 						anchors.verticalCenter: parent.verticalCenter
-						from: 10
+						from: 0
 						to: 100
 						value: Stats.brightness
 						onMoved: brightnessCommitTimer.restart()

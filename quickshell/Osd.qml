@@ -118,7 +118,7 @@ Singleton {
 	}
 
 	function setBrightness(level) {
-		const percent = Math.max(10, Math.min(100, Math.round(level)))
+		const percent = Math.max(0, Math.min(100, Math.round(level)))
 		root.brightnessQueue.push({
 			direction: "set",
 			step: percent,

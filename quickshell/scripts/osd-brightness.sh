@@ -4,7 +4,7 @@ set -u
 
 direction="${1:-up}"
 step="${2:-5}"
-min=10
+min=0
 current=$(brightnessctl -m 2>/dev/null | awk -F, '{ gsub(/%/, "", $4); print $4 }')
 
 case "$direction" in

@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
 
-BarChunk {
+BarSliderDrawer {
 	id: root
 
 	readonly property var sink: Pipewire.defaultAudioSink
@@ -20,47 +20,25 @@ BarChunk {
 	}
 
 	visible: root.sink !== null
-	text: root.muted ? "󰝟" : root.volumeIcon(root.volume)
-	color: root.muted ? Colors.muted : Colors.foreground
+	iconText: root.muted ? "󰝟" : root.volumeIcon(root.volume)
+	iconColor: root.muted ? Colors.muted : Colors.foreground
+	value: root.volume
+	from: 0
+	to: 100
 
-	MouseArea {
-		id: audioMouse
-
-		anchors.fill: parent
-		cursorShape: Qt.PointingHandCursor
-		acceptedButtons: Qt.LeftButton | Qt.RightButton
-		hoverEnabled: true
-		onEntered: audioSlider.show()
-		onExited: audioSlider.scheduleClose()
-		onClicked: (mouse) => {
-			if (mouse.button === Qt.LeftButton) {
-				Osd.toggleMute()
-			} else {
-				Quickshell.execDetached(["pavucontrol", "-t", "4"])
-			}
-		}
-		onWheel: (wheel) => {
-			Osd.adjustVolume(wheel.angleDelta.y > 0 ? 2 : -2)
-		}
+	onIconClicked: (button) => {
+		if (button === Qt.LeftButton)
+			Osd.toggleMute()
+		else
+			Quickshell.execDetached(["pavucontrol", "-t", "4"])
 	}
-
-	BarSliderPopup {
-		id: audioSlider
-
-		anchorItem: root
-		iconText: root.muted ? "󰝟" : root.volumeIcon(root.volume)
-		value: root.volume
-		from: 0
-		to: 100
-		muted: root.muted
-		onValueMoved: (value) => {
-			Osd.setVolume(value)
-			Stats.volume = Math.round(value)
-		}
-		onValueCommitted: (value) => {
-			Osd.setVolume(value)
-			Stats.volume = Math.round(value)
-		}
+	onWheeled: (delta) => Osd.adjustVolume(delta > 0 ? 2 : -2)
+	onValueMoved: (value) => {
+		Osd.setVolume(value)
+		Stats.volume = Math.round(value)
 	}
-
+	onValueCommitted: (value) => {
+		Osd.setVolume(value)
+		Stats.volume = Math.round(value)
+	}
 }

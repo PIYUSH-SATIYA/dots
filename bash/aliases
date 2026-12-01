@@ -43,7 +43,7 @@ alias ...='cd ../..'
 alias ....='cd ../../..'
 
 # Tools 
-# alias c = 'opencode'
+alias c='opencode'
 
 # Git
 
@@ -63,3 +63,4 @@ alias obspreview='wl-mirror --backend screencopy-shm OBS'
 
 ## nvim
 alias nv='nvim .'
+

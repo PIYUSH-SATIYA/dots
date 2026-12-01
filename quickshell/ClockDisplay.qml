@@ -64,20 +64,38 @@ BarChunk {
 	}
 
 	MouseArea {
+		id: clockMouse
+
 		anchors.fill: parent
 		cursorShape: Qt.PointingHandCursor
 		acceptedButtons: Qt.LeftButton | Qt.RightButton
 		hoverEnabled: true
 		onEntered: {
+			if (!root.alternate)
+				return
+
 			calendarCloseTimer.stop()
 			root.calendarOpen = true
 		}
 		onExited: calendarCloseTimer.restart()
 		onClicked: (mouse) => {
-			if (mouse.button === Qt.LeftButton)
+			if (mouse.button === Qt.LeftButton) {
 				root.alternate = !root.alternate
-			else
+				root.calendarOpen = root.alternate
+				if (root.alternate)
+					calendarCloseTimer.stop()
+			} else {
 				Quickshell.execDetached(["kitty", "--class=peaclock", "-e", "peaclock"])
+			}
+		}
+	}
+
+	onAlternateChanged: {
+		if (root.alternate && clockMouse.containsMouse) {
+			calendarCloseTimer.stop()
+			root.calendarOpen = true
+		} else if (!root.alternate) {
+			root.calendarOpen = false
 		}
 	}
 

@@ -17,7 +17,7 @@ if [ "$shell_mode" = "quickshell" ] && command -v qs >/dev/null 2>&1; then
 		qs ipc call launcher toggle && exit 0
 		;;
 	*)
-		qs ipc call launcher open "$mode" && exit 0
+		qs ipc call launcher toggleMode "$mode" && exit 0
 		;;
 	esac
 fi

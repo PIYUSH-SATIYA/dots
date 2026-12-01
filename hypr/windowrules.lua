@@ -82,6 +82,17 @@ hl.window_rule({
 	center = true,
 })
 
+hl.window_rule({
+	name = "floating_editor",
+	match = {
+		class = "^(floating_editor)$",
+	},
+	float = true,
+	size = { 1000, 700 },
+	center = true,
+	opacity = 0.95,
+})
+
 -- -- zathura transparency
 -- hl.window_rule({
 -- 	name = "zathura_opacity",

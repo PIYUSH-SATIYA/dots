@@ -115,36 +115,83 @@ def applications():
     return items
 
 
+def clipboard_limit():
+    path = os.path.join(home(), ".config/cliphist/config")
+    fallback = 200
+
+    try:
+        with open(path, encoding="utf-8") as handle:
+            for raw in handle:
+                parts = raw.split()
+                if len(parts) >= 2 and parts[0] == "max-items":
+                    return max(1, int(parts[1]))
+    except (OSError, ValueError):
+        pass
+
+    return fallback
+
+
 def clipboard():
     result = run(["cliphist", "list"])
 
     if not result or result.returncode != 0:
         return []
 
+    image_extensions = {"png", "jpg", "jpeg", "webp", "gif", "bmp"}
     items = []
 
-    for line in result.stdout.splitlines()[:100]:
+    for line in result.stdout.splitlines()[:clipboard_limit()]:
         if "\t" not in line:
             continue
 
         identifier, preview = line.split("\t", 1)
         preview = preview.replace("\n", " ").strip()
-        name = preview[:160] or "(empty clipboard entry)"
         binary = preview.startswith("[[ binary data")
+        image_ext = ""
+        dimensions = ""
+
+        if binary:
+            for token in preview[2:-2].split():
+                lowered = token.lower()
+
+                if lowered in image_extensions:
+                    image_ext = lowered
+                elif re.fullmatch(r"\d+x\d+", token):
+                    dimensions = token
+
+        if image_ext:
+            name = "Image " + dimensions if dimensions else "Image"
+        elif binary:
+            name = preview[:160] or "(binary clipboard entry)"
+        else:
+            name = preview[:160] or "(empty clipboard entry)"
 
         items.append({
             "kind": "clipboard",
             "name": name,
-            "subtitle": "Clipboard",
-            "preview": preview[:4000],
+            "subtitle": "",
+            "preview": "" if binary else preview[:4000],
             "binary": binary,
-            "icon": "edit-paste",
+            "image": bool(image_ext),
+            "imageExt": image_ext,
+            "dimensions": dimensions,
+            "icon": "",
             "action": "clipboard",
             "arg": identifier,
-            "search": preview,
+            "search": name + " " + preview,
         })
 
     return items
+
+
+def current_theme():
+    path = os.path.join(home(), ".config/theme-system/current-theme")
+
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read().strip()
+    except OSError:
+        return ""
 
 
 def themes():
@@ -153,22 +200,23 @@ def themes():
 
     for path in glob.glob(pattern):
         name = os.path.basename(os.path.dirname(path))
+        pretty = name.replace("-", " ").replace("_", " ").title()
         entries[name] = {
             "kind": "theme",
-            "name": name,
-            "subtitle": "Theme",
-            "icon": "preferences-desktop-theme",
+            "name": pretty,
+            "subtitle": "",
+            "icon": "",
             "action": "theme",
             "arg": name,
-            "search": name,
+            "search": name + " " + pretty,
         }
 
     items = [entries[name] for name in sorted(entries, key=str.lower)]
     items.append({
         "kind": "theme",
         "name": "Wallpaper Theme",
-        "subtitle": "Dynamic theme",
-        "icon": "preferences-desktop-theme",
+        "subtitle": "",
+        "icon": "",
         "action": "dynamic",
         "arg": "",
         "search": "wallpaper theme dynamic",
@@ -192,18 +240,21 @@ def wallpapers():
             continue
 
         relative = os.path.relpath(path, root)
+        parent = os.path.dirname(relative)
+        theme = parent.split(os.sep)[0] if parent else ""
 
         items.append({
             "kind": "wallpaper",
-            "name": relative,
-            "subtitle": "Wallpaper",
-            "icon": "image-x-generic",
+            "name": os.path.splitext(os.path.basename(path))[0],
+            "subtitle": theme,
+            "theme": theme,
+            "icon": "",
             "action": "wallpaper",
             "arg": path,
             "search": relative,
         })
 
-    items.sort(key=lambda item: item["name"].lower())
+    items.sort(key=lambda item: (item["theme"].lower(), item["name"].lower()))
     return items
 
 
@@ -427,6 +478,7 @@ def main():
             "clipboard": clipboard(),
             "themes": themes(),
             "wallpapers": wallpapers(),
+            "wallpaperTheme": current_theme(),
             "keybinds": keybinds(),
             "windows": windows(),
             "symbols": symbols(),

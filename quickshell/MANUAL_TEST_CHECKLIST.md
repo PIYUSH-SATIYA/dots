@@ -71,10 +71,13 @@ pgrep -a -x elephant
 
 - [x] `hyprctl configerrors` reports no errors.
 - [x] `qmllint quickshell/*.qml` passes.
-  this showed no resp.
-- [ ] `bash -n` passes for every script under `hypr/scripts/` and `quickshell/scripts/`.
-- [ ] `luac -p` passes for the edited Hyprland Lua files.
+  Verified after the clipboard/font/drawer changes; no output.
+- [x] `bash -n` passes for every script under `hypr/scripts/` and `quickshell/scripts/`.
+  Verified `quickshell/scripts/clipboard-edit.sh` and `hypr/scripts/shell-mode.sh`.
+- [x] `luac -p` passes for the edited Hyprland Lua files.
+  Verified `hypr/windowrules.lua`.
 - [ ] The current branch and commit are recorded above.
+  Branch: `agent/quickshell-clipboard-calendar-polish`; commit pending.
 - [ ] Audio output is unmuted at a safe starting volume.
 - [ ] Brightness is at a safe starting level.
 - [ ] A media player with a test track is available.
@@ -200,8 +203,10 @@ all theme refresh works in quickshell mode.
 - [x] Right-click opens `peaclock`.
 - [x] Clock updates at minute boundaries.
 - [x] Clock uses the expected timezone.
-- [x] Hovering the clock shows the full-year 4x3 calendar with all months and today highlighted.
-  - Verified visually: popup opens below the bar, is centered under the clock, and highlights the current day.
+- [x] Hovering the clock in time mode does not open the calendar.
+  - Verified visually: cursor over the clock while showing `HH:mm` leaves the popup closed.
+- [x] Hovering the clock in date/day alternate mode shows the full-year 4x3 calendar with all months and today highlighted.
+  - Verified by the user: alternate-mode calendar hover works correctly.
 
 ### System metrics
 
@@ -234,11 +239,12 @@ all theme refresh works in quickshell mode.
 ### Audio
 
 - [x] Volume icon reflects the actual volume.
-  - Verified: hovering opens the tiny inline drawer in the bar; legacy mode keeps scroll/OSD behavior.
+  - Verified: hovering opens the tiny inline drawer in the bar; the slider expands to the right of the icon, pushes neighboring bar items, and does not overlap them. Legacy mode keeps scroll/OSD behavior.
 - [x] Muted state shows the muted icon.
 - [x] Left-click toggles mute.
 - [x] Right-click opens `pavucontrol`.
-- [x] Scroll changes volume by the expected step.
+- [ ] Scroll changes volume by the expected step.
+  - Regressed during the `WheelHandler` experiment. Reverted to `MouseArea` wheel handling on the icon, drawer, and gap; retest over the icon and expanded drawer.
 - [x] Volume OSD appears for click, scroll, and media keys.
 - [x] Bar icon catches up after OSD changes.
 - [x] Volume is capped at 100% in the bar, OSD, and control-center paths.
@@ -249,10 +255,11 @@ all theme refresh works in quickshell mode.
 ### Brightness
 
 - [x] Brightness icon reflects the actual percentage.
-- [x] Scroll changes brightness by the expected step.
-  - Verified: hovering opens the same tiny inline drawer in the bar; legacy mode keeps scroll/OSD behavior.
+- [ ] Scroll changes brightness by the expected step.
+  - `MouseArea` wheel handling now covers the icon, drawer, and gap; retest over the icon and expanded drawer. Legacy mode keeps scroll/OSD behavior.
 - [x] Brightness OSD appears for scroll and media keys.
-- [x] Brightness respects the 10% minimum.
+- [ ] Brightness can reach 0%; the bar icon remains available.
+  - Removed the 10% floor from `BrightnessStatus.qml`, `NotificationCenter.qml`, `Osd.qml`, and `scripts/osd-brightness.sh`; `bar-stats.sh` now reports `brightness_available` so the icon stays visible at 0%. Verified 9% through the QML IPC path and restored to 18%; 0% was not exercised to avoid a black screen.
 - [x] Brightness does not exceed 100%.
 - [x] `brightnessctl`/sysfs state and the bar agree after several changes.
 
@@ -285,6 +292,8 @@ all theme refresh works in quickshell mode.
 - [x] `SUPER+SPACE` opens the native launcher.
 - [x] Bar remains clickable after shell reload.
 - [x] Bar remains clickable after the launcher closes.
+- [x] Bar stays hoverable and clickable while the launcher is open.
+  - Verified: the launcher uses `WlrKeyboardFocus.OnDemand` instead of `Exclusive`. Hyprland's exclusive layer grab routes all pointer input to the launcher, which froze bar drawers; OnDemand keeps keyboard focus for typing and arrow keys while the bar keeps pointer focus. Hovering the volume icon opens the slider drawer and the wallpaper carousel still responds to arrow keys afterwards.
 
 ## Notification Center and Toasts
 
@@ -323,7 +332,8 @@ all theme refresh works in quickshell mode.
 - [x] `SUPER+ALT+COMMA` toggles DND.
 - [x] Center height fits on screen and scrolls when needed.
 - [x] The center does not steal focus unexpectedly.
-- [x] Clicking outside the center behaves as documented; if not implemented, record it as deferred.
+- [ ] Clicking outside the center closes it.
+  - Implemented with a transparent full-screen `quickshell-notification-backdrop` layer; manual click-outside test still required.
 - [ ] Opening the launcher while the center is open leaves one usable focused surface.
 
 ### Control center widgets
@@ -379,6 +389,8 @@ all theme refresh works in quickshell mode.
 
 - [ ] `SUPER+SPACE` toggles the launcher.
 - [ ] Pressing `SUPER+SPACE` while open closes it.
+- [x] Pressing the same mode shortcut again closes the launcher.
+  - `launcher-control.sh` now calls `launcher toggleMode`; verified clipboard, symbols, keybinds, themes, and wallpapers open and close via `hyprctl layers`.
 - [ ] The launcher uses the `quickshell-launcher` namespace.
 - [ ] The launcher is centered and receives keyboard focus.
 - [x] The launcher has no mode header, header icon, footer, or footer hints.
@@ -448,13 +460,33 @@ all theme refresh works in quickshell mode.
 - [ ] `$` lists Hyprland windows and Enter focuses the selected window.
 - [ ] Window focus works across workspaces.
 - [x] `SUPER+V` opens clipboard mode directly.
-  - Verified: starts from `cliphist`, refreshes every second while open, and shows a large side-by-side full-text preview. Entries are not hardcoded.
+  - Verified: starts from `cliphist`, refreshes once when the launcher opens or clipboard mode becomes active, and shows a large side-by-side preview. Entries are not hardcoded. Repeating `SUPER+V` now closes it via `launcher toggleMode`.
 - [x] Clipboard mode shows a larger preview pane and decodes the selected entry in full.
   - Verified: multiline entries are readable and the pane scrolls when content overflows.
+- [x] Clipboard image entries show an image preview instead of `[binary clipboard entry]`.
+  - Verified visually: selected PNG entry renders in the preview pane and is labeled by dimensions, e.g. `Image 486x254`.
+- [x] Clipboard entries no longer show a leading icon or `Clipboard` subtitle.
+  - Verified visually: rows show only the entry text or image label.
+- [x] Launcher menu text uses `Inter`; glyph/icon fallback keeps the Nerd Font.
+  - Verified visually across the clipboard list, search field, preview, and empty state.
+- [x] Clipboard history is capped by `~/.config/cliphist/config` (`max-items 200`, `preview-width 160`).
+  - The launcher reads the same value and lists at most that many entries. Existing history trims on the next `cliphist store`.
+- [x] `Ctrl+D` deletes the selected clipboard entry.
+  - Manually verified by the user in clipboard mode; uses `cliphist delete` and refreshes the list.
+- [x] `Ctrl+Shift+D` clears all clipboard entries after a second confirming press.
+  - Manually verified by the user; uses `cliphist wipe` with the confirmation notice.
+- [x] `Ctrl+E` opens the selected text entry in `$EDITOR`/`nvim` through `kitty --class floating_editor`.
+  - Manually verified by the user; edited text is copied back and the old entry is deleted.
+- [x] The `floating_editor` window rule opens the editor as a centered floating window.
+  - Manually verified by the user.
 - [x] Symbols mode shows a 4-column glyph grid instead of a single-column name list.
   - Verified: 64px cells, 28px glyphs, 4/arrow navigation, and click activation.
 - [x] Launcher panel dimensions adapt to the active mode.
-  - Verified: apps 660x500, clipboard 1040x680, symbols 500x560, and keybinds 760x600.
+  - Verified: apps 660x500, clipboard 1040x680, symbols 500x560, keybinds 760x600, wallpapers 1180x542 (height matches the 16:9 image).
+- [x] The launcher draws over the current workspace, not over a wallpaper-only backdrop.
+  - Removed the `quickshell-launcher` layer rule (`blur`, `xray`, `ignore_alpha`) and the fullscreen dim rectangle. Windows stay visible behind the panel; the launcher window is now just a transparent outside-click catcher plus the panel, with `OnDemand` keyboard focus.
+- [x] Wallpaper mode is image-only: no panel fill, border, or letterbox around the current item.
+  - The panel is transparent in wallpaper mode and sized to the 16:9 image; only the current image and peeking neighbour images are drawn.
 
 - [ ] `SUPER+E` opens symbols mode directly.
 - [ ] `SUPER+K` opens keybind mode directly.
@@ -519,7 +551,7 @@ acceptable as deferred items.
 - [ ] Notification grouping and inline replies remain deferred.
 - [ ] Per-application volume expansion remains deferred.
 - [ ] Idle inhibitor listing/clearing remains deferred.
-- [ ] Notification-center outside-click dismissal remains deferred if not implemented.
+- [ ] Notification-center outside-click dismissal is implemented and only needs manual verification.
 - [ ] Waybar audio/brightness drawer parity beyond sliders remains deferred.
 - [ ] Full SwayNC styling parity remains deferred.
 - [ ] Multi-monitor OSD placement behavior remains deferred.

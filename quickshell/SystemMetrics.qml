@@ -109,7 +109,8 @@ Row {
 						spacing: 8
 
 						Text {
-							width: 44
+							width: 38
+							anchors.verticalCenter: parent.verticalCenter
 							text: "CPU " + index
 							color: Colors.muted
 							font.family: "CaskaydiaCove Nerd Font Propo"
@@ -121,7 +122,7 @@ Row {
 							id: coreBar
 
 							anchors.verticalCenter: parent.verticalCenter
-							width: parent.width - 44 - 38 - 16
+							width: parent.width - 38 - 34 - parent.spacing * 2
 							height: 4
 							radius: 2
 							color: Qt.alpha(Colors.foreground, 0.18)
@@ -135,7 +136,8 @@ Row {
 						}
 
 						Text {
-							width: 38
+							width: 34
+							anchors.verticalCenter: parent.verticalCenter
 							text: Math.round(modelData) + "%"
 							color: Colors.foreground
 							horizontalAlignment: Text.AlignRight
@@ -150,22 +152,22 @@ Row {
 	}
 
 	BarChunk {
-		text: " CPU " + Stats.cpu + "%"
+		text: "CPU " + Stats.cpu + "%"
 		color: Stats.cpu >= 90 ? Colors.color2 : (Stats.cpu >= 65 ? Colors.warning : Colors.foreground)
 	}
 
 	BarChunk {
-		text: " MEM " + Stats.memUsed.toFixed(1) + "G"
+		text: "MEM " + Stats.memUsed.toFixed(1) + "G"
 		color: Stats.memPct >= 90 ? Colors.color2 : (Stats.memPct >= 65 ? Colors.warning : Colors.foreground)
 	}
 
 	BarChunk {
-		text: " " + root.temperatureIcon(Stats.temp) + " " + Stats.temp + "°"
+		text: root.temperatureIcon(Stats.temp) + " " + Stats.temp + "°"
 		color: Stats.temp >= 80 ? Colors.color2 : (Stats.temp >= 65 ? Colors.warning : Colors.foreground)
 	}
 
 	BarChunk {
-		text: "  " + Stats.load
+		text: Stats.load
 		color: Colors.foreground
 	}
 

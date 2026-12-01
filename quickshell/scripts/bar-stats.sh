@@ -67,12 +67,14 @@ if [ -r /sys/class/thermal/thermal_zone9/temp ]; then
 fi
 
 brightness=0
+brightness_available=false
 if command -v brightnessctl >/dev/null 2>&1; then
 	brightness_raw=$(brightnessctl -m 2>/dev/null || true)
 	if [ -n "$brightness_raw" ]; then
 		IFS=, read -r _ _ current _ maximum <<<"$brightness_raw"
 		if [ -n "${current:-}" ] && [ -n "${maximum:-}" ] && [ "$maximum" -gt 0 ]; then
 			brightness=$((current * 100 / maximum))
+			brightness_available=true
 		fi
 	fi
 fi
@@ -120,6 +122,7 @@ jq -cn \
 	--arg wifi_ssid "$wifi_ssid" \
 	--argjson wifi_signal "${wifi_signal:-0}" \
 	--argjson brightness "$brightness" \
+	--argjson brightness_available "$brightness_available" \
 	--argjson volume "$volume" \
 	--argjson muted "$muted" \
 	'{
@@ -135,6 +138,7 @@ jq -cn \
 		wifi_ssid: $wifi_ssid,
 		wifi_signal: $wifi_signal,
 		brightness: $brightness,
+		brightness_available: $brightness_available,
 		volume: $volume,
 		muted: $muted
 	}'

@@ -8,6 +8,7 @@ Scope {
 	id: root
 
 	readonly property string dataScript: Quickshell.env("HOME") + "/.config/quickshell/scripts/launcher-data.py"
+	readonly property string clipboardEditScript: Quickshell.env("HOME") + "/.config/quickshell/scripts/clipboard-edit.sh"
 	readonly property var prefixModes: ({
 		"=": "calc",
 		"/": "files",
@@ -67,6 +68,12 @@ Scope {
 
 		if (root.effectiveMode === "symbols")
 			return "Search symbols..."
+
+		if (root.effectiveMode === "wallpapers")
+			return "Search wallpapers..."
+
+		if (root.effectiveMode === "themes")
+			return "Search themes..."
 
 		return "Search applications..."
 	}
@@ -173,9 +180,12 @@ Scope {
 	]
 	readonly property var results: root.computeResults()
 	readonly property var selectedItem: root.results[root.selected] || null
+	readonly property string wallpaperTheme: root.catalog.wallpaperTheme || ""
+	readonly property var wallpaperItems: Array.isArray(root.catalog.wallpapers) ? root.catalog.wallpapers : []
 
 	property var catalog: ({})
 	property var remoteItems: []
+	property string wallpaperScope: "theme"
 	property int selected: 0
 	property bool catalogLoaded: false
 	property string message: ""
@@ -183,12 +193,23 @@ Scope {
 	property bool queryBusy: false
 	property bool queryPending: false
 	property bool clipboardRefreshing: false
+	property bool clipboardRefreshPending: false
 	property string clipboardPreview: ""
+	property string clipboardImageSource: ""
+	property string clipboardNotice: ""
+	property bool clipboardClearArmed: false
 	property int previewSerial: 0
 	property bool previewPending: false
 
 	function normalize(value) {
 		return String(value || "").toLowerCase()
+	}
+
+	function prettyTheme(name) {
+		if (!name)
+			return ""
+
+		return String(name).replace(/[-_]/g, " ").replace(/\b\w/g, character => character.toUpperCase())
 	}
 
 	function scoreItem(item, query) {
@@ -306,6 +327,14 @@ Scope {
 			}]
 		}
 
+		if (root.effectiveMode === "wallpapers") {
+			const scoped = root.wallpaperScope === "all" || !root.wallpaperTheme
+				? root.wallpaperItems
+				: root.wallpaperItems.filter(entry => entry.theme === root.wallpaperTheme)
+
+			return root.scoreItems(scoped, query)
+		}
+
 		return root.scoreItems(root.catalog[root.effectiveMode] || [], query)
 	}
 
@@ -325,6 +354,13 @@ Scope {
 		if (root.remoteMode && !root.effectiveQuery.trim())
 			return "Type to search " + root.modeLabel.toLowerCase()
 
+		if (root.effectiveMode === "wallpapers" && root.catalogLoaded) {
+			if (root.wallpaperScope === "theme" && root.wallpaperTheme)
+				return "No wallpapers for " + root.prettyTheme(root.wallpaperTheme)
+
+			return "No wallpapers found"
+		}
+
 		return "No results"
 	}
 
@@ -332,7 +368,10 @@ Scope {
 		if (mode === "clipboard")
 			return 1040
 
-		if (mode === "files" || mode === "keybinds" || mode === "wallpapers")
+		if (mode === "wallpapers")
+			return 1180
+
+		if (mode === "files" || mode === "keybinds")
 			return 760
 
 		if (mode === "symbols")
@@ -348,15 +387,25 @@ Scope {
 		if (mode === "keybinds")
 			return 600
 
-		if (mode === "files" || mode === "wallpapers" || mode === "symbols")
+		if (mode === "files" || mode === "symbols")
 			return 560
 
 		return 500
 	}
 
 	function focusSearch() {
+		if (root.effectiveMode === "wallpapers") {
+			wallpaperCarousel.forceActiveFocus()
+			return
+		}
+
 		search.forceActiveFocus()
 		search.cursorPosition = search.text.length
+	}
+
+	function toggleWallpaperScope() {
+		root.wallpaperScope = root.wallpaperScope === "theme" ? "all" : "theme"
+		root.selected = 0
 	}
 
 	function close() {
@@ -458,24 +507,40 @@ Scope {
 	}
 
 	function refreshClipboard() {
-		if (root.clipboardRefreshing)
+		if (root.clipboardRefreshing) {
+			root.clipboardRefreshPending = true
 			return
+		}
 
 		root.clipboardRefreshing = true
+		root.clipboardRefreshPending = false
 		clipboardProcess.running = true
+	}
+
+	function syncClipboard() {
+		if (LauncherHub.open && root.effectiveMode === "clipboard")
+			root.refreshClipboard()
 	}
 
 	function previewIdentifier(item) {
 		return String(item && item.arg || "").replace(/[^0-9]/g, "")
 	}
 
+	function previewImagePath(item, identifier) {
+		const runtimeDir = Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
+		const extension = item && item.imageExt ? item.imageExt : "png"
+
+		return runtimeDir + "/quickshell-clipboard-" + identifier + "." + extension
+	}
+
 	function refreshClipboardPreview() {
 		const item = root.selectedItem
 
-		if (root.effectiveMode !== "clipboard" || !item || item.binary) {
+		if (root.effectiveMode !== "clipboard" || !item) {
 			root.previewSerial += 1
 			root.previewPending = false
 			root.clipboardPreview = ""
+			root.clipboardImageSource = ""
 			return
 		}
 
@@ -483,11 +548,27 @@ Scope {
 
 		if (!identifier) {
 			root.clipboardPreview = ""
+			root.clipboardImageSource = ""
 			return
 		}
 
 		root.previewSerial += 1
+		root.previewPending = false
 		root.clipboardPreview = ""
+		root.clipboardImageSource = ""
+
+		if (item.image) {
+			if (clipboardImageProcess.running) {
+				root.previewPending = true
+				return
+			}
+
+			root.startClipboardImage(identifier, root.previewSerial)
+			return
+		}
+
+		if (item.binary)
+			return
 
 		if (clipboardPreviewProcess.running) {
 			root.previewPending = true
@@ -498,10 +579,69 @@ Scope {
 	}
 
 	function startClipboardPreview(identifier, serial) {
-		root.previewPending = false
 		clipboardPreviewProcess.requestId = identifier
 		clipboardPreviewProcess.requestSerial = serial
 		clipboardPreviewProcess.running = true
+	}
+
+	function startClipboardImage(identifier, serial) {
+		clipboardImageProcess.requestId = identifier
+		clipboardImageProcess.requestSerial = serial
+		clipboardImageProcess.requestPath = root.previewImagePath(root.selectedItem, identifier)
+		clipboardImageProcess.running = true
+	}
+
+	function deleteSelectedClipboard() {
+		const item = root.selectedItem
+
+		if (root.effectiveMode !== "clipboard" || !item || clipboardDeleteProcess.running)
+			return
+
+		const identifier = root.previewIdentifier(item)
+
+		if (!identifier)
+			return
+
+		clipboardDeleteProcess.requestId = identifier
+		clipboardDeleteProcess.running = true
+	}
+
+	function clearClipboard() {
+		if (root.effectiveMode !== "clipboard" || clipboardClearProcess.running)
+			return
+
+		if (!root.clipboardClearArmed) {
+			root.clipboardClearArmed = true
+			root.clipboardNotice = "Press Ctrl+Shift+D again to clear all"
+			clipboardNoticeTimer.restart()
+			return
+		}
+
+		root.clipboardClearArmed = false
+		root.clipboardNotice = "Clearing clipboard history..."
+		clipboardNoticeTimer.restart()
+		clipboardClearProcess.running = true
+	}
+
+	function editSelectedClipboard() {
+		const item = root.selectedItem
+
+		if (root.effectiveMode !== "clipboard" || !item)
+			return
+
+		if (item.binary) {
+			root.clipboardNotice = "Binary entries cannot be edited"
+			clipboardNoticeTimer.restart()
+			return
+		}
+
+		const identifier = root.previewIdentifier(item)
+
+		if (!identifier)
+			return
+
+		Quickshell.execDetached(["bash", root.clipboardEditScript, identifier])
+		root.close()
 	}
 
 	function scheduleRemote() {
@@ -559,6 +699,10 @@ Scope {
 		function onOpenChanged() {
 			if (!LauncherHub.open) {
 				root.clearRemote()
+				root.clipboardPreview = ""
+				root.clipboardImageSource = ""
+				root.clipboardNotice = ""
+				root.clipboardClearArmed = false
 				search.text = ""
 				return
 			}
@@ -566,9 +710,12 @@ Scope {
 			root.selected = 0
 			root.remoteItems = []
 			root.message = ""
+			root.clipboardNotice = ""
+			root.clipboardClearArmed = false
 			search.text = LauncherHub.query
 			root.refreshCatalog()
 			root.scheduleRemote()
+			root.syncClipboard()
 			root.refreshClipboardPreview()
 			Qt.callLater(root.focusSearch)
 		}
@@ -579,8 +726,11 @@ Scope {
 
 			root.selected = 0
 			root.remoteItems = []
+			root.clipboardNotice = ""
+			root.clipboardClearArmed = false
 			search.text = LauncherHub.query
 			root.scheduleRemote()
+			root.syncClipboard()
 			root.refreshClipboardPreview()
 			Qt.callLater(root.focusSearch)
 		}
@@ -595,9 +745,14 @@ Scope {
 
 	onEffectiveModeChanged: {
 		root.selected = 0
+		root.wallpaperScope = "theme"
 		root.remoteItems = []
+		root.clipboardNotice = ""
+		root.clipboardClearArmed = false
 		root.scheduleRemote()
+		root.syncClipboard()
 		root.refreshClipboardPreview()
+		Qt.callLater(root.focusSearch)
 	}
 
 	onEffectiveQueryChanged: {
@@ -616,12 +771,13 @@ Scope {
 	}
 
 	Timer {
-		id: clipboardRefreshTimer
+		id: clipboardNoticeTimer
 
-		interval: 1000
-		repeat: true
-		running: LauncherHub.open && root.effectiveMode === "clipboard"
-		onTriggered: root.refreshClipboard()
+		interval: 3000
+		onTriggered: {
+			root.clipboardNotice = ""
+			root.clipboardClearArmed = false
+		}
 	}
 
 	Process {
@@ -650,7 +806,17 @@ Scope {
 			}
 		}
 
-		onExited: root.clipboardRefreshing = false
+		onExited: {
+			root.clipboardRefreshing = false
+
+			if (root.clipboardRefreshPending) {
+				root.refreshClipboard()
+				return
+			}
+
+			if (root.effectiveMode === "clipboard")
+				root.refreshClipboardPreview()
+		}
 	}
 
 	Process {
@@ -673,6 +839,74 @@ Scope {
 		onExited: {
 			if (root.previewPending)
 				root.refreshClipboardPreview()
+		}
+	}
+
+	Process {
+		id: clipboardImageProcess
+
+		property string requestId: ""
+		property int requestSerial: 0
+		property string requestPath: ""
+
+		command: [
+			"bash",
+			"-c",
+			"rm -f \"$2\"; cliphist decode \"$1\" > \"$2\"",
+			"cliphist-image",
+			clipboardImageProcess.requestId,
+			clipboardImageProcess.requestPath,
+		]
+
+		onExited: (exitCode) => {
+			if (exitCode === 0 && clipboardImageProcess.requestSerial === root.previewSerial)
+				root.clipboardImageSource = "file://" + clipboardImageProcess.requestPath
+
+			if (root.previewPending)
+				root.refreshClipboardPreview()
+		}
+	}
+
+	Process {
+		id: clipboardDeleteProcess
+
+		property string requestId: ""
+
+		command: [
+			"bash",
+			"-c",
+			"printf '%s\\n' \"$1\" | cliphist delete",
+			"cliphist-delete",
+			clipboardDeleteProcess.requestId,
+		]
+
+		onExited: (exitCode) => {
+			if (exitCode === 0) {
+				root.clipboardNotice = "Entry deleted"
+				root.refreshClipboard()
+			} else {
+				root.clipboardNotice = "Delete failed"
+			}
+
+			clipboardNoticeTimer.restart()
+		}
+	}
+
+	Process {
+		id: clipboardClearProcess
+
+		command: ["cliphist", "wipe"]
+
+		onExited: (exitCode) => {
+			if (exitCode === 0) {
+				root.selected = 0
+				root.clipboardNotice = "Clipboard history cleared"
+				root.refreshClipboard()
+			} else {
+				root.clipboardNotice = "Clear failed"
+			}
+
+			clipboardNoticeTimer.restart()
 		}
 	}
 
@@ -771,7 +1005,7 @@ Scope {
 		color: "transparent"
 		WlrLayershell.namespace: "quickshell-launcher"
 		WlrLayershell.layer: WlrLayer.Overlay
-		WlrLayershell.keyboardFocus: LauncherHub.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+		WlrLayershell.keyboardFocus: LauncherHub.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
 		onVisibleChanged: {
 			if (visible)
@@ -788,7 +1022,7 @@ Scope {
 
 		Rectangle {
 			anchors.fill: parent
-			color: Qt.alpha("#000000", 0.48)
+			color: "transparent"
 
 			MouseArea {
 				anchors.fill: parent
@@ -799,13 +1033,16 @@ Scope {
 		Rectangle {
 			id: panel
 
+			readonly property bool wallpaperMode: root.effectiveMode === "wallpapers"
+
 			anchors.centerIn: parent
+			anchors.verticalCenterOffset: -14
 			width: Math.min(root.panelWidth(root.effectiveMode), parent.width - 80)
-			height: Math.min(root.panelHeight(root.effectiveMode), parent.height - 100)
-			radius: 16
-			color: Qt.alpha(Colors.color0, 0.97)
-			border.width: 1
-			border.color: Colors.separator
+			height: panel.wallpaperMode
+				? Math.round(panel.width * 0.82 * 9 / 16)
+				: Math.min(root.panelHeight(root.effectiveMode), parent.height - 100)
+			radius: 14
+			color: panel.wallpaperMode ? "transparent" : Qt.alpha("#050605", 0.985)
 
 			MouseArea {
 				anchors.fill: parent
@@ -814,30 +1051,40 @@ Scope {
 			Column {
 				anchors {
 					fill: parent
-					margins: 14
+					margins: panel.wallpaperMode ? 0 : 12
 				}
-				spacing: 10
+				spacing: 0
 
 				Rectangle {
+					id: searchBar
+
+					visible: root.effectiveMode !== "wallpapers"
 					width: parent.width
-					height: 42
-					radius: 8
-					color: Qt.alpha(Colors.foreground, 0.06)
-					border.width: 1
-					border.color: Colors.separator
+					height: 46
+					color: "transparent"
+
+					Rectangle {
+						anchors {
+							left: parent.left
+							right: parent.right
+							bottom: parent.bottom
+						}
+						height: 1
+						color: Qt.alpha(Colors.foreground, 0.08)
+					}
 
 					Text {
 						anchors {
 							left: parent.left
 							verticalCenter: parent.verticalCenter
-							leftMargin: 12
+							leftMargin: 10
 						}
 						text: root.placeholderText
 						visible: search.text.length === 0
 						color: Colors.muted
-						font.family: "CaskaydiaCove Nerd Font Propo"
+						font.family: "Inter"
 						font.pixelSize: 14
-						font.weight: Font.DemiBold
+						font.weight: Font.Medium
 					}
 
 					TextInput {
@@ -847,17 +1094,17 @@ Scope {
 							left: parent.left
 							right: parent.right
 							verticalCenter: parent.verticalCenter
-							leftMargin: 12
-							rightMargin: 12
+							leftMargin: 10
+							rightMargin: 10
 						}
 						height: 26
 						text: ""
 						color: Colors.foreground
 						selectionColor: Qt.alpha(Colors.accent, 0.4)
 						selectedTextColor: Colors.foreground
-						font.family: "CaskaydiaCove Nerd Font Propo"
+						font.family: "Inter"
 						font.pixelSize: 14
-						font.weight: Font.DemiBold
+						font.weight: Font.Medium
 						selectByMouse: true
 						clip: true
 						onTextEdited: {
@@ -865,15 +1112,16 @@ Scope {
 							root.selected = 0
 						}
 						Keys.onPressed: (event) => {
+							const gridMode = root.effectiveMode === "symbols"
 							const gridStep = root.effectiveMode === "symbols" ? 4 : 1
 
 							if (event.key === Qt.Key_Escape) {
 								root.close()
 								event.accepted = true
-							} else if (root.effectiveMode === "symbols" && event.key === Qt.Key_Left) {
+							} else if (gridMode && event.key === Qt.Key_Left) {
 								root.moveSelection(-1)
 								event.accepted = true
-							} else if (root.effectiveMode === "symbols" && event.key === Qt.Key_Right) {
+							} else if (gridMode && event.key === Qt.Key_Right) {
 								root.moveSelection(1)
 								event.accepted = true
 							} else if (event.key === Qt.Key_Up) {
@@ -897,6 +1145,16 @@ Scope {
 							} else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
 								root.activateSelected()
 								event.accepted = true
+							} else if (root.effectiveMode === "clipboard" && (event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_D) {
+								if (event.modifiers & Qt.ShiftModifier)
+									root.clearClipboard()
+								else
+									root.deleteSelectedClipboard()
+
+								event.accepted = true
+							} else if (root.effectiveMode === "clipboard" && (event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_E) {
+								root.editSelectedClipboard()
+								event.accepted = true
 							} else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_N) {
 								root.moveSelection(1)
 								event.accepted = true
@@ -914,7 +1172,7 @@ Scope {
 					readonly property real previewWidth: root.effectiveMode === "clipboard" ? Math.round(width * 0.58) : 0
 
 					width: parent.width
-					height: Math.max(0, parent.height - 52)
+					height: Math.max(0, parent.height - (searchBar.visible ? searchBar.height : 0))
 					spacing: 10
 
 					Item {
@@ -929,10 +1187,10 @@ Scope {
 						ListView {
 							id: launcherList
 
-							visible: root.effectiveMode !== "symbols"
+							visible: root.effectiveMode !== "symbols" && root.effectiveMode !== "wallpapers"
 							anchors.fill: parent
 							model: root.results
-							spacing: 2
+							spacing: 1
 							clip: true
 							boundsBehavior: Flickable.StopAtBounds
 
@@ -946,13 +1204,14 @@ Scope {
 
 								required property var modelData
 								required property int index
+								readonly property bool showIcon: modelData.kind !== "clipboard" && modelData.kind !== "theme" && modelData.kind !== "wallpaper"
 
 								width: launcherList.width
-								height: 50
-								radius: 8
+								height: modelData.kind === "theme" ? 32 : 44
+								radius: 6
 								color: index === root.selected
-									? Qt.alpha(Colors.accent, 0.16)
-									: (rowMouse.containsMouse ? Qt.alpha(Colors.foreground, 0.07) : "transparent")
+									? Qt.alpha(Colors.foreground, 0.10)
+									: (rowMouse.containsMouse ? Qt.alpha(Colors.foreground, 0.045) : "transparent")
 
 								Row {
 									anchors {
@@ -960,11 +1219,12 @@ Scope {
 										leftMargin: 10
 										rightMargin: 10
 									}
-									spacing: 10
+									spacing: itemRow.showIcon ? 10 : 0
 
 									Item {
 										width: 28
 										height: 28
+										visible: itemRow.showIcon
 										anchors.verticalCenter: parent.verticalCenter
 
 										IconImage {
@@ -987,7 +1247,7 @@ Scope {
 									}
 
 									Column {
-										width: parent.width - 28 - 20
+										width: parent.width - (itemRow.showIcon ? 38 : 0)
 										anchors.verticalCenter: parent.verticalCenter
 										spacing: 2
 
@@ -997,20 +1257,21 @@ Scope {
 											color: Colors.foreground
 											elide: Text.ElideRight
 											textFormat: Text.PlainText
-											font.family: "CaskaydiaCove Nerd Font Propo"
+											font.family: "Inter"
 											font.pixelSize: 13
-											font.weight: Font.DemiBold
+											font.weight: Font.Medium
 										}
 
 										Text {
 											width: parent.width
+											visible: text !== ""
 											text: itemRow.modelData.subtitle || ""
 											color: Colors.muted
 											elide: Text.ElideRight
 											textFormat: Text.PlainText
-											font.family: "CaskaydiaCove Nerd Font Propo"
+											font.family: "Inter"
 											font.pixelSize: 11
-											font.weight: Font.DemiBold
+											font.weight: Font.Normal
 										}
 									}
 								}
@@ -1072,6 +1333,100 @@ Scope {
 							}
 						}
 
+						ListView {
+							id: wallpaperCarousel
+
+							readonly property real pageWidth: Math.round(width * 0.82)
+
+							visible: root.effectiveMode === "wallpapers"
+							anchors.fill: parent
+							orientation: ListView.Horizontal
+							model: root.results
+							spacing: 18
+							clip: true
+							interactive: false
+							keyNavigationEnabled: false
+							focus: root.effectiveMode === "wallpapers"
+							snapMode: ListView.SnapToItem
+							highlightRangeMode: ListView.StrictlyEnforceRange
+							preferredHighlightBegin: Math.round((width - pageWidth) / 2)
+							preferredHighlightEnd: Math.round((width + pageWidth) / 2)
+							highlightMoveDuration: 220
+							cacheBuffer: 800
+
+							onCountChanged: {
+								if (root.selected >= count)
+									root.selected = Math.max(0, count - 1)
+							}
+
+							Keys.onPressed: (event) => {
+								if (event.key === Qt.Key_Escape) {
+									root.close()
+									event.accepted = true
+								} else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+									root.toggleWallpaperScope()
+									event.accepted = true
+								} else if (event.key === Qt.Key_Left || event.key === Qt.Key_Up) {
+									root.moveSelection(-1)
+									event.accepted = true
+								} else if (event.key === Qt.Key_Right || event.key === Qt.Key_Down) {
+									root.moveSelection(1)
+									event.accepted = true
+								} else if (event.key === Qt.Key_PageUp) {
+									root.moveSelection(-5)
+									event.accepted = true
+								} else if (event.key === Qt.Key_PageDown) {
+									root.moveSelection(5)
+									event.accepted = true
+								} else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+									root.activateSelected()
+									event.accepted = true
+								}
+							}
+
+							delegate: Item {
+								id: wallpaperCell
+
+								required property var modelData
+								required property int index
+
+								width: wallpaperCarousel.pageWidth
+								height: wallpaperCarousel.height
+
+								ClippingRectangle {
+									id: wallpaperFrame
+
+									anchors.centerIn: parent
+									width: parent.width
+									height: Math.min(parent.height, Math.round(width * 9 / 16))
+									radius: 12
+									color: "transparent"
+
+									Image {
+										anchors.fill: parent
+										source: wallpaperCell.modelData && wallpaperCell.modelData.arg
+											? "file://" + wallpaperCell.modelData.arg
+											: ""
+										fillMode: Image.PreserveAspectCrop
+										asynchronous: true
+										sourceSize.width: 1200
+										sourceSize.height: 675
+									}
+								}
+
+								MouseArea {
+									anchors.fill: wallpaperFrame
+									cursorShape: Qt.PointingHandCursor
+									onClicked: {
+										if (wallpaperCell.index === root.selected)
+											root.activate(wallpaperCell.modelData)
+										else
+											root.selected = wallpaperCell.index
+									}
+								}
+							}
+						}
+
 						Text {
 							anchors.centerIn: parent
 							width: parent.width - 40
@@ -1081,23 +1436,26 @@ Scope {
 							horizontalAlignment: Text.AlignHCenter
 							wrapMode: Text.Wrap
 							textFormat: Text.PlainText
-							font.family: "CaskaydiaCove Nerd Font Propo"
+							font.family: "Inter"
 							font.pixelSize: 13
-							font.weight: Font.DemiBold
+							font.weight: Font.Normal
 						}
 
 					}
 
 					Rectangle {
+						id: previewPane
+
+						readonly property bool imageSelected: root.effectiveMode === "clipboard" && root.selectedItem !== null && root.selectedItem.image === true
+
 						visible: root.effectiveMode === "clipboard"
 						width: contentRow.previewWidth
 						height: parent.height
 						radius: 10
-						color: Qt.alpha(Colors.foreground, 0.045)
-						border.width: 1
-						border.color: Colors.separator
+						color: Qt.alpha(Colors.foreground, 0.035)
 
 						Flickable {
+							visible: !previewPane.imageSelected
 							anchors {
 								fill: parent
 								margins: 12
@@ -1119,9 +1477,55 @@ Scope {
 								color: Colors.foreground
 								wrapMode: Text.Wrap
 								textFormat: Text.PlainText
-								font.family: "CaskaydiaCove Nerd Font Propo"
+								font.family: "Inter"
 								font.pixelSize: 12
-								font.weight: Font.DemiBold
+								font.weight: Font.Normal
+							}
+						}
+
+						Image {
+							visible: previewPane.imageSelected && root.clipboardImageSource !== ""
+							anchors {
+								fill: parent
+								margins: 12
+							}
+							source: root.clipboardImageSource
+							fillMode: Image.PreserveAspectFit
+							asynchronous: true
+							cache: false
+						}
+
+						Text {
+							visible: previewPane.imageSelected && root.clipboardImageSource === ""
+							anchors.centerIn: parent
+							text: "Loading image..."
+							color: Colors.muted
+							font.family: "Inter"
+							font.pixelSize: 12
+							font.weight: Font.Normal
+						}
+
+						Rectangle {
+							visible: root.clipboardNotice !== ""
+							anchors {
+								bottom: parent.bottom
+								horizontalCenter: parent.horizontalCenter
+								bottomMargin: 10
+							}
+							width: Math.min(parent.width - 24, noticeText.implicitWidth + 24)
+							height: 26
+							radius: 7
+							color: Qt.alpha("#0a0b0a", 0.97)
+
+							Text {
+								id: noticeText
+
+								anchors.centerIn: parent
+								text: root.clipboardNotice
+								color: Colors.accent
+								font.family: "Inter"
+								font.pixelSize: 10
+								font.weight: Font.Medium
 							}
 						}
 					}
@@ -1139,6 +1543,8 @@ Scope {
 
 		if (root.effectiveMode === "symbols")
 			symbolGrid.positionViewAtIndex(root.selected, GridView.Contain)
+		else if (root.effectiveMode === "wallpapers")
+			wallpaperCarousel.currentIndex = root.selected
 		else
 			launcherList.positionViewAtIndex(root.selected, ListView.Contain)
 	}
@@ -1151,6 +1557,15 @@ Scope {
 		}
 
 		function open(mode: string) {
+			LauncherHub.show(mode)
+		}
+
+		function toggleMode(mode: string) {
+			if (LauncherHub.open && root.effectiveMode === mode) {
+				LauncherHub.close()
+				return
+			}
+
 			LauncherHub.show(mode)
 		}
 

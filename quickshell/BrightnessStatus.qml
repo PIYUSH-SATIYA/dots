@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 
-BarChunk {
+BarSliderDrawer {
 	id: root
 
 	function brightnessIcon(value) {
@@ -17,38 +17,20 @@ BarChunk {
 		return "󰃞"
 	}
 
-	visible: Stats.brightness > 0
-	text: root.brightnessIcon(Stats.brightness)
-	color: Colors.foreground
+	visible: Stats.brightnessAvailable
+	iconText: root.brightnessIcon(Stats.brightness)
+	iconColor: Colors.foreground
+	value: Stats.brightness
+	from: 0
+	to: 100
 
-	MouseArea {
-		anchors.fill: parent
-		cursorShape: Qt.PointingHandCursor
-		acceptedButtons: Qt.NoButton
-		hoverEnabled: true
-		onEntered: brightnessSlider.show()
-		onExited: brightnessSlider.scheduleClose()
-		onWheel: (wheel) => {
-			Osd.adjustBrightness(wheel.angleDelta.y > 0 ? "up" : "down", 2)
-		}
+	onWheeled: (delta) => Osd.adjustBrightness(delta > 0 ? "up" : "down", 2)
+	onValueMoved: (value) => {
+		Osd.setBrightness(value)
+		Stats.brightness = Math.round(value)
 	}
-
-	BarSliderPopup {
-		id: brightnessSlider
-
-		anchorItem: root
-		iconText: root.brightnessIcon(Stats.brightness)
-		value: Stats.brightness
-		from: 10
-		to: 100
-		onValueMoved: (value) => {
-			Osd.setBrightness(value)
-			Stats.brightness = Math.round(value)
-		}
-		onValueCommitted: (value) => {
-			Osd.setBrightness(value)
-			Stats.brightness = Math.round(value)
-		}
+	onValueCommitted: (value) => {
+		Osd.setBrightness(value)
+		Stats.brightness = Math.round(value)
 	}
-
 }
