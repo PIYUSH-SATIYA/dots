@@ -15,7 +15,36 @@
     "edit": {
       "*": "ask",
       "src/*": "allow"
-    }
+    },
+"skill": {
+  "*": "deny",
+  "learning-mentor": "allow",
+  "socratic-tutor": "allow",
+  "cs-theory-and-math": "allow",
+  "software-engineering": "allow",
+  "debugging-and-tooling": "allow",
+  "linux-desktop-admin": "allow",
+  "systems-and-networking": "allow",
+  "databases-and-performance": "allow",
+  "llm-engineering": "allow",
+  "research-paper-implementation": "allow",
+  "side-project-strategy": "allow",
+  "career-and-wealth": "allow",
+  "learning-roadmaps": "allow",
+  "brainstorming-and-decisions": "allow",
+  "technical-writing": "allow",
+  "hobby-and-creative-learning": "allow",
+  "trading-data-audit": "allow",
+  "git-and-repository-rescue": "allow",
+  "ai-agents": "allow",
+  "clean-architecture": "allow",
+  "architecture": "allow",
+  "code-review": "allow"
+}
   },
-  "plugin": ["@mohak34/opencode-notifier@latest"]
+
+  "plugins": [
+    "@mohak34/opencode-notifier@latest",
+    "/home/pbs/.config/opencode/plugins/theme-refresh"
+  ]
 }

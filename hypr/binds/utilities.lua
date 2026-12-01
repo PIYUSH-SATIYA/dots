@@ -41,15 +41,29 @@ hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd("hyprctl reload"), { description = 
 hl.bind("SUPER + F9", hl.dsp.focus({ monitor = "OBS" }), { description = "Focus OBS monitor" })
 hl.bind("SUPER + F8", hl.dsp.focus({ monitor = "eDP-1" }), { description = "Focus laptop display" })
 
--- refresh waybar
+-- refresh bar
 
-hl.bind("SUPER + SHIFT + SPACE", hl.dsp.exec_cmd("sh -c 'pkill waybar || waybar'"), { description = "Restart Waybar" })
+hl.bind(
+	"SUPER + SHIFT + SPACE",
+	hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/shell-mode.sh restart"),
+	{ description = "Restart bar" }
+)
 
---## walker menus
+hl.bind(
+	"SUPER + CTRL + SPACE",
+	hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/shell-mode.sh toggle"),
+	{ description = "Toggle Waybar/Quickshell bar" }
+)
+
+--## shell launcher menus
 
 -- Main launcher
 
-hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("walker -t pywal"), { description = "Open Walker launcher" })
+hl.bind(
+	"SUPER + SPACE",
+	hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/launcher-control.sh toggle"),
+	{ description = "Open application launcher" }
+)
 
 -- wallpaper change with awww
 
@@ -63,13 +77,13 @@ hl.bind(
 
 hl.bind(
 	"SUPER + SHIFT + W",
-	hl.dsp.exec_cmd("walker -t pywal --provider menus:wallpaper"),
-	{ description = "Open wallpaper-grid selection menu" }
+	hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/launcher-control.sh wallpapers"),
+	{ description = "Open wallpaper selection menu" }
 )
 
 hl.bind(
 	"SUPER + ALT + W",
-	hl.dsp.exec_cmd("walker -t pywal --provider menus:themes"),
+	hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/launcher-control.sh themes"),
 	{ description = "Open theme selection menu" }
 )
 
@@ -77,7 +91,7 @@ hl.bind(
 
 hl.bind(
 	"SUPER + V",
-	hl.dsp.exec_cmd("walker -t pywal --provider clipboard"),
+	hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/launcher-control.sh clipboard"),
 	{ description = "Open clipboard history" }
 )
 
@@ -85,7 +99,7 @@ hl.bind(
 
 hl.bind(
 	"SUPER + E",
-	hl.dsp.exec_cmd("walker -t pywal --provider symbols"),
+	hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/launcher-control.sh symbols"),
 	{ description = "Open emoji and symbols picker" }
 )
 
@@ -93,7 +107,7 @@ hl.bind(
 
 hl.bind(
 	"SUPER + K",
-	hl.dsp.exec_cmd("walker -t pywal --provider menus:keybinds"),
+	hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/launcher-control.sh keybinds"),
 	{ description = "Open keybindings help menu" }
 )
 

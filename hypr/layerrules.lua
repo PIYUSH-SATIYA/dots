@@ -48,6 +48,51 @@ hl.layer_rule({
 	ignore_alpha = 0.2,
 })
 
+-- Quickshell bar
+
+hl.layer_rule({
+	match = {
+		namespace = "^quickshell-bar$",
+	},
+	blur = true,
+	ignore_alpha = 0.2,
+	xray = true,
+	dim_around = false,
+})
+
+-- Quickshell notifications
+
+hl.layer_rule({
+	match = {
+		namespace = "^quickshell-notifications$",
+	},
+	blur = true,
+	ignore_alpha = 0.2,
+	xray = true,
+})
+
+hl.layer_rule({
+	match = {
+		namespace = "^quickshell-notification-center$",
+	},
+	blur = true,
+	ignore_alpha = 0.2,
+	xray = true,
+})
+
+-- Quickshell OSD
+
+hl.layer_rule({
+	match = {
+		namespace = "^quickshell-osd$",
+	},
+	blur = true,
+	ignore_alpha = 0.2,
+	xray = true,
+})
+
+-- Quickshell launcher
+
 -- Waybar main panel
 
 hl.layer_rule({
