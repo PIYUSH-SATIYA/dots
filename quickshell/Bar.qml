@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 
 PanelWindow {
@@ -9,6 +10,22 @@ PanelWindow {
 	exclusiveZone: 28
 	color: "transparent"
 	WlrLayershell.namespace: "quickshell-bar"
+
+	IpcHandler {
+		target: "bar"
+
+		function toggle() {
+			bar.visible = !bar.visible
+		}
+
+		function showBar() {
+			bar.visible = true
+		}
+
+		function hideBar() {
+			bar.visible = false
+		}
+	}
 
 	anchors {
 		top: true
