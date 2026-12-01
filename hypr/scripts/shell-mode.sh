@@ -4,7 +4,7 @@ set -euo pipefail
 
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/hypr-shell"
 STATE_FILE="$STATE_DIR/mode"
-DEFAULT_MODE=legacy
+DEFAULT_MODE=quickshell
 
 get_mode() {
 	local mode="$DEFAULT_MODE"
