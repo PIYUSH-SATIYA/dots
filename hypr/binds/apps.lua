@@ -6,9 +6,7 @@
 
 -- Launcher
 
--- bindd = SUPER, SPACE, Open application launcher with rofi, exec, ~/.config/rofi/launchers/drun.sh
-
--- bindd = SUPER, SPACE, Open Walker launcher, exec, walker
+-- bindd = SUPER, SPACE, Open application launcher, exec, ~/.config/hypr/scripts/launcher-control.sh toggle
 
 -- Terminal
 

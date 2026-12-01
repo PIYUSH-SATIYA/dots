@@ -16,15 +16,7 @@
 
 -- Polkit agent
 
--- Clipboard manager (optional later)
-
--- exec-once = wl-paste --type text --watch cliphist store
-
--- exec-once = wl-paste --type image --watch cliphist store
-
---
-
--- walker and elephant
+-- Clipboard watchers are started by hypr/scripts/shell-mode.sh
 
 -- Cursor
 

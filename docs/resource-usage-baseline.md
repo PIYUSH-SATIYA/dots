@@ -1,6 +1,8 @@
 # Desktop UI Resource Baseline
 
-Captured before the Waybar/Walker/SwayNC to Quickshell migration.
+Captured before the Waybar/Walker/SwayNC to Quickshell migration. Kept for
+historical comparison; the legacy stack, its configs, and its packages have
+since been removed.
 
 ## Conditions
 

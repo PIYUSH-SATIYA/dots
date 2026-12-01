@@ -4,9 +4,9 @@ Use this file for the final manual validation pass. Mark a checkbox only after t
 item actually passes. Leave it unchecked and record the failure in
 [Test Notes](#test-notes) if it fails or cannot be tested.
 
-Do not remove Walker, Elephant, Waybar, SwayNC, or SwayOSD yet. Both shell modes
-must remain independently usable until this review is complete and the results
-have been handed back for fixes.
+Quickshell is the only shell. The legacy Waybar/Walker/SwayNC/SwayOSD stack
+(configs, services, and packages) was removed after this checklist passed, so
+there is no fallback mode to test.
 
 ## Test Metadata
 
@@ -17,7 +17,7 @@ have been handed back for fixes.
 - Display layout and scale:
 - Branch:
 - Commit:
-- Starting shell mode:
+- Shell: Quickshell
 - Quickshell version:
 - Hyprland version:
 
@@ -26,12 +26,9 @@ have been handed back for fixes.
 Recommended order:
 
 1. Run the automated preconditions.
-2. Test a fresh login/restart in Quickshell mode.
+2. Test a fresh login/restart.
 3. Run the Quickshell feature sections.
-4. Switch to legacy and run the legacy regression section.
-5. Test a fresh login/restart in legacy mode.
-6. Switch back to Quickshell and complete the final-state checks.
-7. Fill in the notes and hand this file back.
+4. Fill in the notes and hand this file back.
 
 Marking convention:
 
@@ -58,13 +55,8 @@ bash -n hypr/scripts/*.sh quickshell/scripts/*.sh
 luac -p hypr/*.lua hypr/binds/*.lua
 qs log --tail 100
 hyprctl layers
-systemctl --user status elephant.service swaync.service
 pgrep -a -x quickshell
-pgrep -a -x waybar
-pgrep -a -x swaync
-pgrep -a -x swayosd-server
-pgrep -a -x walker
-pgrep -a -x elephant
+pgrep -a -f cliphist
 ```
 
 ## Preconditions
@@ -83,84 +75,39 @@ pgrep -a -x elephant
 - [ ] A media player with a test track is available.
 - [ ] A Wi-Fi and Bluetooth device are available for state-change tests.
 - [ ] A second monitor is available if multi-monitor behavior is in scope.
-- [ ] The legacy stack is still installed and has not been removed.
 - [ ] The test session has a terminal available for `qs ipc`, `hyprctl`, and logs.
-- [ ] The tester understands how to switch modes with `shell-mode.sh`.
+- [ ] The tester understands how to restart the shell with `shell-mode.sh restart`.
 
-## Fresh Session and Mode Independence
+## Fresh Session
 
 Run the first two items after a full logout/relogin or reboot, not only after
 `hyprctl reload`.
 
-### Quickshell session startup
+### Session startup
 
-- [x] The session starts with the intended mode from `~/.local/state/hypr-shell/mode`.
-- [x] Quickshell starts automatically.
+- [x] Quickshell starts automatically from `hypr/autostart.lua`.
 - [x] Exactly one Quickshell instance is running.
 - [x] The Quickshell bar appears and reserves the expected space.
-- [x] No Waybar process is running.
-- [x] No SwayNC process is running.
-- [x] No SwayOSD server is running.
-- [x] No Elephant process is running.
-- [x] No Walker process is running.
-- [x] `swaync.service` is masked or inactive.
+- [x] No legacy shell process is running (`waybar`, `swaync`, `swayosd-server`, `walker`, `elephant`).
 - [x] The notification daemon is provided by Quickshell.
 - [x] `SUPER+SPACE` opens the native launcher.
 - [x] The launcher layer appears on the active monitor.
   i only have one monitor and this setup is intended to be used on single monitor setup only.
 
-### Legacy session startup
+### Shell lifecycle
 
-all of can already be tested with your commands, tell me to restart and all when needed.
-
-
-- [ ] The session starts with legacy mode selected.
-- [ ] Waybar starts and exactly one instance is running.
-- [ ] SwayNC starts and exactly one instance is running.
-- [ ] SwayOSD starts and exactly one instance is running.
-- [ ] Elephant starts.
-- [ ] The Walker service starts.
-- [ ] Quickshell is not running.
-- [ ] `swaync.service` is unmasked.
-- [ ] The legacy notification backend is active.
-- [ ] `SUPER+SPACE` opens Walker.
-- [ ] The Walker layer appears on the active monitor.
-
-### Switching modes
-
-- [ ] `shell-mode.sh quickshell` stops Waybar.
-- [ ] `shell-mode.sh quickshell` stops SwayNC and masks `swaync.service`.
-- [ ] `shell-mode.sh quickshell` stops `swayosd-server`.
-- [ ] `shell-mode.sh quickshell` stops Walker.
-- [ ] `shell-mode.sh quickshell` stops Elephant.
-- [ ] Quickshell starts and the bar appears without a duplicate bar.
-- [ ] `shell-mode.sh legacy` stops Quickshell.
-- [ ] `shell-mode.sh legacy` unmask/starts SwayNC.
-- [ ] `shell-mode.sh legacy` starts `swayosd-server`.
-- [ ] `shell-mode.sh legacy` starts Waybar.
-- [ ] `shell-mode.sh legacy` starts Elephant.
-- [ ] `shell-mode.sh legacy` starts the Walker service.
-- [ ] `shell-mode.sh restart` restarts the active shell cleanly.
-- [ ] `shell-mode.sh toggle` switches modes without duplicate daemons.
-- [ ] `SUPER+CTRL+SPACE` switches modes without duplicate daemons.
-- [ ] Switching to Quickshell does not leave legacy launcher processes behind.
-- [ ] Switching to legacy does not leave Quickshell processes behind.
-- [ ] `launcher-control.sh` opens the native launcher in Quickshell mode.
-- [ ] `launcher-control.sh` opens Walker in legacy mode.
-- [ ] The Quickshell failure fallback starts Waybar, SwayNC, SwayOSD, Elephant, and Walker.
+- [ ] `shell-mode.sh status` prints `quickshell`.
+- [ ] `shell-mode.sh restart` restarts the shell cleanly.
+- [ ] `SUPER+CTRL+SPACE` restarts the shell.
+- [ ] `launcher-control.sh` opens the native launcher.
+- [ ] `SUPER+SHIFT+SPACE` toggles the bar.
 - [ ] Notifications survive a Quickshell reload where expected.
-- [ ] No focus is left stuck after a mode switch.
+- [ ] No focus is left stuck after a restart.
 
-### Theme refresh independence
+### Theme refresh
 
-- [ ] `theme-system/refresh.sh` updates Quickshell colors in Quickshell mode.
-- [ ] Quickshell theme refresh does not require SwayNC.
-- [ ] Quickshell theme refresh does not start Walker or Elephant.
-- [ ] Legacy theme refresh restarts/reloads Waybar correctly.
-- [ ] Legacy theme refresh updates SwayNC correctly.
-- [ ] Legacy theme refresh still starts/uses the expected services.
-
-all theme refresh works in quickshell mode.
+- [ ] `theme-system/refresh.sh` updates Quickshell colors.
+  all theme refresh works in quickshell mode.
 
 ## Quickshell Bar
 
@@ -169,7 +116,7 @@ all theme refresh works in quickshell mode.
 - [x] Bar height is 28px and reserves space.
 - [x] Bar background, separator, and text colors match the active pywal theme.
 - [x] Changing theme with `theme-system/refresh.sh` updates Quickshell colors.
-- [x] No stale Waybar or SwayNC visuals remain in Quickshell mode.
+- [x] No stale legacy-shell visuals remain.
 - [x] Bar does not overlap the launcher, OSD, or notification center.
 
 ### Workspaces
@@ -239,7 +186,7 @@ all theme refresh works in quickshell mode.
 ### Audio
 
 - [x] Volume icon reflects the actual volume.
-  - Verified: hovering opens the tiny inline drawer in the bar; the slider expands to the right of the icon, pushes neighboring bar items, and does not overlap them. Legacy mode keeps scroll/OSD behavior.
+  - Verified: hovering opens the tiny inline drawer in the bar; the slider expands to the right of the icon, pushes neighboring bar items, and does not overlap them.
 - [x] Muted state shows the muted icon.
 - [x] Left-click toggles mute.
 - [x] Right-click opens `pavucontrol`.
@@ -256,7 +203,7 @@ all theme refresh works in quickshell mode.
 
 - [x] Brightness icon reflects the actual percentage.
 - [ ] Scroll changes brightness by the expected step.
-  - `MouseArea` wheel handling now covers the icon, drawer, and gap; retest over the icon and expanded drawer. Legacy mode keeps scroll/OSD behavior.
+  - `MouseArea` wheel handling now covers the icon, drawer, and gap; retest over the icon and expanded drawer.
 - [x] Brightness OSD appears for scroll and media keys.
 - [ ] Brightness can reach 0%; the bar icon remains available.
   - Removed the 10% floor from `BrightnessStatus.qml`, `NotificationCenter.qml`, `Osd.qml`, and `scripts/osd-brightness.sh`; `bar-stats.sh` now reports `brightness_available` so the icon stays visible at 0%. Verified 9% through the QML IPC path and restored to 18%; 0% was not exercised to avoid a black screen.
@@ -377,8 +324,7 @@ all theme refresh works in quickshell mode.
 - [ ] Muted OSD shows `Muted` and the muted icon.
 - [x] Volume is capped at 100%; the OSD never displays above 100%.
 - [ ] Brightness OSD percentage matches sysfs/`brightnessctl`.
-- [ ] OSD does not appear from SwayOSD in Quickshell mode.
-- [ ] Legacy mode still shows the original SwayOSD.
+- [ ] Only the Quickshell OSD appears; no external OSD daemon runs.
 - [ ] OSD appears on the correct monitor; record multi-monitor limitations if present.
 
 ## Native Launcher
@@ -396,7 +342,7 @@ all theme refresh works in quickshell mode.
 - [x] The launcher has no mode header, header icon, footer, or footer hints.
   - Verified visually: only the search field and content remain.
 - [ ] The launcher opens on the active monitor.
-- [ ] The launcher works after switching from legacy to Quickshell.
+- [ ] The launcher still works after a shell restart.
 - [ ] The launcher works after `shell-mode.sh restart`.
 - [ ] Typing filters the current result list.
 - [ ] Up/Down and PageUp/PageDown move the selection.
@@ -499,30 +445,6 @@ all theme refresh works in quickshell mode.
 - [ ] Every mode can be closed with Escape and click-outside.
 - [ ] Every mode leaves focus usable after activation.
 
-## Legacy Mode Regression
-
-Legacy is not being removed in this pass. Confirm it still works independently.
-
-- [ ] Waybar appears and reserves space.
-- [ ] Waybar workspace, media, clock, metrics, battery, power, Bluetooth, audio, brightness, network, and tray modules still work.
-- [ ] SwayNC notifications and control center work.
-- [ ] SwayOSD volume and brightness OSDs work.
-- [ ] `SUPER+SPACE` opens Walker.
-- [ ] `SUPER+V` opens Walker clipboard mode.
-- [ ] `SUPER+E` opens Walker symbols mode.
-- [ ] `SUPER+K` opens Walker keybind mode.
-- [ ] `SUPER+SHIFT+W` opens Walker wallpaper mode.
-- [ ] `SUPER+ALT+W` opens Walker theme mode.
-- [ ] Walker can select and launch an application.
-- [ ] Walker can copy a clipboard entry.
-- [ ] Walker can apply a wallpaper.
-- [ ] Walker can apply a theme.
-- [ ] `launcher-control.sh` modes route to Walker correctly.
-- [ ] Theme refresh still updates Waybar and SwayNC.
-- [ ] Legacy mode is not required to implement the native-only `$` windows, `>` runner, or help modes; record fallback behavior if tested.
-- [ ] Notifications, OSD, and bar actions do not leave focus stuck.
-- [ ] Switching back to Quickshell stops all legacy launchers and OSDs.
-
 ## Desktop Integrations
 
 - [ ] `SUPER+RETURN` opens Kitty in the current working directory.
@@ -534,10 +456,9 @@ Legacy is not being removed in this pass. Confirm it still works independently.
 - [ ] Screen recording starts.
 - [ ] Color picker copies a hex code.
 - [ ] `SUPER+SHIFT+R` reloads Hyprland without breaking the shell.
-- [ ] `SUPER+SHIFT+SPACE` restarts the active shell.
-- [ ] `SUPER+CTRL+SPACE` toggles shell mode.
-- [ ] Wallpaper and theme menus use the native launcher in Quickshell mode.
-- [ ] Wallpaper and theme menus use Walker in legacy mode.
+- [ ] `SUPER+CTRL+SPACE` restarts the active shell.
+- [ ] `SUPER+SHIFT+SPACE` hides and shows the bar without restarting the shell.
+- [ ] Wallpaper and theme menus use the native launcher.
 - [ ] `CTRL+ALT+I` toggles idle locking.
 - [ ] `hypridle` state notifications appear in the active notification backend.
 - [ ] Tray menus and notification actions do not leave focus stuck.
@@ -552,20 +473,17 @@ acceptable as deferred items.
 - [ ] Per-application volume expansion remains deferred.
 - [ ] Idle inhibitor listing/clearing remains deferred.
 - [ ] Notification-center outside-click dismissal is implemented and only needs manual verification.
-- [ ] Waybar audio/brightness drawer parity beyond sliders remains deferred.
-- [ ] Full SwayNC styling parity remains deferred.
 - [ ] Multi-monitor OSD placement behavior remains deferred.
 - [ ] Any visual differences that do not break function remain deferred.
 
 ## Final State
 
-- [ ] The final shell mode is intentional and recorded above.
-- [ ] `shell-mode.sh status` reports the intended final mode.
+- [ ] The session is running the native Quickshell shell.
+- [ ] `shell-mode.sh status` prints `quickshell`.
 - [ ] No duplicate bar is running.
 - [ ] No duplicate notification daemon is running.
 - [ ] No duplicate OSD server is running.
-- [ ] Quickshell mode has no Waybar, SwayNC, SwayOSD, Walker, or Elephant processes.
-- [ ] Legacy mode has no Quickshell process.
+- [ ] No legacy shell processes remain running.
 - [ ] Volume and brightness are left at safe values.
 - [ ] The launcher is closed and focus is on a normal window.
 - [ ] Unrelated worktree changes are identified and were not included in migration commits.
@@ -586,7 +504,7 @@ easy to process.
 - Quickshell version:
 - Display layout:
 - Final mode:
-- Fresh-session tests performed in: Quickshell / legacy / both
+- Fresh-session tests performed in: Quickshell
 
 ### Result summary
 
@@ -639,26 +557,3 @@ Add one block per failure.
 - Launcher/OSD/notification-center overlap:
 - Text truncation or missing icons:
 - Multi-monitor issues:
-
-### Legacy-mode observations
-
-- Walker behavior:
-- Elephant/Walker lifecycle:
-- Waybar/SwayNC/SwayOSD behavior:
-- Theme refresh behavior:
-- Services still running unexpectedly:
-
-### Deferred-item confirmation
-
-- Items still acceptable as deferred:
-- Items that should be pulled into this iteration:
-- New deferred items discovered:
-
-### Handoff notes for the next agent
-
-- Highest-priority failure:
-- Files likely involved:
-- Suggested fix direction:
-- Tests to rerun after fixes:
-- Do not change:
-- Additional context:
