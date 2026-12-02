@@ -91,10 +91,10 @@ BarChunk {
 	}
 
 	onAlternateChanged: {
-		if (root.alternate && clockMouse.containsMouse) {
+		if (root.alternate) {
 			calendarCloseTimer.stop()
 			root.calendarOpen = true
-		} else if (!root.alternate) {
+		} else {
 			root.calendarOpen = false
 		}
 	}

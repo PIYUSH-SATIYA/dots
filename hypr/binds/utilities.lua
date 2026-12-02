@@ -57,6 +57,14 @@ hl.bind(
 	{ description = "Toggle top bar" }
 )
 
+-- toggle bar clock between time and date
+
+hl.bind(
+	"SUPER + SHIFT + C",
+	hl.dsp.exec_cmd("qs ipc call bar toggleClock"),
+	{ description = "Toggle bar clock between time and date" }
+)
+
 --## shell launcher menus
 
 -- Main launcher

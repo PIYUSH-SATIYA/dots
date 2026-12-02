@@ -25,6 +25,10 @@ PanelWindow {
 		function hideBar() {
 			bar.visible = false
 		}
+
+		function toggleClock() {
+			clockDisplay.alternate = !clockDisplay.alternate
+		}
 	}
 
 	anchors {
@@ -57,6 +61,8 @@ PanelWindow {
 		}
 
 		ClockDisplay {
+			id: clockDisplay
+
 			anchors.centerIn: parent
 		}
 
