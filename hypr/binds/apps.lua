@@ -82,8 +82,8 @@ hl.bind(
 
 hl.bind(
 	"SUPER + CTRL + COMMA",
-	hl.dsp.exec_cmd("~/.config/hypr/scripts/notification-control.sh close-latest"),
-	{ description = "Dismiss latest notification" }
+	hl.dsp.exec_cmd("~/.config/hypr/scripts/notification-control.sh close-oldest"),
+	{ description = "Dismiss oldest notification" }
 )
 
 hl.bind(
