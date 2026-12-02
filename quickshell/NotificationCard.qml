@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell.Services.Notifications
-import Quickshell.Widgets
 
 Rectangle {
 	id: root
@@ -52,28 +51,8 @@ Rectangle {
 			width: parent.width
 			spacing: 10
 
-			Item {
-				width: 28
-				height: 28
-
-				IconImage {
-					anchors.fill: parent
-					source: root.notification ? root.notification.appIcon : ""
-					visible: source !== ""
-				}
-
-				Text {
-					anchors.centerIn: parent
-					visible: !root.notification || root.notification.appIcon === ""
-					text: "󰂚"
-					color: Colors.accent
-					font.family: "CaskaydiaCove Nerd Font Propo"
-					font.pixelSize: 18
-				}
-			}
-
 			Column {
-				width: parent.width - 28 - 28 - 20
+				width: parent.width - 30
 				spacing: 2
 
 				Text {
@@ -140,16 +119,6 @@ Rectangle {
 					}
 				}
 			}
-		}
-
-		Image {
-			width: parent.width
-			height: root.notification && root.notification.image !== "" ? 120 : 0
-			visible: height > 0
-			source: root.notification ? root.notification.image : ""
-			fillMode: Image.PreserveAspectCrop
-			asynchronous: true
-			clip: true
 		}
 
 		Flow {

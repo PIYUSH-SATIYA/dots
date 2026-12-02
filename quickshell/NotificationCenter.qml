@@ -57,7 +57,7 @@ Scope {
 		keepOnReload: true
 		bodySupported: true
 		actionsSupported: true
-		imageSupported: true
+		imageSupported: false
 		onNotification: notification => NotificationHub.register(notification)
 	}
 
@@ -481,8 +481,8 @@ Scope {
 			NotificationHub.toggleDnd()
 		}
 
-		function closeLatest() {
-			NotificationHub.closeLatest()
+		function closeOldest() {
+			NotificationHub.closeOldest()
 		}
 
 		function clearAll() {

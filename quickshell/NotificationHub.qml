@@ -49,10 +49,10 @@ Singleton {
 			notification.dismiss()
 	}
 
-	function closeLatest() {
+	function closeOldest() {
 		const items = root.tracked.slice()
 		if (items.length > 0)
-			items[items.length - 1].dismiss()
+			items[0].dismiss()
 	}
 
 	function invokeDefault(notification) {
