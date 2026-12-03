@@ -44,7 +44,6 @@
   },
 
   "plugins": [
-    "@mohak34/opencode-notifier@latest",
-    "/home/pbs/.config/opencode/plugins/theme-refresh"
+    "@mohak34/opencode-notifier@latest"
   ]
 }

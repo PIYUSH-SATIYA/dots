@@ -17,10 +17,16 @@ fi
 pkill -USR1 -x kitty >/dev/null 2>&1 &
 pkill -USR2 -x btop >/dev/null 2>&1 &
 
+# OpenCode re-queries the terminal palette on SIGUSR2. Skip the background
+# service: it does not handle the signal, and the default action terminates it.
 (
   sleep 0.1
-  mkdir -p "$HOME/.cache/theme-system"
-  touch "$HOME/.cache/theme-system/opencode-refresh"
+  for pid in $(pgrep -x opencode 2>/dev/null); do
+    case $(tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null) in
+      *" serve --service"*) continue ;;
+    esac
+    kill -USR2 "$pid" 2>/dev/null
+  done
 ) &
 
 hyprctl reload >/dev/null 2>&1 &
