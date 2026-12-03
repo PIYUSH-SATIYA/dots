@@ -145,6 +145,25 @@ render_theme() {
 
   mv -f "$tmp"/* "$out"/ || return 1
   rmdir "$tmp" 2>/dev/null || true
+
+  # OpenCode theme. opencode-theme.py reproduces the TUI's own palette
+  # derivation exactly, so every colour matches the built-in "system" theme;
+  # the only override is the selected permission/question option, which the
+  # built-in derivation leaves at ~1.3:1 against its own row. refresh.sh
+  # reloads running TUIs with SIGUSR2.
+  local theme_dir="$home/.config/opencode/themes"
+  local generator="$home/.config/theme-system/opencode-theme.py"
+  if [ ! -f "$generator" ]; then
+    printf 'theme-system: missing %s, skipping opencode theme\n' "$generator" >&2
+    return 0
+  fi
+  if ! command -v python3 >/dev/null 2>&1; then
+    printf 'theme-system: python3 not found, skipping opencode theme\n' >&2
+    return 0
+  fi
+  mkdir -p "$theme_dir" || return 1
+  python3 "$generator" "$wal" "$theme_dir/pywal.json" \
+    || printf 'theme-system: opencode theme generation failed\n' >&2
 }
 
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
