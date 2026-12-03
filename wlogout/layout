@@ -5,10 +5,10 @@
     "keybind" : "l"
 }
 {
-    "label" : "shutdown",
+    "label" : "poweroff",
     "action" : "systemctl poweroff",
-    "text" : "Shutdown",
-    "keybind" : "s"
+    "text" : "Poweroff",
+    "keybind" : "p"
 }
 {
     "label" : "reboot",
@@ -20,17 +20,11 @@
     "label" : "suspend",
     "action" : "sh -c 'pidof hyprlock || (hyprlock &); sleep 1; systemctl suspend'",
     "text" : "Suspend",
-    "keybind" : "u"
+    "keybind" : "s"
 }
 {
     "label" : "logout",
     "action" : "hyprctl dispatch exit",
     "text" : "Exit",
     "keybind" : "e"
-}
-{
-    "label" : "hibernate",
-    "action" : "systemctl hibernate",
-    "text" : "Hibernate",
-    "keybind" : "h"
 }
