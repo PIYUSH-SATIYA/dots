@@ -85,6 +85,7 @@ nextjs-nodejs/*
 unity3d/*
 
 opencode/*
+!opencode/plugins/
 
 chromium-chatgpt/
 heroic*
