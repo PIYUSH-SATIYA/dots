@@ -1,0 +1,161 @@
+# 05 — Action plan (first pass: audit + docs only)
+
+Nothing below has been applied yet. Work top-down; each phase is independently
+verifiable and reversible. The goal is not "delete the most files", it is
+"know what runs, remove what does not, and make a fresh clone behave like this
+machine".
+
+## Phase 0 — Correct the record and protect credentials
+
+1. **No token leak.** The committed `github-copilot/auth.db` is an empty 4 KB
+   SQLite shell. The live token is local and was checkpointed into the working
+   file by this audit's read query. Do not commit the working file.
+2. **Chromium OAuth secret.** `chromium-flags.conf` contains the stock
+   Chromium/Chrome OAuth client secret (shared, not personal). If you generated
+   it yourself, rotate it; otherwise it is not a personal leak.
+3. **Keep `opencode/service.json` ignored.** It contains a password.
+4. **Decision:** do you want `auth.db` untracked and ignored, or removed from
+   history? History purge is unnecessary for a token that was never pushed, but
+   it is still a credential store in a public repo.
+
+## Phase 1 — Make the repo actually restore the machine
+
+Do this before deleting anything.
+
+| Task | Why | Files |
+| --- | --- | --- |
+| Track `themes/*/nvim.txt` | theme→Neovim mapping is lost on clone | remove `.gitignore:73` |
+| Track OpenCode agents/skills/config | 3 agents + 18 skills are currently ignored | allowlist `opencode/agents/`, `opencode/skills/`, `cli.json`, `tui.json` |
+| Add `home/` overlay | `~/.bashrc`, `~/.bash_profile`, `~/.gitconfig` are outside the repo | `home/.bashrc`, `home/.bash_profile`, `home/.gitconfig`, `home/.local/bin/refresh-rate-switch` |
+| Add package manifests | 215 explicit + 15 foreign packages are not recorded | `packages/pacman-explicit.txt`, `packages/aur-foreign.txt` |
+| Add `bootstrap.sh` | copy/symlink config, seed theme state, enable units | new file |
+| Stop tracking the enablement symlink | it points at `/home/pbs/...` | `git rm --cached systemd/user/default.target.wants/refresh-rate-switch.service`; enable in bootstrap |
+| Seed theme state | `apply-theme.sh` fails without `mode`/`current-wallpaper` | bootstrap writes `static`, `osaka-jade`, a wallpaper |
+| Untrack generated files | they are rebuildable or machine-local | `go/telemetry/mode`, `uv/uv-receipt.json`, `nvim/temp-opencode-install.txt`, `htop/htoprc`, `github-copilot/*` |
+
+**Exit test:** clone into a temp dir, run `bootstrap.sh` in a container/VM or a
+second user, and confirm Hyprland, Quickshell, kitty, nvim, and the theme come
+up without manual edits.
+
+## Phase 2 — Delete definite dead configs
+
+Only after Phase 1 is committed. These are safe because the package/binary is
+missing or the directory is empty.
+
+```
+walker/                 walker not installed
+elephant/               elephant packages removed
+menus/                  empty
+qalculate/              qalc missing (launcher math is already broken)
+xsettingsd/             xsettingsd missing
+hypr/hyprpaper.conf     hyprpaper missing; awww is used
+xdg-terminal.list       xdg-terminal-exec missing
+go/                     go not installed
+uv/uv-receipt.json      stale local-install receipt
+yay/                    empty
+mpv/                    empty
+.agents/                empty
+nvim.log                old log
+QtProject.conf          stale lab paths
+kdeglobals              stale KDE state
+wal/override-special.py dead code
+wal/templates/colors-gtk.css  output never imported
+```
+
+Keep `wlogout/`: it is the only power menu, bound to `SUPER+CTRL+Q`.
+Keep `wal/`, `theme-system/`, `themes/`, `qt6ct/`: they are live.
+
+## Phase 3 — Remove redundancy
+
+| Item | Evidence | Action |
+| --- | --- | --- |
+| OpenCode notifier plugin | native attention already covers the same events; plugin loads twice per log | remove `plugins` from `opencode.json`; delete `opencode-notifier.json`, state file, `plugins/notif-sounds/` after moving WAVs |
+| kitty duplicate options | invalid `notify_on_cmd_finish_*_duration` keys | replace with `notify_on_cmd_finish unfocused 10 notify` |
+| `htop` vs `btop` | btop is bound; htop has one history hit | remove htop if unused |
+| `nvtop` vs btop | zero history | remove if btop covers GPU |
+| `fastfetch` | not sourced anywhere; one manual hit | keep binary if you like it; the config is not automatic |
+| `nwg-look` | GTK settings are hand-written; it produced dead xsettingsd | remove if you never open the GUI |
+| `xsettingsd` | no binary, no unit | remove (already Phase 2) |
+| kitty duplicate lines | `enable_audio_bell` twice, `shell_integration` twice | consolidate |
+
+Suggested optional simplification: add a power menu to Quickshell and drop
+`wlogout`. That is one less package and one less CSS theme surface, but it is a
+feature addition, not a cleanup. Do it only if you want it.
+
+## Phase 4 — Fix broken wires
+
+These are verified failures, not preferences.
+
+| Bug | Evidence | Fix |
+| --- | --- | --- |
+| Polkit agent path is wrong and no agent is running | `hypr/autostart.lua:30` points at `/usr/lib/polkit-gnome/...` (missing); `hyprpolkitagent` is installed | start `/usr/lib/hyprpolkitagent/hyprpolkitagent` |
+| Media keys do nothing | `playerctl` is not installed; three binds call it | install `playerctl` or delete the binds |
+| Launcher math returns nothing | `launcher-data.py:433` calls `qalc`; `libqalculate` missing | install `libqalculate` or delete `calculate()` |
+| Screen recording bind does nothing | `wf-recorder` missing; `ALT+PRINT` calls it | install `wf-recorder` or remove the bind |
+| Shell startup does duplicate work | `~/.bashrc` sources `bash/bashrc` and then every fragment again; `bash/bashrc` sources `functions` twice | make `~/.bashrc` source only `bash/bashrc`; remove the duplicate |
+| `hyprland.conf` is a generated stub | contains `autogenerated=1`, `dolphin`, `hyprlauncher` | leave as fallback; never edit it; document that `hyprland.lua` is the real entrypoint |
+
+## Phase 5 — Theme system fixes
+
+| Fix | File | Risk |
+| --- | --- | --- |
+| Read `mode`/`current-wallpaper` with defaults | `apply-theme.sh` | low |
+| Guard missing wallpaper dir before `find` | `set-theme.sh` | low |
+| Warn when a theme has no `nvim.txt` | `apply-theme.sh` | low |
+| Relative imports instead of `/home/pbs` | `gtk-3.0/gtk.css`, `gtk-4.0/gtk.css`, `hypr/hyprlock.conf` | low; test GTK apps |
+| Generate wlogout colours into `theme-system/generated/` | `render.sh` + `wlogout/style.css` | low |
+| Delete dead `wal/override-special.py` and unused template | `wal/` | none |
+| Add a golden-output test for `opencode-theme.py` | new test | low |
+| Check `opencode --version` before trusting the theme derivation | `render.sh` | low |
+| Decide whether the portal restart is needed | `refresh.sh` | medium; can interrupt dialogs |
+| Decide `cli.json` vs `tui.json` for OpenCode theme | `opencode/` | low; test `/settings` |
+
+**Keep `opencode-theme.py` in Python.** A bash port would need floating-point
+OKLCH math and JSON generation; it would be longer and less reliable. The real
+win is a test and a version guard, not a rewrite.
+
+## Phase 6 — Performance and "know the machine"
+
+1. **Test removing `LIBGL_ALWAYS_SOFTWARE=1`.** It is exported in `~/.bashrc` and
+   `bash/env`. `glxinfo -B` currently reports the NVIDIA GPU, so the flag may be
+   ignored on the GLX path, but it can force llvmpipe for Mesa/EGL apps. Remove
+   it in a login shell, test Chromium, Electron apps, OBS, and a game; keep a
+   one-line rollback. Do not remove it blind.
+2. **Measure before/after.** `docs/resource-usage-baseline.md` predates
+   Quickshell. Capture a new idle baseline (PSS via `smem`, 5 s CPU) after the
+   cleanup, not before.
+3. **Package audit (next project).** You have 215 explicit packages. The same
+   "evidence first" method can classify them: installed but unused, replaced by
+   a native feature, or needed. Do not start this until Phase 1 is done.
+4. **Systemd audit (next project).** Only `refresh-rate-switch` is enabled, but
+   the unit runs an untracked script. Fix that in Phase 1, then audit timers,
+   sockets, and portal overrides.
+
+## Order of execution
+
+```
+Phase 0  decide/record        (no file changes)
+Phase 1  restore correctness  (track + bootstrap)
+Phase 2  dead configs         (delete)
+Phase 3  redundancy           (remove plugin/duplicates)
+Phase 4  broken wires         (install/fix or remove)
+Phase 5  theme hardening      (small edits + test)
+Phase 6  performance          (measure, one variable at a time)
+```
+
+Do not combine Phase 2 and Phase 4 in one commit. If something breaks, you need
+to know whether it was a deleted config or a changed dependency.
+
+## Verification checklist
+
+- [ ] `git status` clean on the working branch
+- [ ] `hyprctl configerrors` empty
+- [ ] `hyprctl reload` succeeds
+- [ ] `systemctl --user list-units --state=failed` empty
+- [ ] `qs` starts, bar/OSD/launcher/notifications work
+- [ ] `theme-system/set-theme.sh osaka-jade` completes and every consumer
+      repaints (GTK, kitty, btop, Hyprland, nvim, OpenCode, hyprlock)
+- [ ] `notify-send test` shows one banner
+- [ ] an OpenCode permission prompt produces one banner and (optionally) one sound
+- [ ] `playerctl`, `qalc`, `wf-recorder`, polkit prompt each work or are removed
+- [ ] fresh-clone test passes
