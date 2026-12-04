@@ -141,7 +141,6 @@ opencode/*
 !opencode/tui.json
 !opencode/opencode.json
 !opencode/AGENTS.md
-!opencode/opencode-notifier.json
 # opencode/service.json stays ignored (contains a password)
 
 # keep this tracked

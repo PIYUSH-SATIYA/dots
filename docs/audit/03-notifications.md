@@ -1,13 +1,14 @@
-# 03 — Notifications: remove the duplicate pipeline
+# 03 — Notifications: one banner, one sound
 
-Goal: one banner and (optionally) one sound when an agent needs permission/input
-or finishes. Current setup has **three** possible sources.
+Goal: one banner and one sound when an agent needs permission/input or finishes.
+The old setup had **three** possible sources; the duplicate plugin pipeline has
+been removed.
 
-## Current flow
+## Final flow
 
 ```
 OpenCode 2.4.3
-├── native attention (cli.json)                  ← KEEP
+├── native attention (cli.json)                  ← ONLY agent alerts
 │     permission / question / done / error / subagent_done
 │     banner: only when the terminal is not focused
 │     sound:  always, embedded in the binary
@@ -15,18 +16,20 @@ OpenCode 2.4.3
 │         ▼
 │     kitty ──D-Bus──► Quickshell (banner + history, silent)
 │
-├── @mohak34/opencode-notifier plugin             ← REMOVE
-│     banner via notify-send ──► Quickshell       (second banner)
-│     sound via WAV ────────────► speakers        (second sound)
+├── @mohak34/opencode-notifier plugin            ← REMOVED 2026-12-05
+│     (was: second banner via notify-send + second WAV sound)
 │
-└── kitty notify_on_cmd_finish                    ← KEEP (different case)
+└── kitty notify_on_cmd_finish                   ← KEEP (different case)
       fires when a command exits, not per agent turn
 ```
 
-Quickshell is the single `org.freedesktop.Notifications` daemon (verified:
-the bus name is owned by a quickshell child process). It renders banners and
-keeps history; it does not play sounds. DND only hides banners, it does not mute
-the sender's sound.
+Quickshell is the single `org.freedesktop.Notifications` daemon (verified: the
+bus name is owned by a quickshell child process). It renders banners and keeps
+history; it does not play sounds.
+
+DND (`NotificationHub.dnd`) now hides banners **and** mutes OpenCode's own audio
+stream through `quickshell/scripts/dnd-audio.sh`. It does not touch other apps,
+so music keeps playing.
 
 ## What is verified vs assumed
 
@@ -37,66 +40,74 @@ the sender's sound.
 | Native banner only when the terminal is blurred; sound always | **verified** from the binary's notification calls |
 | `/settings` → Alerts can toggle notifications and sound at runtime | **verified** by the subagent; this is the clean "banner only" switch |
 | Native emits OSC 99, kitty converts it to a desktop notification | **high confidence**, not observed live |
-| Plugin currently loads and duplicates | **verified** from `~/.local/share/opencode/log/opencode.log` and `opencode.json` |
+| Plugin duplicated alerts | **verified** from `~/.local/share/opencode/log/opencode.log`; plugin now gone |
 | `notify_on_cmd_finish_slow_duration` / `_duration` exist | **false** — not in kitty 0.51.1 docs; only an inline duration is supported |
+| OpenCode owns a persistent PipeWire sink-input named `opencode` | **verified** with `pactl list sink-inputs`; muting it mutes only agent sounds |
 
-## Findings
+## Findings and resolution
 
-| # | Issue | Evidence | Fix |
-| --- | --- | --- | --- |
-| 1 | Native + plugin both alert for the same event | `cli.json` has `attention`; `opencode.json:46-48` loads the plugin; log shows `role=server` load | delete the `plugins` array |
-| 2 | Plugin's server half only handles `command` events, which are disabled | `opencode-notifier.json` `command.enabled:false`; log `role=server` | delete plugin + state file |
-| 3 | macOS leftovers in plugin config | `notificationSystem:"osascript"`, `enableOnDesktop:false` | irrelevant after removal |
-| 4 | Plugin messages drop the session title | `showSessionTitle:false` but messages contain `{sessionTitle}` | irrelevant after removal |
-| 5 | kitty ignores the two "duration" options | `kitty/custom.conf:26,29`; docs show `notify_on_cmd_finish <mode> [seconds] [action]` | replace with one line: `notify_on_cmd_finish unfocused 10 notify` |
-| 6 | kitty does not fire per agent turn | interactive `opencode` stays running; only `opencode run` exits | keep it for long commands and `opencode run` |
-| 7 | DND does not mute sound | `NotificationHub.qml` only filters toasts | use `/settings` → Alerts → Sounds for banner-only |
-| 8 | Native sound plays even when focused | binary passes `sound:{when:"always"}` | accept, or keep the plugin only if per-focus sound control matters |
-| 9 | Duplicate `shell_integration` and `enable_audio_bell` lines | `kitty/kitty.conf:22,63` and `:50,53` | cosmetic cleanup |
+| # | Issue | Resolution |
+| --- | --- | --- |
+| 1 | Native + plugin both alerted for the same event | `plugins` array deleted from `opencode/opencode.json` |
+| 2 | Plugin's server half only handled disabled `command` events | plugin config and state file deleted |
+| 3 | macOS leftovers in plugin config (`osascript`) | gone with the plugin |
+| 4 | Plugin messages dropped the session title | gone with the plugin |
+| 5 | kitty ignored the two "duration" options | replaced with `notify_on_cmd_finish unfocused 10 notify` |
+| 6 | kitty does not fire per agent turn | kept for long commands and `opencode run` only |
+| 7 | DND did not mute sound | DND now mutes the `opencode` sink-input |
+| 8 | Native sound plays even when focused | accepted; use `/settings` → Alerts to silence |
+| 9 | Duplicate `shell_integration` / `enable_audio_bell` lines | consolidated in `kitty/kitty.conf` |
+| 10 | `cursor_unfocused` is not a kitty option (silently ignored) | changed to `cursor_shape_unfocused hollow` |
 
-## Recommended final state
+## Implemented state (2026-12-05)
 
-1. **Remove** the plugin from `opencode/opencode.json`:
+1. **Removed** the plugin from `opencode/opencode.json`.
 
-   ```json
-   "plugins": ["@mohak34/opencode-notifier@latest"]
-   ```
-
-2. **Keep** native attention in `opencode/cli.json`:
+2. **Kept** native attention in `opencode/cli.json`:
 
    ```json
    "attention": { "notifications": true, "sound": true, "volume": 0.8 }
    ```
 
-   Optionally point `attention.sounds.*` at the existing WAVs after moving them
-   to `opencode/sounds/` with absolute paths. If a file is missing, OpenCode
-   falls back to its embedded sound.
+   Native embedded sounds are used; no custom WAVs.
 
-3. **Delete** `opencode/opencode-notifier.json`, the state file, and
-   `opencode/plugins/notif-sounds/` (after moving the WAVs if you want them).
+3. **Deleted** `opencode/opencode-notifier.json`,
+   `opencode/opencode-notifier-state.json`, and `opencode/plugins/notif-sounds/`
+   (all six WAVs).
 
-4. **Fix kitty** in `kitty/custom.conf`:
+4. **Fixed kitty** in `kitty/custom.conf`:
 
    ```conf
    notify_on_cmd_finish unfocused 10 notify
    ```
 
-   This sends one banner for a command that ran at least 10 s in an unfocused
-   window, and does not clear the previous one.
+   One banner for a command that ran at least 10 s in an unfocused window.
 
-5. **Leave Quickshell alone.** It is the daemon; adding sound there would
-   double the native sound.
+5. **Quickshell remains the only daemon.** `quickshell/scripts/dnd-audio.sh`
+   mutes/unmutes only streams whose `application.name` is `opencode`.
 
-## Toggling sound (your requirement)
+## Resulting behavior
+
+| Event | Banner | Sound | Condition |
+| --- | --- | --- | --- |
+| OpenCode permission / question / done / error / subagent done | yes | yes | banner only when kitty is unfocused; sound always |
+| Long command in kitty | yes | no | unfocused window, command ran >= 10 s |
+| `notify-send` from any app | yes | no | Quickshell renders one banner |
+| Any of the above while DND is on | no | no (OpenCode) | DND hides banners and mutes the `opencode` stream |
+
+## Toggling sound
 
 - **Banner + sound:** `/settings` → **Alerts** → Sounds on.
 - **Banner only:** `/settings` → **Alerts** → Sounds off.
 - **Everything quiet:** Notifications off in the same panel.
-- **DND (`SUPER+ALT+Comma`)** hides banners only; do not treat it as mute.
+- **DND (`SUPER+ALT+Comma`):** hides banners and mutes OpenCode's sound.
 
-A one-key "toggle sound" would need a small script that flips
-`attention.sound` in `cli.json` and reloads OpenCode. That is custom tooling, not
-a native feature; `/settings` is the better default unless you toggle it often.
+## DND caveat
+
+The mute is applied to the currently live `opencode` sink-input. Quickshell
+unmutes it on startup and on DND off, so a crash while DND is on is recovered on
+the next Quickshell start. If the OpenCode process is restarted *while DND is
+on*, its new audio stream may start unmuted; toggle DND off/on to reapply.
 
 ## Net result
 

@@ -12,6 +12,12 @@ Singleton {
 	property bool dnd: false
 	property var toasts: []
 
+	// DND defaults to off; make sure OpenCode's sound is not left muted
+	// after a previous session or a crash while DND was enabled.
+	Component.onCompleted: Quickshell.execDetached([
+		Quickshell.env("HOME") + "/.config/quickshell/scripts/dnd-audio.sh", "off"
+	])
+
 	readonly property var tracked: root.server && root.server.trackedNotifications ? (root.server.trackedNotifications.values || []) : []
 	readonly property int count: root.tracked ? root.tracked.length : 0
 
@@ -24,6 +30,10 @@ Singleton {
 		root.dnd = !root.dnd
 		if (root.dnd)
 			root.toasts = []
+		Quickshell.execDetached([
+			Quickshell.env("HOME") + "/.config/quickshell/scripts/dnd-audio.sh",
+			root.dnd ? "on" : "off"
+		])
 	}
 
 	function register(notification) {

@@ -104,14 +104,13 @@ That is expected for a QML shell; measure PSS before optimizing.
 
 | File | Role | Tracked? |
 | --- | --- | --- |
-| `opencode/opencode.json` | permissions, skill allowlist, plugin list | yes |
+| `opencode/opencode.json` | permissions, skill allowlist | yes |
 | `opencode/cli.json` | v2 TUI: theme `pywal`, attention, session, animations | **no** (ignored) |
 | `opencode/tui.json` | legacy-looking `theme: system` | **no** (ignored) |
 | `opencode/opencode.jsonc` | empty schema stub | no (ignored) |
 | `opencode/AGENTS.md` | global rules | yes |
 | `opencode/agents/*.md` | 3 custom subagents | **no** (ignored) |
 | `opencode/skills/**` | 18 skills | **no** (ignored) |
-| `opencode/plugins/notif-sounds/*.wav` | plugin sounds | yes |
 | `opencode/service.json` | contains a password | no (ignored, keep) |
 
 `cli.json` and `tui.json` disagree about the theme. Test `/settings` and keep one.

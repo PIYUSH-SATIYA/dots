@@ -59,7 +59,6 @@ libreoffice/
 # Credential store: never track
 github-copilot/
 dconf/user
-opencode/opencode-notifier-state.json
 JetBrains/*
 /htop/htoprc.tmp.mZUDkI
 /htop/htoprc.tmp.mZUDkI/*

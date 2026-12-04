@@ -75,14 +75,14 @@ Keep `wal/`, `theme-system/`, `themes/`, `qt6ct/`: they are live.
 
 | Item | Evidence | Action |
 | --- | --- | --- |
-| OpenCode notifier plugin | native attention already covers the same events; plugin loads twice per log | remove `plugins` from `opencode.json`; delete `opencode-notifier.json`, state file, `plugins/notif-sounds/` after moving WAVs |
-| kitty duplicate options | invalid `notify_on_cmd_finish_*_duration` keys | replace with `notify_on_cmd_finish unfocused 10 notify` |
+| OpenCode notifier plugin | native attention already covers the same events; plugin loaded twice per log | **done** — removed `plugins` from `opencode.json`, deleted plugin config, state file, and all six WAVs |
+| kitty duplicate options | invalid `notify_on_cmd_finish_*_duration` keys | **done** — `notify_on_cmd_finish unfocused 10 notify` |
 | `htop` vs `btop` | btop is bound; htop has one history hit | remove htop if unused |
 | `nvtop` vs btop | zero history | remove if btop covers GPU |
 | `fastfetch` | not sourced anywhere; one manual hit | keep binary if you like it; the config is not automatic |
 | `nwg-look` | GTK settings are hand-written; it produced dead xsettingsd | remove if you never open the GUI |
 | `xsettingsd` | no binary, no unit | remove (already Phase 2) |
-| kitty duplicate lines | `enable_audio_bell` twice, `shell_integration` twice | consolidate |
+| kitty duplicate lines | `enable_audio_bell` twice, `shell_integration` twice | **done** — consolidated |
 
 Suggested optional simplification: add a power menu to Quickshell and drop
 `wlogout`. That is one less package and one less CSS theme surface, but it is a

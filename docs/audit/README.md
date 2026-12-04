@@ -12,8 +12,8 @@ reference, or shell history. "No evidence" is marked REVIEW, not deleted.
    the Python→bash verdict, and its bugs.
 3. [`02-config-inventory.md`](02-config-inventory.md) — every config dir:
    used / redundant / dead.
-4. [`03-notifications.md`](03-notifications.md) — why the OpenCode plugin is
-   redundant and the minimal native setup.
+4. [`03-notifications.md`](03-notifications.md) — why the OpenCode plugin was
+   redundant and the native-only setup (implemented 2026-12-05).
 5. [`04-git-tracking.md`](04-git-tracking.md) — what is tracked, what should
    not be, and what a fresh clone still misses.
 6. [`05-action-plan.md`](05-action-plan.md) — phased, reversible plan.
@@ -30,8 +30,8 @@ wlogout, qt6ct, GTK config, cliphist, nvim, bash fragments, systemd units.
 `yay/`, `mpv/`, `.agents/`, `nvim.log`, `QtProject.conf`, `kdeglobals`,
 `wal/override-special.py`, `wal/templates/colors-gtk.css`.
 
-**Remove redundancy:** the OpenCode notifier plugin (native alerts already
-exist); the invalid kitty notification duration options; htop/nvtop if unused.
+**Remove redundancy:** the OpenCode notifier plugin (removed; native alerts
+remain); the invalid kitty notification duration options (fixed).
 
 **Fix:** polkit agent path, `playerctl`, `qalc`, `wf-recorder`; duplicated bash
 sourcing; theme state on fresh clone; `themes/*/nvim.txt` tracking; OpenCode
@@ -59,6 +59,16 @@ Done on branch `agent/restore-config` (commit `07f0d71`):
   and 14 foreign/AUR packages.
 - [ ] `wf-recorder` is intentionally **not** installed; the `ALT+PRINT` bind is
   kept for later.
+
+Done on branch `agent/notification-cleanup` (2026-12-05):
+
+- [x] Removed the `@mohak34/opencode-notifier` plugin, its config/state, and the
+  six custom WAVs. Native OpenCode attention is the only agent alert path.
+- [x] Fixed kitty: `notify_on_cmd_finish unfocused 10 notify`; consolidated
+  duplicate `shell_integration` / `enable_audio_bell` lines; corrected
+  `cursor_unfocused` → `cursor_shape_unfocused`.
+- [x] DND now hides banners and mutes OpenCode's PipeWire stream via
+  `quickshell/scripts/dnd-audio.sh`; other apps are unaffected.
 
 Remaining work is Phase 2 onward in `05-action-plan.md`.
 

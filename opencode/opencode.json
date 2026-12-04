@@ -41,9 +41,5 @@
   "architecture": "allow",
   "code-review": "allow"
 }
-  },
-
-  "plugins": [
-    "@mohak34/opencode-notifier@latest"
-  ]
+  }
 }

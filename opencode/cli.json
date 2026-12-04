@@ -16,7 +16,7 @@
   "attention": {
     "notifications": true,
     "sound": true,
-    "volume": 0.7999999999999999
+    "volume": 0.8
   },
   "highlights": true
 }
