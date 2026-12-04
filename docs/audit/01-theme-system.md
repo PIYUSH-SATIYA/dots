@@ -70,8 +70,8 @@ The three state files (`mode`, `current-theme`, `current-wallpaper`) are
 | `render.sh` | The actual renderer: parses `colors.sh`, writes GTK/btop/Hyprland/hyprlock/Chromium files, calls the OpenCode generator. | `colors.sh` → `generated/*` | `refresh.sh` |
 | `generate-lockscreen.sh` | Crops + darkens the wallpaper for hyprlock. | wallpaper → `~/.cache/lockscreen.png` | `set-wallpaper.sh` |
 | `opencode-theme.py` | Reimplements OpenCode's system-theme derivation and fixes the unreadable selected option. | `colors.sh` → `opencode/themes/pywal.json` | `render.sh` |
-| `wal/override-special.py` | **Dead code.** Nothing calls it; hardcodes colours. | — | nothing |
-| `wal/templates/colors-gtk.css` | pywal template that writes `~/.cache/wal/colors-gtk.css`; **nothing imports that file** (GTK imports `generated/colors-gtk.css`). | template → cache | pywal only |
+| `wal/override-special.py` | **Removed in Phase 2.** Dead code; nothing called it. | — | nothing |
+| `wal/templates/colors-gtk.css` | **Removed in Phase 2.** Nothing imported its output (GTK imports `generated/colors-gtk.css`). | — | nothing |
 
 ## Findings
 
@@ -85,8 +85,8 @@ The three state files (`mode`, `current-theme`, `current-wallpaper`) are
 | **MED** | Absolute `/home/pbs` paths break a different username: GTK imports, hyprlock source, wlogout CSS. | `gtk-3.0/gtk.css:1`, `gtk-4.0/gtk.css:1`, `hypr/hyprlock.conf:1,17`, `wlogout/style.css:1` | relative imports where possible; generate wlogout colours into `theme-system/generated/` |
 | **MED** | `refresh.sh` restarts `xdg-desktop-portal-gtk` on every theme change. Can interrupt an open file dialog. | `refresh.sh:67-72` | keep if GTK apps do not repaint otherwise; document the trade-off |
 | **MED** | Chromium policy copy assumes `/etc/chromium/policies/managed` exists and is writable. Here it is user-owned; on a fresh machine it is not. | `refresh.sh:44-53`; `ls -ld` shows `pbs users` | make it optional, or install policy with root once and drop the copy |
-| **LOW** | `wal/override-special.py` is dead. | no references | delete |
-| **LOW** | `wal/templates/colors-gtk.css` is redundant: its output is never imported. | grep: only `generated/colors-gtk.css` is imported | delete the template |
+| **RESOLVED** | `wal/override-special.py` was dead. | no references | removed in Phase 2 |
+| **RESOLVED** | `wal/templates/colors-gtk.css` was redundant: its output was never imported. | grep: only `generated/colors-gtk.css` is imported | removed in Phase 2 |
 | **LOW** | `solitude.json` has two extra keys (`active_border_color`, `active_tab_background`) that no renderer reads. | key diff across `themes/*/*.json` | remove for consistency |
 | **LOW** | `generate-lockscreen.sh` hardcodes `1920x1080`; a different panel gets a wrong crop. | `generate-lockscreen.sh:9-12` | read `hyprctl monitors -j` or accept a size argument |
 | **LOW** | `apply-theme.sh` silently keeps the old Neovim theme if a theme has no `nvim.txt`. | `apply-theme.sh:14-18` | warn when the mapping is missing |

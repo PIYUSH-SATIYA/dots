@@ -25,10 +25,11 @@ reference, or shell history. "No evidence" is marked REVIEW, not deleted.
 **Keep:** Hyprland Lua config, Quickshell, kitty, theme-system + wal + themes,
 wlogout, qt6ct, GTK config, cliphist, nvim, bash fragments, systemd units.
 
-**Delete (dead packages/dirs):** `walker/`, `elephant/`, `menus/`, `qalculate/`,
-`xsettingsd/`, `hypr/hyprpaper.conf`, `xdg-terminal.list`, `go/`, `uv/`,
-`yay/`, `mpv/`, `.agents/`, `nvim.log`, `QtProject.conf`, `kdeglobals`,
-`wal/override-special.py`, `wal/templates/colors-gtk.css`.
+**Removed (Phase 2):** `walker/`, `elephant/`, `menus/`, `xsettingsd/`,
+`hypr/hyprpaper.conf`, `xdg-terminal.list`, `go/`, `uv/`, `yay/`, `mpv/`,
+`.agents/`, `nvim.log`, `QtProject.conf`, `kdeglobals`,
+`wal/override-special.py`, `wal/templates/colors-gtk.css`. `qalculate/` was
+**kept** because `qalc` is installed and `qalc.cfg` is live.
 
 **Remove redundancy:** the OpenCode notifier plugin (removed; native alerts
 remain); the invalid kitty notification duration options (fixed).
@@ -70,7 +71,18 @@ Done on branch `agent/notification-cleanup` (2026-12-05):
 - [x] DND now hides banners and mutes OpenCode's PipeWire stream via
   `quickshell/scripts/dnd-audio.sh`; other apps are unaffected.
 
-Remaining work is Phase 2 onward in `05-action-plan.md`.
+Done on branch `agent/dead-config-cleanup` (2026-12-05):
+
+- [x] Deleted the verified-dead tracked configs (`walker/`, `elephant/`,
+  `xsettingsd/`, `hypr/hyprpaper.conf`, `go/`, `uv/`, `QtProject.conf`,
+  `wal/override-special.py`, `wal/templates/colors-gtk.css`).
+- [x] Removed empty untracked dirs (`menus/`, `yay/`, `mpv/`, `.agents/`).
+- [x] Moved untracked `nvim.log` and `kdeglobals` to
+  `/tmp/opencode/config-restore-backup/` instead of deleting them.
+- [x] Kept `qalculate/qalc.cfg`: `qalc` is installed, so the original
+  "qalc missing" verdict was stale.
+
+Remaining work is Phase 4 onward in `05-action-plan.md`.
 
 ## Before applying anything
 

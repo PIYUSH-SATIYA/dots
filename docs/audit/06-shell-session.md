@@ -119,20 +119,20 @@ That is expected for a QML shell; measure PSS before optimizing.
 
 - `mimeapps.list` has `inode/directory=yazi.desktop` twice, and references
   `antigravity.desktop` while the installed file is `antigravity-ide.desktop`.
-- `xdg-terminal.list` is dead (`xdg-terminal-exec` not installed).
-- `QtProject.conf` contains old college paths; remove or sanitize.
+- `xdg-terminal.list` and `QtProject.conf` were removed in Phase 2.
 - `user-dirs.dirs` sets `XDG_PROJECTS_DIR="$HOME/"`; unusual but harmless.
-- `nwg-look/config` exports xsettingsd, but `xsettingsd` is not installed.
+- `nwg-look/config` still sets `export-xsettingsd: true`, but the generated
+  `xsettingsd/` config was removed in Phase 2 and the binary is not installed.
 - `pavucontrol.ini` is only window geometry; launched from the bar.
 
 ## Verified broken keybind dependencies
 
 | Bind | Command | Status |
 | --- | --- | --- |
-| media keys | `playerctl` | **missing** |
-| `ALT+PRINT` | `wf-recorder` | **missing** |
-| launcher math | `qalc` | **missing** (`libqalculate`) |
-| GUI polkit prompt | `/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1` | **missing**; use `/usr/lib/hyprpolkitagent/hyprpolkitagent` |
+| media keys | `playerctl` | present |
+| `ALT+PRINT` | `wf-recorder` | **missing** (bind intentionally kept) |
+| launcher math | `qalc` | present |
+| GUI polkit prompt | `/usr/lib/hyprpolkitagent/hyprpolkitagent` | present |
 | screenshots | `grimblast` | present |
 | wallpaper | `awww` | present |
 | lock | `hyprlock` | present |

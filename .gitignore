@@ -24,9 +24,6 @@ spotify/
 *.sqlite-shm
 *.sqlite-wal
 
-# Go toolchain telemetry
-go/telemetry/
-
 # Firefox runtime state
 mozilla/firefox/**/*.sqlite
 mozilla/firefox/**/*.sqlite-shm
