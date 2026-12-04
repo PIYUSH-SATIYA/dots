@@ -1,9 +1,12 @@
-source ~/.config/bash/env
-source ~/.config/bash/shell
-source ~/.config/bash/aliases
+#!/usr/bin/env bash
+# Single interactive entry point.
+# ~/.bashrc is a symlink to this file, so edits belong here, not in $HOME.
 
-[[ -f ~/.config/bash/functions ]] &&
-  source ~/.config/bash/functions
+# If not running interactively, don't do anything.
+[[ $- != *i* ]] && return
 
-source ~/.config/bash/init
-source ~/.config/bash/functions
+source "$HOME/.config/bash/env"
+source "$HOME/.config/bash/shell"
+source "$HOME/.config/bash/aliases"
+source "$HOME/.config/bash/functions"
+source "$HOME/.config/bash/init"

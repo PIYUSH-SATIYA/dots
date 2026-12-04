@@ -18,8 +18,8 @@ fi
 [[ -f /usr/share/fzf/completion.bash ]] &&
   source /usr/share/fzf/completion.bash
 
-eval "$(fnm env --use-on-cd)"
+if command -v fnm &> /dev/null; then
+  eval "$(fnm env --use-on-cd)"
+fi
 
-# bash completion
-[[ -r /usr/share/bash-completion/bash_completion ]] && \
-    . /usr/share/bash-completion/bash_completion
+# bash completion is loaded once by bash/shell

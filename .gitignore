@@ -7,6 +7,8 @@ Cursor/
 
 opencode/node_modules/
 opencode/dist/
+opencode/package.json
+opencode/package-lock.json
 
 *.log
 *.tmp
@@ -17,10 +19,6 @@ GPUCache/
 pulse/
 discord/
 spotify/
-
-opencode/node_modules/
-opencode/package.json
-opencode/package-lock.json
 
 *.sqlite
 *.sqlite-shm
@@ -58,7 +56,8 @@ Antigravity*/
 
 libreoffice/
 
-github-copilot/auth.db-*
+# Credential store: never track
+github-copilot/
 dconf/user
 opencode/opencode-notifier-state.json
 JetBrains/*
@@ -70,7 +69,6 @@ whoozle.github.io/*
 
 nvim/lua/current_theme.lua
 theme-system/current-theme
-themes/*/nvim.txt
 theme-system/current-wallpaper
 theme-system/mode
 theme-system/generated/
@@ -85,7 +83,12 @@ nextjs-nodejs/*
 unity3d/*
 
 opencode/*
+!opencode/AGENTS.md
+!opencode/agents/
+!opencode/skills/
 !opencode/plugins/
+!opencode/cli.json
+!opencode/opencode.json
 
 chromium-chatgpt/
 heroic*

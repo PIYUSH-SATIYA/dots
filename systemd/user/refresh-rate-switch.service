@@ -3,7 +3,7 @@ Description=Switch display refresh rate based on AC power
 
 [Service]
 Type=simple
-ExecStart=%h/.local/bin/refresh-rate-switch
+ExecStart=%h/.config/systemd/user/refresh-rate-switch.sh
 Restart=on-failure
 RestartSec=2
 

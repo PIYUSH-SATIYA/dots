@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Login-shell entry point.
+# ~/.bash_profile is a symlink to this file, so edits belong here, not in $HOME.
+
+[[ -f "$HOME/.bashrc" ]] && . "$HOME/.bashrc"

@@ -1,4 +1,9 @@
 # See https://git-scm.com/docs/git-config
+# ~/.gitconfig is a symlink to this file.
+
+[user]
+	email = pbsatiya007@gmail.com
+	name = piyush satiya
 
 [alias]
 	co = checkout
