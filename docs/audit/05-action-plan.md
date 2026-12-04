@@ -1,9 +1,14 @@
-# 05 — Action plan (first pass: audit + docs only)
+# 05 — Action plan
 
-Nothing below has been applied yet. Work top-down; each phase is independently
-verifiable and reversible. The goal is not "delete the most files", it is
-"know what runs, remove what does not, and make a fresh clone behave like this
-machine".
+Status: **Phase 1 is partly done** on `agent/restore-config` (commit `07f0d71`).
+Tracked: theme→Neovim mappings, OpenCode agents/skills/`cli.json`, shell and Git
+symlinks, and the refresh-rate script. Fixed: polkit path, `playerctl`, `qalc`.
+Not done: package manifests, full restore documentation, dead-config deletion,
+notification cleanup, and theme hardening.
+
+Work top-down; each phase is independently verifiable and reversible. The goal
+is not "delete the most files", it is "know what runs, remove what does not, and
+make a fresh clone behave like this machine".
 
 ## Phase 0 — Correct the record and protect credentials
 

@@ -81,7 +81,7 @@ The three state files (`mode`, `current-theme`, `current-wallpaper`) are
 | **HIGH** | `themes/*/nvim.txt` are ignored, so the theme→Neovim colourscheme mapping is lost on clone. | `.gitignore:73`; `git ls-files themes` shows only JSON | remove that ignore rule and track the six files |
 | **HIGH** | `set-theme.sh` aborts before applying if `~/Pictures/wallpapers/<theme>` is missing. `find` fails under `set -e`. | `set-theme.sh:24-37` | guard with `[ -d ]`, fall back to `apply-theme.sh` |
 | **MED** | `opencode-theme.py` reimplements OpenCode internals recovered from the binary. An OpenCode update can silently change the derivation. | file header lines 7-23; `cli.json` theme `pywal` | pin/check `opencode --version`; add a golden-output test; fall back to `system` on mismatch |
-| **MED** | Two OpenCode theme configs disagree: `cli.json` says `pywal`, `tui.json` says `system`. | `opencode/cli.json:3-6`, `opencode/tui.json:3` | confirm which one the TUI reads; delete the stale one |
+| **RESOLVED** | Two OpenCode theme configs disagreed: `cli.json` said `pywal`, `tui.json` said `system`. | `cli.json` is live; changing the theme in `/settings` does not touch `tui.json` | `tui.json` removed |
 | **MED** | Absolute `/home/pbs` paths break a different username: GTK imports, hyprlock source, wlogout CSS. | `gtk-3.0/gtk.css:1`, `gtk-4.0/gtk.css:1`, `hypr/hyprlock.conf:1,17`, `wlogout/style.css:1` | relative imports where possible; generate wlogout colours into `theme-system/generated/` |
 | **MED** | `refresh.sh` restarts `xdg-desktop-portal-gtk` on every theme change. Can interrupt an open file dialog. | `refresh.sh:67-72` | keep if GTK apps do not repaint otherwise; document the trade-off |
 | **MED** | Chromium policy copy assumes `/etc/chromium/policies/managed` exists and is writable. Here it is user-owned; on a fresh machine it is not. | `refresh.sh:44-53`; `ls -ld` shows `pbs users` | make it optional, or install policy with root once and drop the copy |
@@ -124,8 +124,8 @@ fail loudly if the OpenCode version changes the expected token shape.
 
 ## Open questions
 
-1. Which OpenCode config is live: `cli.json` or `tui.json`? Change one theme in
-   `/settings` and see which file changes.
+1. ~~Which OpenCode config is live: `cli.json` or `tui.json`?~~ Resolved:
+   `cli.json` is live; `tui.json` was stale and has been removed.
 2. Do you want wlogout to follow the theme through a generated file instead of
    pywal's cache? It would remove the last absolute path in the CSS.
 3. Is the portal restart actually needed for your GTK apps, or is the gsettings

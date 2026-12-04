@@ -9,11 +9,28 @@ restore-critical files out.
 | Item | Value |
 | --- | --- |
 | Remote | `github.com/PIYUSH-SATIYA/dots` — **public** |
-| Branch | `master` (audit on `agent/config-audit`) |
-| Tracked files | 181 |
+| Branch | `agent/restore-config` (audit docs on `agent/config-audit`) |
+| Tracked files | 181 before the restore commit; 217 after |
 | `.git` | 4.7 MB |
 | Worktree | 2.1 GB, almost all ignored browser/IDE profiles |
 | Packages | 215 explicit, 15 foreign/AUR, 976 total |
+
+## Status after `agent/restore-config`
+
+Fixed in commit `07f0d71`:
+
+- `github-copilot/` is untracked and ignored; the local credential store stays
+  on disk.
+- `themes/*/nvim.txt` and OpenCode `agents/`, `skills/`, and `cli.json` are
+  tracked.
+- `~/.bashrc`, `~/.bash_profile`, and `~/.gitconfig` are symlinks into the repo.
+- `refresh-rate-switch` is tracked; the unit uses the repo path and the enable
+  symlink is relative.
+- `playerctl` and `libqalculate` are installed.
+- The polkit autostart path is corrected.
+
+Still open: package manifests, a documented restore sequence, fonts/icons/
+wallpapers, and the remaining generated/local files below.
 
 ## Findings
 

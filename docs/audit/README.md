@@ -40,9 +40,29 @@ agents/skills not being backed up; absolute `/home/pbs` paths.
 **Keep Python:** `opencode-theme.py` does OKLCH math and JSON generation; a bash
 port would be worse. Add a test and a version guard instead.
 
+## Progress
+
+Done on branch `agent/restore-config` (commit `07f0d71`):
+
+- [x] `github-copilot/` is untracked and ignored. The local credential file is
+  untouched.
+- [x] `themes/*/nvim.txt` is tracked.
+- [x] OpenCode `agents/`, `skills/`, and `cli.json` are tracked. `cli.json` is
+  the live config; the stale `tui.json` was removed.
+- [x] `~/.bashrc`, `~/.bash_profile`, and `~/.gitconfig` are symlinks into this
+  repo. Duplicate shell sourcing and the duplicate `ls` alias are fixed.
+- [x] `refresh-rate-switch` is in the repo; the unit uses the repo path and the
+  enable symlink is relative.
+- [x] Polkit autostart points at `/usr/lib/hyprpolkitagent/hyprpolkitagent`.
+- [x] `playerctl` and `libqalculate` (`qalc`) are installed.
+- [ ] `wf-recorder` is intentionally **not** installed; the `ALT+PRINT` bind is
+  kept for later.
+
+Remaining work is Phase 2 onward in `05-action-plan.md`.
+
 ## Before applying anything
 
-- The committed `github-copilot/auth.db` is an empty shell; the live token is
-  local. No token was pushed. Untrack it anyway.
+- The committed `github-copilot/auth.db` was an empty shell; the live token is
+  local. No token was pushed. It is now untracked.
 - The repo is public. Do not add personal secrets.
 - Do Phase 1 (restore correctness) before deleting configs.
