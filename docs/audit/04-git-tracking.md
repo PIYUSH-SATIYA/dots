@@ -150,20 +150,37 @@ opencode/*
 ## Minimal restore sequence
 
 1. Install packages from the manifests; install AUR with `yay`.
-2. Clone the repo somewhere temporary, then copy/symlink `config/*` into
-   `~/.config` and `home/*` into `$HOME`. Do not `git clone` directly into a
-   non-empty `~/.config`.
-3. Restore fonts, icons, and wallpapers from a separate backup; run
+2. Clone the repo to `~/.config` (or copy it there). Do not clone into a
+   non-empty `~/.config` without checking what is already present.
+3. Link the home files that live in the repo:
+
+   ```bash
+   ln -sfn ~/.config/bash/bashrc ~/.bashrc
+   ln -sfn ~/.config/bash/bash_profile ~/.bash_profile
+   ln -sfn ~/.config/git/config ~/.gitconfig
+   ln -sfn ~/.config/systemd/user/refresh-rate-switch.sh ~/.local/bin/refresh-rate-switch
+   ```
+
+4. Restore fonts, icons, and wallpapers from a separate backup; run
    `fc-cache -f`.
-4. Seed theme state and generate artifacts:
-   `theme-system/set-wallpaper.sh ~/Pictures/wallpapers/osaka-jade/<file>`.
-5. `systemctl --user daemon-reload && systemctl --user enable --now refresh-rate-switch.service`.
-6. Verify the Hyprland entrypoint, monitor name, AC power path, and polkit agent.
-7. Log out and back in.
+5. Seed theme state manually, then apply:
+
+   ```bash
+   printf 'static\n' > ~/.config/theme-system/mode
+   printf 'osaka-jade\n' > ~/.config/theme-system/current-theme
+   printf '%s\n' "$HOME/Pictures/wallpapers/osaka-jade/<file>" \
+     > ~/.config/theme-system/current-wallpaper
+   ~/.config/theme-system/apply-theme.sh
+   ```
+
+6. `systemctl --user daemon-reload && systemctl --user enable --now refresh-rate-switch.service`.
+7. Verify the Hyprland entrypoint, monitor name, AC power path, and polkit agent.
+8. Log out and back in.
 
 ## Security note (corrected)
 
-The committed `github-copilot/auth.db` is an empty schema shell, not a token
+The committed `github-copilot/auth.db` was an empty schema shell, not a token
 dump. The live token is local and was checkpointed into the working file by the
-audit's read-only SQLite query. No token was ever pushed. Untrack the file and
-ignore the directory anyway; credential stores do not belong in Git.
+audit's read-only SQLite query. No token was ever pushed. The file is now
+untracked and `github-copilot/` is ignored; the local credential store stays on
+disk.
