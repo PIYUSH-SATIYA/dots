@@ -55,6 +55,8 @@ Done on branch `agent/restore-config` (commit `07f0d71`):
   enable symlink is relative.
 - [x] Polkit autostart points at `/usr/lib/hyprpolkitagent/hyprpolkitagent`.
 - [x] `playerctl` and `libqalculate` (`qalc`) are installed.
+- [x] Package manifests are frozen at the 2026-12-05 cutoff: 203 repo packages
+  and 14 foreign/AUR packages.
 - [ ] `wf-recorder` is intentionally **not** installed; the `ALT+PRINT` bind is
   kept for later.
 

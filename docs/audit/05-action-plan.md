@@ -1,10 +1,11 @@
 # 05 — Action plan
 
-Status: **Phase 1 is partly done** on `agent/restore-config` (commit `07f0d71`).
-Tracked: theme→Neovim mappings, OpenCode agents/skills/`cli.json`, shell and Git
-symlinks, and the refresh-rate script. Fixed: polkit path, `playerctl`, `qalc`.
-Not done: package manifests, full restore documentation, dead-config deletion,
-notification cleanup, and theme hardening.
+Status: **Phase 1 is done** on `agent/restore-config` (commit `07f0d71`) and
+`agent/package-manifests`. Tracked: theme→Neovim mappings, OpenCode
+agents/skills/`cli.json`, shell and Git symlinks, and the refresh-rate script.
+Fixed: polkit path, `playerctl`, `qalc`. Package manifests are frozen at the
+2026-12-05 cutoff. Not done: dead-config deletion, notification cleanup, and
+theme hardening.
 
 Work top-down; each phase is independently verifiable and reversible. The goal
 is not "delete the most files", it is "know what runs, remove what does not, and
@@ -32,7 +33,7 @@ Do this before deleting anything.
 | Track `themes/*/nvim.txt` | theme→Neovim mapping is lost on clone | remove `.gitignore:73` |
 | Track OpenCode agents/skills/config | 3 agents + 18 skills are currently ignored | allowlist `opencode/agents/`, `opencode/skills/`, `cli.json`, `tui.json` |
 | Add `home/` overlay | `~/.bashrc`, `~/.bash_profile`, `~/.gitconfig` are outside the repo | `home/.bashrc`, `home/.bash_profile`, `home/.gitconfig`, `home/.local/bin/refresh-rate-switch` |
-| Add package manifests | 215 explicit + 15 foreign packages are not recorded | `packages/pacman-explicit.txt`, `packages/aur-foreign.txt` |
+| ~~Add package manifests~~ **done** | 203 repo + 14 foreign frozen at 2026-12-05 | `packages/pacman-explicit.txt`, `packages/aur-foreign.txt` |
 | Add `bootstrap.sh` | copy/symlink config, seed theme state, enable units | new file |
 | Stop tracking the enablement symlink | it points at `/home/pbs/...` | `git rm --cached systemd/user/default.target.wants/refresh-rate-switch.service`; enable in bootstrap |
 | Seed theme state | `apply-theme.sh` fails without `mode`/`current-wallpaper` | bootstrap writes `static`, `osaka-jade`, a wallpaper |

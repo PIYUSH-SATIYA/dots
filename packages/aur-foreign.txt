@@ -1,0 +1,14 @@
+antigravity-ide
+grimblast-git
+libva-nvidia-driver-git
+localsend-bin
+neovim-remote
+packettracer
+peaclock
+ps_mem
+python-haishoku
+python-pywal
+smem
+visual-studio-code-bin
+wlogout
+yay

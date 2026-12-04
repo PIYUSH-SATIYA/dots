@@ -28,9 +28,10 @@ Fixed in commit `07f0d71`:
   symlink is relative.
 - `playerctl` and `libqalculate` are installed.
 - The polkit autostart path is corrected.
+- Package manifests are frozen at the 2026-12-05 cutoff: 203 repo packages and
+  14 foreign/AUR packages.
 
-Still open: package manifests, a documented restore sequence, fonts/icons/
-wallpapers, and the remaining generated/local files below.
+Still open: fonts/icons/wallpapers and the remaining generated/local files below.
 
 ## Findings
 
@@ -40,7 +41,7 @@ wallpapers, and the remaining generated/local files below.
 | **HIGH** | `themes/*/nvim.txt` are ignored, so theme→Neovim mappings are lost on clone. | `.gitignore:73`; `git ls-files themes` has only JSON | remove the ignore, track the six files |
 | **HIGH** | Theme state files are ignored, but `apply-theme.sh` requires them under `set -e`. | `.gitignore:72-75`; `apply-theme.sh:7-9` | seed defaults in bootstrap, or make scripts tolerate missing state |
 | **HIGH** | The refresh-rate service runs a script that is not in the repo, and the enabled symlink is absolute. | unit `ExecStart=%h/.local/bin/refresh-rate-switch`; `~/.local/bin/refresh-rate-switch` untracked; symlink → `/home/pbs/.config/...` | add the script under `home/.local/bin/`; enable via bootstrap instead of tracking the symlink |
-| **HIGH** | No package manifest. A fresh install cannot reproduce the stack. | 215 explicit / 15 foreign packages, nothing in repo | add `packages/pacman-explicit.txt`, `packages/aur-foreign.txt` |
+| **RESOLVED** | No package manifest. A fresh install could not reproduce the stack. | frozen 2026-12-05: 203 repo + 14 foreign | `packages/pacman-explicit.txt`, `packages/aur-foreign.txt` |
 | **HIGH** | Shell/global files are outside the repo: `~/.bashrc`, `~/.bash_profile`, `~/.gitconfig`. | they exist but are untracked | add a `home/` overlay + bootstrap |
 | **MED** | `github-copilot/auth.db` is tracked. The committed blob is an **empty** 4 KB SQLite shell (no token rows); the live token lives in the untracked WAL and was checkpointed into the working file during this audit. | `git show HEAD:...` has no tables; working file is now modified | `git rm --cached`, ignore `github-copilot/`, keep the local file |
 | **MED** | `chromium-flags.conf` contains an OAuth client secret. It looks like Chromium's built-in shared client credential, not a personal one, but it is public. | `--oauth2-client-secret` (24 chars) | if you generated it, rotate; otherwise leave, but do not add real secrets here |
