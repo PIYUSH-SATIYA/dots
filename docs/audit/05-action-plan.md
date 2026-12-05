@@ -11,7 +11,8 @@ script, and the baseline capture tool. Fixed: polkit path, `playerctl`, `qalc`,
 notifications, the kitty options, the theme pipeline, the forced
 software-rendering flag, and the refresh-rate startup race. Phase 3 removed
 `nwg-look`; `htop`, `nvtop`, and `fastfetch` stay. Package manifests are
-updated at the 2026-12-05 cutoff. Not done: the package audit.
+updated at the 2026-12-05 cutoff. The package audit is documented in
+[`08-package-audit.md`](08-package-audit.md); its removals await approval.
 
 Work top-down; each phase is independently verifiable and reversible. The goal
 is not "delete the most files", it is "know what runs, remove what does not, and
@@ -145,9 +146,13 @@ should only touch GTK/portal when `colors-gtk.css` changed.
    130.16 MiB PSS, Quickshell 156.03 MiB PSS, Intel Wayland EGL, no failed
    units. The capture tool is tracked at `tools/capture-baseline.sh` and
    symlinked as `~/.local/bin/capture-baseline`.
-3. **Package audit (next project).** You have 215 explicit packages. The same
-   "evidence first" method can classify them: installed but unused, replaced by
-   a native feature, or needed. Do not start this until Phase 1 is done.
+3. **Package audit (done 2026-12-05).** All 216 explicit packages were
+   classified in [`08-package-audit.md`](08-package-audit.md): 152 keep, 15
+   review, 49 remove candidates. The proposed removal sets total 324 MiB
+   recursive; the review set is 1.93 GiB, dominated by VS Code (1.06 GiB),
+   Packet Tracer (384 MiB), and Firefox (306 MiB). Nothing has been removed:
+   the commands and side effects (for example `xorg-docs` is the only thing
+   keeping `man-db`) are documented and await your approval.
 4. **Systemd audit (done 2026-12-05).** `refresh-rate-switch` is the only
    enabled custom user unit and its script is tracked. There are no user timers;
    the sockets are PipeWire, D-Bus, GPG, p11-kit, and systemd's own. No user
