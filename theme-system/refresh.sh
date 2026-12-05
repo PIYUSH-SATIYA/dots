@@ -3,15 +3,36 @@
 set -u
 
 STATE="$HOME/.config/theme-system"
+GTK_CSS="$STATE/generated/colors-gtk.css"
+
+# GTK apps cache the imported CSS. Toggling the gsettings theme forces a
+# re-read, but doing it on every refresh causes a visible flash. Only touch GTK
+# (and the portal, which can interrupt an open file dialog) when the palette
+# actually changed.
+gtk_before=$(sha256sum "$GTK_CSS" 2>/dev/null | cut -d' ' -f1 || true)
 
 . "$STATE/render.sh"
 render_theme || exit 1
 
-IFS= read -r mode <"$STATE/mode" 2>/dev/null || mode=
+gtk_after=$(sha256sum "$GTK_CSS" 2>/dev/null | cut -d' ' -f1 || true)
+gtk_changed=0
+if [ "$gtk_before" != "$gtk_after" ]; then
+  gtk_changed=1
+fi
+
+read_state() {
+  local value=""
+  if [ -f "$1" ]; then
+    IFS= read -r value <"$1" || true
+  fi
+  printf '%s' "$value"
+}
+
+mode=$(read_state "$STATE/mode")
 if [ "$mode" = "dynamic" ]; then
   theme="pywal16"
 else
-  IFS= read -r theme <"$HOME/.config/nvim/lua/current_theme.txt" 2>/dev/null || theme=
+  theme=$(read_state "$HOME/.config/nvim/lua/current_theme.txt")
 fi
 
 pkill -USR1 -x kitty >/dev/null 2>&1 &
@@ -53,7 +74,7 @@ fi
 ) &
 
 (
-  if command -v gsettings >/dev/null; then
+  if [ "$gtk_changed" = 1 ] && command -v gsettings >/dev/null; then
     current=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'")
     if [ -n "$current" ]; then
       other="Adwaita-dark"
@@ -65,7 +86,7 @@ fi
 ) &
 
 (
-  if command -v systemctl >/dev/null 2>&1 &&
+  if [ "$gtk_changed" = 1 ] && command -v systemctl >/dev/null 2>&1 &&
     systemctl --user is-active --quiet xdg-desktop-portal-gtk.service 2>/dev/null; then
     systemctl --user restart xdg-desktop-portal-gtk.service >/dev/null 2>&1 || true
   fi

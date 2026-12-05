@@ -1,41 +1,37 @@
 #!/bin/bash
 
-set -e
+set -euo pipefail
 
-THEME="$1"
+THEME="${1:-}"
+STATE="$HOME/.config/theme-system"
+THEME_PATH="$HOME/.config/themes/$THEME/$THEME.json"
 
-HOME_DIR="$HOME"
-
-THEME_PATH="$HOME_DIR/.config/themes/${THEME}/${THEME}.json"
-
-if [ ! -f "$THEME_PATH" ]; then
-  notify-send "Theme not found"
+if [ -z "$THEME" ] || [ ! -f "$THEME_PATH" ]; then
+  notify-send "Theme not found" "${THEME:-<empty>}"
   exit 1
 fi
 
-echo "static" \
-  >"$HOME_DIR/.config/theme-system/mode"
+printf 'static\n' >"$STATE/mode"
+printf '%s\n' "$THEME" >"$STATE/current-theme"
 
-echo "$THEME" \
-  >"$HOME_DIR/.config/theme-system/current-theme"
-
-# RANDOM WALLPAPER FROM THEME DIRECTORY
-
-WALLPAPER_DIR="$HOME_DIR/Pictures/wallpapers/$THEME"
-
-FULL_PATH=$(
-  find "$WALLPAPER_DIR" -type f \
-    \( \
-    -iname "*.jpg" -o \
-    -iname "*.jpeg" -o \
-    -iname "*.png" -o \
-    -iname "*.webp" \
-    \) | shuf -n 1
-)
+# Not every theme needs a wallpaper directory. When one is missing (or empty)
+# still apply the theme's colours instead of aborting under `set -e`.
+WALLPAPER_DIR="$HOME/Pictures/wallpapers/$THEME"
+FULL_PATH=""
+if [ -d "$WALLPAPER_DIR" ]; then
+  FULL_PATH=$(
+    find "$WALLPAPER_DIR" -type f \
+      \( \
+      -iname "*.jpg" -o \
+      -iname "*.jpeg" -o \
+      -iname "*.png" -o \
+      -iname "*.webp" \
+      \) -print 2>/dev/null | shuf -n 1 || true
+  )
+fi
 
 if [ -n "$FULL_PATH" ]; then
-  "$HOME_DIR/.config/theme-system/set-wallpaper.sh" \
-    "$FULL_PATH"
+  "$STATE/set-wallpaper.sh" "$FULL_PATH"
 else
-  "$HOME_DIR/.config/theme-system/apply-theme.sh"
+  "$STATE/apply-theme.sh"
 fi

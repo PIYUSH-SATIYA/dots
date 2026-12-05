@@ -1,12 +1,13 @@
 # 05 — Action plan
 
-Status: **Phases 1–3 are done.** Phase 1 on `agent/restore-config` and
+Status: **Phases 1–5 are done.** Phase 1 on `agent/restore-config` and
 `agent/package-manifests`; notification cleanup on `agent/notification-cleanup`;
-dead-config deletion on `agent/dead-config-cleanup`. Tracked: theme→Neovim
-mappings, OpenCode agents/skills/`cli.json`, shell and Git symlinks, and the
-refresh-rate script. Fixed: polkit path, `playerctl`, `qalc`, notifications, and
-the kitty options. Package manifests are frozen at the 2026-12-05 cutoff. Not
-done: theme hardening and the optional Phase 3 package decisions.
+dead-config deletion on `agent/dead-config-cleanup`; theme hardening on
+`agent/theme-hardening`. Tracked: theme→Neovim mappings, OpenCode
+agents/skills/`cli.json`, shell and Git symlinks, and the refresh-rate script.
+Fixed: polkit path, `playerctl`, `qalc`, notifications, the kitty options, and
+the theme pipeline. Package manifests are frozen at the 2026-12-05 cutoff. Not
+done: the optional Phase 3 package decisions and the Phase 6 performance work.
 
 Work top-down; each phase is independently verifiable and reversible. The goal
 is not "delete the most files", it is "know what runs, remove what does not, and
@@ -92,22 +93,32 @@ These are verified failures, not preferences.
 
 ## Phase 5 — Theme system fixes
 
-| Fix | File | Risk |
+**Done 2026-12-05** on `agent/theme-hardening`.
+
+| Fix | File | Result |
 | --- | --- | --- |
-| Read `mode`/`current-wallpaper` with defaults | `apply-theme.sh` | low |
-| Guard missing wallpaper dir before `find` | `set-theme.sh` | low |
-| Warn when a theme has no `nvim.txt` | `apply-theme.sh` | low |
-| Relative imports instead of `/home/pbs` | `gtk-3.0/gtk.css`, `gtk-4.0/gtk.css`, `hypr/hyprlock.conf` | low; test GTK apps |
-| Generate wlogout colours into `theme-system/generated/` | `render.sh` + `wlogout/style.css` | low |
+| Read `mode`/`current-theme`/`current-wallpaper` with defaults | `apply-theme.sh` | A fresh clone defaults to `static` and the first available theme; dynamic mode falls back to static when the wallpaper is gone. |
+| Guard missing wallpaper dir before `find` | `set-theme.sh` | A theme without `~/Pictures/wallpapers/<theme>` still applies its colours. |
+| Warn when a theme has no `nvim.txt` | `apply-theme.sh` | Prints a warning and keeps the existing Neovim colourscheme. |
+| Relative imports instead of `/home/pbs` | `gtk-3.0/gtk.css`, `gtk-4.0/gtk.css`, `hypr/hyprlock.conf` | GTK imports are relative; hyprlock uses `$HOME`, verified with hyprlang. |
+| wlogout colours without an absolute path | `wlogout/style.css` | Imports `theme-system/generated/colors-gtk.css`; the pywal cache is no longer required. |
+| Golden-output test for `opencode-theme.py` | `theme-system/tests/` | `--self-test` checks a fixed palette against a SHA-256 golden file and the selected-option invariant. |
+| Check `opencode --version` | `render.sh` + `theme-system/opencode-version` | Warns when the installed TUI differs from the tested `2.4.3`. |
+| Decide the portal restart | `refresh.sh` | The gsettings toggle and portal restart now run only when `colors-gtk.css` actually changed. |
+| Lockscreen size | `generate-lockscreen.sh` | Uses the largest connected monitor (or an explicit size argument) instead of hardcoded `1920x1080`. |
+| Theme JSON consistency | `themes/solitude/solitude.json` | Removed two unused keys. |
+| Input and dependency checks | `set-wallpaper.sh`, `generate-lockscreen.sh`, `apply-theme.sh` | Missing `wal`/`awww`/`magick` or a bad path fails with a notification instead of a raw shell error. |
 | ~~Delete dead `wal/override-special.py` and unused template~~ | `wal/` | **done in Phase 2** |
-| Add a golden-output test for `opencode-theme.py` | new test | low |
-| Check `opencode --version` before trusting the theme derivation | `render.sh` | low |
-| Decide whether the portal restart is needed | `refresh.sh` | medium; can interrupt dialogs |
-| Decide `cli.json` vs `tui.json` for OpenCode theme | `opencode/` | low; test `/settings` |
+| ~~Decide `cli.json` vs `tui.json`~~ | `opencode/` | **resolved**: `cli.json` is live; `tui.json` was removed. |
 
 **Keep `opencode-theme.py` in Python.** A bash port would need floating-point
 OKLCH math and JSON generation; it would be longer and less reliable. The real
 win is a test and a version guard, not a rewrite.
+
+**Testing.** Run `python3 theme-system/opencode-theme.py --self-test`, then
+`bash theme-system/render.sh` twice and confirm the generated files are
+unchanged. After changing a palette, `bash theme-system/refresh.sh` should only
+touch GTK/portal when `colors-gtk.css` changed.
 
 ## Phase 6 — Performance and "know the machine"
 

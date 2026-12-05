@@ -12,6 +12,8 @@ opencode/package-lock.json
 
 *.log
 *.tmp
+__pycache__/
+*.pyc
 cache/
 Cache/
 GPUCache/

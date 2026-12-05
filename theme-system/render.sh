@@ -161,6 +161,21 @@ render_theme() {
     printf 'theme-system: python3 not found, skipping opencode theme\n' >&2
     return 0
   fi
+
+  # opencode-theme.py reproduces OpenCode's internal palette derivation. That
+  # derivation is not a stable API, so record the version it was verified
+  # against and warn loudly when the installed TUI has moved on.
+  local pinned="$home/.config/theme-system/opencode-version"
+  if [ -f "$pinned" ] && command -v opencode >/dev/null 2>&1; then
+    local want have
+    want=$(<"$pinned")
+    have=$(opencode --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true)
+    if [ -n "$have" ] && [ "$have" != "$want" ]; then
+      printf 'theme-system: opencode %s != tested %s; opencode-theme.py may be stale\n' \
+        "$have" "$want" >&2
+    fi
+  fi
+
   mkdir -p "$theme_dir" || return 1
   python3 "$generator" "$wal" "$theme_dir/pywal.json" \
     || printf 'theme-system: opencode theme generation failed\n' >&2

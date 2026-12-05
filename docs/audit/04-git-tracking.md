@@ -58,7 +58,7 @@ Still open: fonts/icons/wallpapers and the remaining generated/local files below
 - `home/.bashrc`, `home/.bash_profile`, `home/.gitconfig` (sanitized), `home/.local/bin/refresh-rate-switch`
 - `packages/pacman-explicit.txt`, `packages/aur-foreign.txt`
 - `README.md`, `bootstrap.sh`
-- Already correct: `hypr/**`, `quickshell/**`, `theme-system/*.sh`, `wal/`, `bash/*`, `kitty/*`, `gtk-*`, `qt6ct`, `systemd/user/*.service`, `xdg-desktop-portal`, `mimeapps.list`, `nvim/lazy-lock.json`
+- Already correct: `hypr/**`, `quickshell/**`, `theme-system/*.sh`, `theme-system/opencode-version`, `theme-system/tests/`, `wal/`, `bash/*`, `kitty/*`, `gtk-*`, `qt6ct`, `systemd/user/*.service`, `xdg-desktop-portal`, `mimeapps.list`, `nvim/lazy-lock.json`
 
 ## What should be untracked
 
@@ -84,7 +84,7 @@ result and verify `git status`.
 | Fonts | `~/.local/share/fonts` = 261 MB | package what is packaged; back up the rest separately |
 | Icons/cursors | `~/.icons` = 477 MB; `Bibata-Modern-Ice` has no owning package | install from package or keep a separate archive |
 | Wallpapers | `~/Pictures/wallpapers` = 88 MB, 42 files | not suitable for git; keep a separate backup or a download script |
-| Theme state | `mode`, `current-theme`, `current-wallpaper` | bootstrap seeds `static` + `osaka-jade` + a wallpaper |
+| Theme state | `mode`, `current-theme`, `current-wallpaper` | not needed: `apply-theme.sh` defaults to `static` + the first available theme; seed a wallpaper only for dynamic mode |
 | Generated theme | `generated/*`, `~/.cache/wal/*` | rebuild with `set-wallpaper.sh` / `set-theme.sh` |
 | Systemd | only `refresh-rate-switch` enabled | bootstrap: `systemctl --user daemon-reload && systemctl --user enable --now ...` |
 | Shell | `~/.bashrc` wrapper | add to `home/` overlay |
@@ -159,14 +159,16 @@ opencode/*
 
 4. Restore fonts, icons, and wallpapers from a separate backup; run
    `fc-cache -f`.
-5. Seed theme state manually, then apply:
+5. Apply a theme. No manual state seeding is required: the script defaults to
+   `static` and the first available theme. For dynamic mode, point
+   `current-wallpaper` at a real file first.
 
    ```bash
-   printf 'static\n' > ~/.config/theme-system/mode
-   printf 'osaka-jade\n' > ~/.config/theme-system/current-theme
-   printf '%s\n' "$HOME/Pictures/wallpapers/osaka-jade/<file>" \
-     > ~/.config/theme-system/current-wallpaper
    ~/.config/theme-system/apply-theme.sh
+   # or, for dynamic mode:
+   # printf '%s\n' "$HOME/Pictures/wallpapers/osaka-jade/<file>" \
+   #   > ~/.config/theme-system/current-wallpaper
+   # ~/.config/theme-system/set-dynamic.sh
    ```
 
 6. `systemctl --user daemon-reload && systemctl --user enable --now refresh-rate-switch.service`.

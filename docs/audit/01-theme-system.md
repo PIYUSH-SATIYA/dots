@@ -68,30 +68,43 @@ The three state files (`mode`, `current-theme`, `current-wallpaper`) are
 | `set-wallpaper.sh` | Pick or accept a wallpaper, set it with `awww`, re-apply colours, regenerate lockscreen. | path → `current-wallpaper`, awww, generated files | `set-theme.sh`, launcher |
 | `refresh.sh` | Re-render colours and tell running programs to reload. | pywal cache → signals / restarts | `apply-theme.sh` |
 | `render.sh` | The actual renderer: parses `colors.sh`, writes GTK/btop/Hyprland/hyprlock/Chromium files, calls the OpenCode generator. | `colors.sh` → `generated/*` | `refresh.sh` |
-| `generate-lockscreen.sh` | Crops + darkens the wallpaper for hyprlock. | wallpaper → `~/.cache/lockscreen.png` | `set-wallpaper.sh` |
-| `opencode-theme.py` | Reimplements OpenCode's system-theme derivation and fixes the unreadable selected option. | `colors.sh` → `opencode/themes/pywal.json` | `render.sh` |
+| `generate-lockscreen.sh` | Crops + darkens the wallpaper for hyprlock using the largest monitor's resolution (or an explicit size). | wallpaper → `~/.cache/lockscreen.png` | `set-wallpaper.sh` |
+| `opencode-theme.py` | Reimplements OpenCode's system-theme derivation and fixes the unreadable selected option. Has a `--self-test` golden-output mode. | `colors.sh` → `opencode/themes/pywal.json` | `render.sh` |
+| `opencode-version` | The OpenCode version the theme derivation was verified against. | — | `render.sh` (warning only) |
+| `tests/` | Fixed palette + SHA-256 golden file for `opencode-theme.py`. | — | `opencode-theme.py --self-test` |
 | `wal/override-special.py` | **Removed in Phase 2.** Dead code; nothing called it. | — | nothing |
 | `wal/templates/colors-gtk.css` | **Removed in Phase 2.** Nothing imported its output (GTK imports `generated/colors-gtk.css`). | — | nothing |
 
 ## Findings
 
-| Sev | Finding | Evidence | Fix |
-| --- | --- | --- | --- |
-| **HIGH** | Fresh clone cannot apply a theme. `apply-theme.sh` runs `cat mode` and `cat current-wallpaper` before any branch, with `set -e`. Both are ignored/untracked. | `apply-theme.sh:6-7`; `.gitignore:72-75` | read state with defaults; or seed `mode=static`, a theme, and a wallpaper in bootstrap |
-| **HIGH** | `themes/*/nvim.txt` are ignored, so the theme→Neovim colourscheme mapping is lost on clone. | `.gitignore:73`; `git ls-files themes` shows only JSON | remove that ignore rule and track the six files |
-| **HIGH** | `set-theme.sh` aborts before applying if `~/Pictures/wallpapers/<theme>` is missing. `find` fails under `set -e`. | `set-theme.sh:24-37` | guard with `[ -d ]`, fall back to `apply-theme.sh` |
-| **MED** | `opencode-theme.py` reimplements OpenCode internals recovered from the binary. An OpenCode update can silently change the derivation. | file header lines 7-23; `cli.json` theme `pywal` | pin/check `opencode --version`; add a golden-output test; fall back to `system` on mismatch |
-| **RESOLVED** | Two OpenCode theme configs disagreed: `cli.json` said `pywal`, `tui.json` said `system`. | `cli.json` is live; changing the theme in `/settings` does not touch `tui.json` | `tui.json` removed |
-| **MED** | Absolute `/home/pbs` paths break a different username: GTK imports, hyprlock source, wlogout CSS. | `gtk-3.0/gtk.css:1`, `gtk-4.0/gtk.css:1`, `hypr/hyprlock.conf:1,17`, `wlogout/style.css:1` | relative imports where possible; generate wlogout colours into `theme-system/generated/` |
-| **MED** | `refresh.sh` restarts `xdg-desktop-portal-gtk` on every theme change. Can interrupt an open file dialog. | `refresh.sh:67-72` | keep if GTK apps do not repaint otherwise; document the trade-off |
-| **MED** | Chromium policy copy assumes `/etc/chromium/policies/managed` exists and is writable. Here it is user-owned; on a fresh machine it is not. | `refresh.sh:44-53`; `ls -ld` shows `pbs users` | make it optional, or install policy with root once and drop the copy |
-| **RESOLVED** | `wal/override-special.py` was dead. | no references | removed in Phase 2 |
-| **RESOLVED** | `wal/templates/colors-gtk.css` was redundant: its output was never imported. | grep: only `generated/colors-gtk.css` is imported | removed in Phase 2 |
-| **LOW** | `solitude.json` has two extra keys (`active_border_color`, `active_tab_background`) that no renderer reads. | key diff across `themes/*/*.json` | remove for consistency |
-| **LOW** | `generate-lockscreen.sh` hardcodes `1920x1080`; a different panel gets a wrong crop. | `generate-lockscreen.sh:9-12` | read `hyprctl monitors -j` or accept a size argument |
-| **LOW** | `apply-theme.sh` silently keeps the old Neovim theme if a theme has no `nvim.txt`. | `apply-theme.sh:14-18` | warn when the mapping is missing |
-| **LOW** | `refresh.sh` sends `SIGUSR2` to btop; support depends on btop's signal handling. | `refresh.sh:18` | verify once; otherwise restart btop or drop the signal |
-| **INFO** | GTK theme reload uses a gsettings toggle (set other theme, set back). This is a workaround, not a bug. | `refresh.sh:55-65` | keep, but comment why |
+| Sev | Finding | Status |
+| --- | --- | --- |
+| **HIGH** | Fresh clone could not apply a theme: `apply-theme.sh` ran `cat mode`/`cat current-wallpaper` under `set -e`, and both files are ignored. | **Fixed**: state is read with defaults; a missing theme falls back to the first available one, and dynamic mode falls back to static when the wallpaper is gone. |
+| **HIGH** | `themes/*/nvim.txt` were ignored, so the theme→Neovim mapping was lost on clone. | **Fixed**: all six are tracked. |
+| **HIGH** | `set-theme.sh` aborted when `~/Pictures/wallpapers/<theme>` was missing, because `find` failed under `set -e`. | **Fixed**: the directory is checked first; the theme still applies without a wallpaper. |
+| **MED** | `opencode-theme.py` reimplements OpenCode internals recovered from the binary, so an update can silently change the derivation. | **Mitigated**: `--self-test` checks a fixed palette against a SHA-256 golden file; `render.sh` warns when `opencode --version` differs from `theme-system/opencode-version`. |
+| **RESOLVED** | Two OpenCode theme configs disagreed: `cli.json` said `pywal`, `tui.json` said `system`. | `tui.json` was removed; `cli.json` is the live config. |
+| **MED** | Absolute `/home/pbs` paths broke a different username: GTK imports, hyprlock source, wlogout CSS. | **Fixed**: GTK imports are relative, hyprlock uses `$HOME` (verified with hyprlang), and wlogout imports the generated GTK CSS. |
+| **MED** | `refresh.sh` restarted `xdg-desktop-portal-gtk` on every refresh, which can interrupt an open file dialog. | **Fixed**: the gsettings toggle and portal restart now run only when `colors-gtk.css` actually changed. |
+| **MED** | Chromium policy copy assumed `/etc/chromium/policies/managed` exists and is writable. | **Accepted**: the block already checks `[ -d ... ]` and ignores write failures, so it is a no-op on machines without the policy directory. |
+| **RESOLVED** | `wal/override-special.py` was dead. | Removed in Phase 2. |
+| **RESOLVED** | `wal/templates/colors-gtk.css` was redundant. | Removed in Phase 2. |
+| **LOW** | `solitude.json` had two unused keys (`active_border_color`, `active_tab_background`). | **Fixed**: removed for consistency. |
+| **LOW** | `generate-lockscreen.sh` hardcoded `1920x1080`. | **Fixed**: uses the largest monitor from `hyprctl monitors -j`, or an explicit size argument. |
+| **LOW** | `apply-theme.sh` silently kept the old Neovim theme when a theme had no `nvim.txt`. | **Fixed**: prints a warning and keeps the current colourscheme. |
+| **LOW** | `refresh.sh` sends `SIGUSR2` to btop. | **Verified**: btop's source handles `SIGUSR2` by reloading its config/theme. |
+| **INFO** | GTK reload uses a gsettings toggle (set another theme, set it back). | Kept, now gated on a palette change and commented in `refresh.sh`. |
+
+### Testing the theme system
+
+```sh
+python3 theme-system/opencode-theme.py --self-test
+bash theme-system/render.sh   # run twice; generated files should not change
+```
+
+The self-test uses `theme-system/tests/palette-fixture.sh` and compares the
+JSON digest with `theme-system/tests/opencode-theme.golden.sha256`. Regenerate
+the golden file with `--update-golden` only after reviewing the output diff.
 
 ## Can `opencode-theme.py` become bash?
 
@@ -104,7 +117,7 @@ only when the theme changes, so runtime cost is irrelevant.
 
 If the goal is fewer moving parts, the better move is not a language rewrite but
 a **smaller contract**: keep the script, add a golden test for one palette, and
-fail loudly if the OpenCode version changes the expected token shape.
+warn loudly if the OpenCode version changes the expected token shape.
 
 ## What actually consumes the theme
 
@@ -120,13 +133,16 @@ fail loudly if the OpenCode version changes the expected token shape.
 | Neovim (dynamic) | `~/.cache/wal/colors.json` + `config/wal.lua` | ColorScheme autocmd |
 | OpenCode | `opencode/themes/pywal.json` | `SIGUSR2` |
 | Chromium | `/etc/chromium/policies/managed/theme.json` | policy refresh |
-| wlogout | `~/.cache/wal/colors-waybar.css` | next open |
+| wlogout | `generated/colors-gtk.css` via relative `@import` | next open |
 
 ## Open questions
 
-1. ~~Which OpenCode config is live: `cli.json` or `tui.json`?~~ Resolved:
-   `cli.json` is live; `tui.json` was stale and has been removed.
-2. Do you want wlogout to follow the theme through a generated file instead of
-   pywal's cache? It would remove the last absolute path in the CSS.
-3. Is the portal restart actually needed for your GTK apps, or is the gsettings
-   toggle enough?
+All Phase 5 questions are resolved:
+
+1. ~~Which OpenCode config is live: `cli.json` or `tui.json`?~~ `cli.json` is
+   live; `tui.json` was stale and has been removed.
+2. ~~Should wlogout use a generated file instead of pywal's cache?~~ It now
+   imports `generated/colors-gtk.css`; no absolute path remains.
+3. ~~Is the portal restart needed?~~ Keep it, but only when the GTK palette
+   actually changed; the gsettings toggle is not enough for long-running GTK
+   apps such as the file chooser.

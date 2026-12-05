@@ -23,6 +23,7 @@ This script reimplements EW + De faithfully and overrides only:
 Usage: opencode-theme.py [palette.sh] [output.json]
 """
 
+import hashlib
 import json
 import math
 import os
@@ -561,17 +562,64 @@ def read_palette(path):
         "c": [vals.get("color%d" % i) for i in range(16)],
     }
 
+def build_json(pal):
+    theme = build(pal, pal["c"][4] or pal["fg"], pal["bg"])
+    return theme, json.dumps(theme, indent=1) + "\n"
+
+# ---------------------------------------------------------------- self-test
+def self_test(update=False):
+    here = os.path.dirname(os.path.abspath(__file__))
+    fixture = os.path.join(here, "tests", "palette-fixture.sh")
+    golden = os.path.join(here, "tests", "opencode-theme.golden.sha256")
+
+    pal = read_palette(fixture)
+    theme, data = build_json(pal)
+
+    accent = pal["c"][4] or pal["fg"]
+    for mode in ("base", "dark"):
+        selected = theme[mode]["background"]["action"]["primary"]["$focused"]
+        label = theme[mode]["text"]["action"]["primary"]["$focused"]
+        if selected != accent or label != pal["bg"]:
+            print(f"FAIL: {mode} selected/label override is wrong", file=sys.stderr)
+            return 1
+
+    digest = hashlib.sha256(data.encode("utf-8")).hexdigest()
+    if update:
+        os.makedirs(os.path.dirname(golden), exist_ok=True)
+        with open(golden, "w", encoding="utf-8") as f:
+            f.write(digest + "\n")
+        print(f"updated {golden}: {digest}")
+        return 0
+
+    try:
+        with open(golden, encoding="utf-8") as f:
+            want = f.read().strip()
+    except FileNotFoundError:
+        print(f"FAIL: missing golden file {golden}", file=sys.stderr)
+        return 1
+
+    if digest != want:
+        print(f"FAIL: output changed\n  got  {digest}\n  want {want}", file=sys.stderr)
+        print("Run with --update-golden only after reviewing the diff.", file=sys.stderr)
+        return 1
+
+    print(f"PASS: opencode-theme.py ({digest})")
+    return 0
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] in ("--self-test", "--update-golden"):
+        return self_test(update=sys.argv[1] == "--update-golden")
+
     pal_path = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/.cache/wal/colors.sh")
     out_path = sys.argv[2] if len(sys.argv) > 2 else os.path.expanduser("~/.config/opencode/themes/pywal.json")
     pal = read_palette(pal_path)
-    theme = build(pal, pal["c"][4] or pal["fg"], pal["bg"])
-    data = json.dumps(theme, indent=1) + "\n"
+    _, data = build_json(pal)
     tmp = out_path + ".tmp"
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(data)
     os.replace(tmp, out_path)
+    return 0
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

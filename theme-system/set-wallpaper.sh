@@ -1,31 +1,35 @@
 #!/bin/bash
 
-set -e
+set -euo pipefail
 
-HOME_DIR="$HOME"
+STATE="$HOME/.config/theme-system"
+CURRENT_WALLPAPER_FILE="$STATE/current-wallpaper"
+WALLPAPER_DIR="$HOME/Pictures/wallpapers"
 
-MODE_FILE="$HOME_DIR/.config/theme-system/mode"
+if ! command -v awww >/dev/null 2>&1; then
+  notify-send "Wallpaper" "awww is not installed"
+  exit 1
+fi
 
-CURRENT_WALLPAPER_FILE="$HOME_DIR/.config/theme-system/current-wallpaper"
+FULL_PATH="${1:-}"
+if [ -z "$FULL_PATH" ] && [ -d "$WALLPAPER_DIR" ]; then
+  FULL_PATH=$(
+    find "$WALLPAPER_DIR" -type f \
+      \( \
+      -iname "*.jpg" -o \
+      -iname "*.jpeg" -o \
+      -iname "*.png" -o \
+      -iname "*.webp" \
+      \) -print 2>/dev/null | shuf -n 1 || true
+  )
+fi
 
-WALLPAPER_DIR="$HOME_DIR/Pictures/wallpapers"
-
-FULL_PATH="${1:-$(
-  find "$WALLPAPER_DIR" -type f \
-    \( \
-    -iname "*.jpg" -o \
-    -iname "*.jpeg" -o \
-    -iname "*.png" -o \
-    -iname "*.webp" \
-    \) | shuf -n 1
-)}"
-
-if [ -z "$FULL_PATH" ]; then
+if [ -z "$FULL_PATH" ] || [ ! -f "$FULL_PATH" ]; then
   notify-send "No wallpaper found"
   exit 1
 fi
 
-echo "$FULL_PATH" >"$CURRENT_WALLPAPER_FILE"
+printf '%s\n' "$FULL_PATH" >"$CURRENT_WALLPAPER_FILE"
 
 TRANSITIONS=(
   "grow"
@@ -44,6 +48,6 @@ awww img "$FULL_PATH" \
   --transition-duration 1.2 \
   --transition-step 90
 
-"$HOME_DIR/.config/theme-system/apply-theme.sh"
+"$STATE/apply-theme.sh"
 
-"$HOME_DIR/.config/theme-system/generate-lockscreen.sh" "$FULL_PATH"
+"$STATE/generate-lockscreen.sh" "$FULL_PATH"

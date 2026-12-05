@@ -1,4 +1,4 @@
-@import url("file:///home/pbs/.config/theme-system/generated/colors-gtk.css");
+@import url("../theme-system/generated/colors-gtk.css");
 
 window, dialog, .background, .view, .scrolledwindow, .sidebar {
   background-color: @theme_bg_color;
