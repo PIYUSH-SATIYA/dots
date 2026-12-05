@@ -56,6 +56,7 @@ Still open: fonts/icons/wallpapers and the remaining generated/local files below
 - `themes/*/nvim.txt`
 - `opencode/agents/**`, `opencode/skills/**`, `opencode/cli.json`
 - `home/.bashrc`, `home/.bash_profile`, `home/.gitconfig` (sanitized), `home/.local/bin/refresh-rate-switch`
+- `tools/capture-baseline.sh` (linked as `~/.local/bin/capture-baseline`)
 - `packages/pacman-explicit.txt`, `packages/aur-foreign.txt`
 - `README.md`, `bootstrap.sh`
 - Already correct: `hypr/**`, `quickshell/**`, `theme-system/*.sh`, `theme-system/opencode-version`, `theme-system/tests/`, `wal/`, `bash/*`, `kitty/*`, `gtk-*`, `qt6ct`, `systemd/user/*.service`, `xdg-desktop-portal`, `mimeapps.list`, `nvim/lazy-lock.json`
@@ -155,6 +156,7 @@ opencode/*
    ln -sfn ~/.config/bash/bash_profile ~/.bash_profile
    ln -sfn ~/.config/git/config ~/.gitconfig
    ln -sfn ~/.config/systemd/user/refresh-rate-switch.sh ~/.local/bin/refresh-rate-switch
+   ln -sfn ~/.config/tools/capture-baseline.sh ~/.local/bin/capture-baseline
    ```
 
 4. Restore fonts, icons, and wallpapers from a separate backup; run

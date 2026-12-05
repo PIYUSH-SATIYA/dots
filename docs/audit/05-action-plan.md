@@ -1,16 +1,16 @@
 # 05 — Action plan
 
-Status: **Phases 1–5 are done, and Phase 6 items 1 and 4 are done.** Phase 1 on
-`agent/restore-config` and `agent/package-manifests`; notification cleanup on
+Status: **Phases 1–5 are done, and Phase 6 items 1, 2, and 4 are done.** Phase 1
+on `agent/restore-config` and `agent/package-manifests`; notification cleanup on
 `agent/notification-cleanup`; dead-config deletion on
 `agent/dead-config-cleanup`; theme hardening on `agent/theme-hardening`;
-performance fix on `agent/phase6-performance`. Tracked: theme→Neovim mappings,
-OpenCode agents/skills/`cli.json`, shell and Git symlinks, and the
-refresh-rate script. Fixed: polkit path, `playerctl`, `qalc`, notifications, the
-kitty options, the theme pipeline, and the forced software-rendering flag.
-Package manifests are frozen at the 2026-12-05 cutoff. Not done: the optional
-Phase 3 package decisions, the Phase 6 baseline measurement, and the package and
-systemd audits.
+performance work on `agent/phase6-performance`. Tracked: theme→Neovim mappings,
+OpenCode agents/skills/`cli.json`, shell and Git symlinks, the refresh-rate
+script, and the baseline capture tool. Fixed: polkit path, `playerctl`, `qalc`,
+notifications, the kitty options, the theme pipeline, the forced
+software-rendering flag, and the refresh-rate startup race. Package manifests
+are frozen at the 2026-12-05 cutoff. Not done: the optional Phase 3 package
+decisions and the package audit.
 
 Work top-down; each phase is independently verifiable and reversible. The goal
 is not "delete the most files", it is "know what runs, remove what does not, and
@@ -134,12 +134,16 @@ touch GTK/portal when `colors-gtk.css` changed.
    `bash/env`. `eglinfo` showed the flag forces the Wayland EGL platform onto
    `llvmpipe`; without it Mesa uses the Intel iGPU. GLX still reports NVIDIA
    because `__GLX_VENDOR_LIBRARY_NAME=nvidia` selects it. The export is gone;
-   the rollback is `export LIBGL_ALWAYS_SOFTWARE=1`. The running session keeps
-   the old value until the next login, so Chromium, Electron apps, OBS, and a
-   game still need a check after re-login.
-2. **Measure before/after.** `docs/resource-usage-baseline.md` predates
-   Quickshell. Capture a new idle baseline (PSS via `smem`, 5 s CPU) after the
-   cleanup, not before.
+   the rollback is `export LIBGL_ALWAYS_SOFTWARE=1`. After the 2026-12-05
+   reboot the new session starts without it; the session-level renderer check
+   is recorded in [`07-performance-baseline.md`](07-performance-baseline.md).
+   Per-app checks (Chromium, Electron, OBS, games) are still optional follow-ups.
+2. **Measure before/after (done 2026-12-05).** `docs/resource-usage-baseline.md`
+   predates Quickshell. The post-cleanup idle baseline is
+   [`07-performance-baseline.md`](07-performance-baseline.md): Hyprland
+   130.16 MiB PSS, Quickshell 156.03 MiB PSS, Intel Wayland EGL, no failed
+   units. The capture tool is tracked at `tools/capture-baseline.sh` and
+   symlinked as `~/.local/bin/capture-baseline`.
 3. **Package audit (next project).** You have 215 explicit packages. The same
    "evidence first" method can classify them: installed but unused, replaced by
    a native feature, or needed. Do not start this until Phase 1 is done.
@@ -153,8 +157,9 @@ touch GTK/portal when `colors-gtk.css` changed.
    `dbus-update-activation-environment` imported `HYPRLAND_INSTANCE_SIGNATURE`,
    so `hyprctl` failed and the display stayed at 60 Hz on AC until a manual
    restart. It is now `WantedBy`/`PartOf=hyprland-session.target`, and
-   autostart imports the environment before starting that target. Verified by a
-   restart (logs `ok`, switches to 144 Hz); a full re-login check is pending.
+   autostart imports the environment before starting that target. Verified on
+   the 2026-12-05 reboot: the unit logs `ok` at login and the panel comes up at
+   144 Hz with no manual restart.
 
 ## Order of execution
 

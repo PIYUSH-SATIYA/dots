@@ -19,6 +19,8 @@ reference, or shell history. "No evidence" is marked REVIEW, not deleted.
 6. [`05-action-plan.md`](05-action-plan.md) — phased, reversible plan.
 7. [`06-shell-session.md`](06-shell-session.md) — shell startup, Hyprland,
    Quickshell, portals, GTK/Qt, OpenCode config map.
+8. [`07-performance-baseline.md`](07-performance-baseline.md) — post-cleanup
+   idle baseline, renderer proof, and the tracked capture tool.
 
 ## The short version
 
