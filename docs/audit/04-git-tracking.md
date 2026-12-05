@@ -84,7 +84,7 @@ result and verify `git status`.
 | Fonts | `~/.local/share/fonts` = 261 MB | package what is packaged; back up the rest separately |
 | Icons/cursors | `~/.icons` = 477 MB; `Bibata-Modern-Ice` has no owning package | install from package or keep a separate archive |
 | Wallpapers | `~/Pictures/wallpapers` = 88 MB, 42 files | not suitable for git; keep a separate backup or a download script |
-| Theme state | `mode`, `current-theme`, `current-wallpaper` | not needed: `apply-theme.sh` defaults to `static` + the first available theme; seed a wallpaper only for dynamic mode |
+| Theme state | `mode`, `current-theme`, `current-wallpaper` | not needed: `apply-theme.sh` defaults to `static` + `osaka-jade` if present, otherwise the first available theme; seed a wallpaper only for dynamic mode |
 | Generated theme | `generated/*`, `~/.cache/wal/*` | rebuild with `set-wallpaper.sh` / `set-theme.sh` |
 | Systemd | only `refresh-rate-switch` enabled | bootstrap: `systemctl --user daemon-reload && systemctl --user enable --now ...` |
 | Shell | `~/.bashrc` wrapper | add to `home/` overlay |
@@ -160,7 +160,7 @@ opencode/*
 4. Restore fonts, icons, and wallpapers from a separate backup; run
    `fc-cache -f`.
 5. Apply a theme. No manual state seeding is required: the script defaults to
-   `static` and the first available theme. For dynamic mode, point
+   `static` and `osaka-jade` if present, otherwise the first available theme. For dynamic mode, point
    `current-wallpaper` at a real file first.
 
    ```bash

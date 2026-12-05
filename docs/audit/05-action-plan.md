@@ -97,11 +97,11 @@ These are verified failures, not preferences.
 
 | Fix | File | Result |
 | --- | --- | --- |
-| Read `mode`/`current-theme`/`current-wallpaper` with defaults | `apply-theme.sh` | A fresh clone defaults to `static` and the first available theme; dynamic mode falls back to static when the wallpaper is gone. |
+| Read `mode`/`current-theme`/`current-wallpaper` with defaults | `apply-theme.sh` | A fresh clone defaults to `static` and `osaka-jade` if present, otherwise the first available theme; dynamic mode falls back to static when the wallpaper is gone. |
 | Guard missing wallpaper dir before `find` | `set-theme.sh` | A theme without `~/Pictures/wallpapers/<theme>` still applies its colours. |
 | Warn when a theme has no `nvim.txt` | `apply-theme.sh` | Prints a warning and keeps the existing Neovim colourscheme. |
 | Relative imports instead of `/home/pbs` | `gtk-3.0/gtk.css`, `gtk-4.0/gtk.css`, `hypr/hyprlock.conf` | GTK imports are relative; hyprlock uses `$HOME`, verified with hyprlang. |
-| wlogout colours without an absolute path | `wlogout/style.css` | Imports `theme-system/generated/colors-gtk.css`; the pywal cache is no longer required. |
+| wlogout colours without an absolute path | `wlogout/style.css` | Imports `theme-system/generated/colors-gtk.css`; wlogout no longer reads the pywal cache directly. |
 | Golden-output test for `opencode-theme.py` | `theme-system/tests/` | `--self-test` checks a fixed palette against a SHA-256 golden file and the selected-option invariant. |
 | Check `opencode --version` | `render.sh` + `theme-system/opencode-version` | Warns when the installed TUI differs from the tested `2.4.3`. |
 | Decide the portal restart | `refresh.sh` | The gsettings toggle and portal restart now run only when `colors-gtk.css` actually changed. |

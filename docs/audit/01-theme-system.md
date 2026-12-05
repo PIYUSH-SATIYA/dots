@@ -79,7 +79,7 @@ The three state files (`mode`, `current-theme`, `current-wallpaper`) are
 
 | Sev | Finding | Status |
 | --- | --- | --- |
-| **HIGH** | Fresh clone could not apply a theme: `apply-theme.sh` ran `cat mode`/`cat current-wallpaper` under `set -e`, and both files are ignored. | **Fixed**: state is read with defaults; a missing theme falls back to the first available one, and dynamic mode falls back to static when the wallpaper is gone. |
+| **HIGH** | Fresh clone could not apply a theme: `apply-theme.sh` ran `cat mode`/`cat current-wallpaper` under `set -e`, and both files are ignored. | **Fixed**: state is read with defaults; a missing theme falls back to `osaka-jade` if present, otherwise the first available one, and dynamic mode falls back to static when the wallpaper is gone. |
 | **HIGH** | `themes/*/nvim.txt` were ignored, so the theme→Neovim mapping was lost on clone. | **Fixed**: all six are tracked. |
 | **HIGH** | `set-theme.sh` aborted when `~/Pictures/wallpapers/<theme>` was missing, because `find` failed under `set -e`. | **Fixed**: the directory is checked first; the theme still applies without a wallpaper. |
 | **MED** | `opencode-theme.py` reimplements OpenCode internals recovered from the binary, so an update can silently change the derivation. | **Mitigated**: `--self-test` checks a fixed palette against a SHA-256 golden file; `render.sh` warns when `opencode --version` differs from `theme-system/opencode-version`. |

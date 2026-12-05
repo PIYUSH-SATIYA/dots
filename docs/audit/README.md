@@ -86,7 +86,7 @@ Done on branch `agent/dead-config-cleanup` (2026-12-05):
 Done on branch `agent/theme-hardening` (2026-12-05):
 
 - [x] `apply-theme.sh` reads missing state with defaults, falls back to the
-  first available theme, and warns when a theme has no `nvim.txt`.
+  `osaka-jade` if present, otherwise the first available theme, and warns when a theme has no `nvim.txt`.
 - [x] `set-theme.sh` no longer aborts when a theme has no wallpaper directory.
 - [x] GTK imports and hyprlock paths are relative/`$HOME`; wlogout imports the
   generated GTK palette instead of an absolute pywal-cache path.

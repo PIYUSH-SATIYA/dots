@@ -5,7 +5,7 @@ set -euo pipefail
 FULL_PATH="${1:-}"
 SIZE="${2:-}"
 LOCK_WALL="$HOME/.cache/lockscreen.png"
-TMP_LOCK="${LOCK_WALL}.tmp.$$"
+TMP_LOCK="${LOCK_WALL}.tmp.$$.png"
 
 cleanup() {
   rm -f "$TMP_LOCK" 2>/dev/null || true
