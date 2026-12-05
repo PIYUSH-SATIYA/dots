@@ -97,13 +97,16 @@ That is expected for a QML shell; measure PSS before optimizing.
 `org.freedesktop.portal.FileChooser` is served by `xdg-desktop-portal-gtk`
 (1.15.3); the Hyprland backend only provides Screenshot, ScreenCast,
 GlobalShortcuts, and InputCapture. Chromium 158.0.8127.107 uses that portal on
-Wayland, and multi-select works. The reported WhatsApp Web / Classroom failure
-did not reproduce.
+Wayland, and multi-select works with both `Ctrl+A` and a physical `Ctrl+click`.
+The reported WhatsApp Web / Classroom failure did not reproduce at the portal or
+browser level.
 
 | Test | Result |
 | --- | --- |
-| Raw `FileChooser.OpenFile` (`multiple=true`) over D-Bus | `Ctrl+A`, `Return` returned 44 URIs |
+| Raw `FileChooser.OpenFile` (`multiple=true`) over D-Bus | `Ctrl+A`, `Return` returned 40–44 URIs |
+| Same request, physical `Ctrl+click` on two rows (uinput) | returned exactly 2 URIs |
 | `<input type="file" multiple>` in Chromium with `--gtk-version=4` | `change` event received all 4 files |
+| Isolated Chromium (`--gtk-version=4`) + physical `Ctrl+click` | page reported `files:2` |
 | `showOpenFilePicker({multiple:true})` (File System Access) | returned 5 `FileSystemFileHandle`s |
 | Same `<input>`, Chromium without `--gtk-version=4` | same portal window, 5 files |
 | Default Chromium profile (already-running instance) | same portal window, 3 files |
@@ -121,7 +124,12 @@ Findings:
   portal window with parent window` for Chromium's Wayland surface. Cosmetic:
   the dialog opens and works.
 - If a site still rejects multiple files, check its input: a missing `multiple`
-  attribute is a site decision, not a portal limitation.
+  attribute is a site decision, not a portal limitation. The portal cannot
+  override an app that calls `OpenFile` with `multiple=false`.
+- `xdg-desktop-portal/portals.conf` now pins
+  `org.freedesktop.impl.portal.FileChooser=gtk` explicitly. Hyprland has no
+  FileChooser implementation, so do **not** set `default=hyprland` alone; that
+  would leave apps without a working system file picker.
 
 ## GTK / Qt
 
