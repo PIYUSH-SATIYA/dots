@@ -103,6 +103,17 @@ Done on branch `agent/theme-hardening` (2026-12-05):
 - [x] `generate-lockscreen.sh` uses the largest monitor instead of `1920x1080`.
 - [x] Removed the two unused keys from `themes/solitude/solitude.json`.
 
+Done on branch `agent/opencode-theme-simple` (2026-12-05):
+
+- [x] One OpenCode generator (`opencode-theme.py`) maps pywal colours directly
+  into the V2 token tree; the derivation-parity generator and the flat-palette
+  experiment are gone.
+- [x] The selected permission option is a raw pywal accent, persisted in
+  `theme-system/opencode-accent` (gitignored) so a wallpaper change keeps it.
+- [x] `try-opencode.sh <0-15> | reload | show` changes the accent and reloads
+  TUIs; `render.sh` reads the same state.
+- [x] Self-test checks the selected-option invariant instead of a frozen hash.
+
 Remaining work is Phase 6 in `05-action-plan.md`.
 
 ## Before applying anything

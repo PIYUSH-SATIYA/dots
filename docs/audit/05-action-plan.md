@@ -3,13 +3,14 @@
 Status: **Phases 1–5 are done, and Phase 6 items 1, 2, and 4 are done.** Phase 1
 on `agent/restore-config` and `agent/package-manifests`; notification cleanup on
 `agent/notification-cleanup`; dead-config deletion on
-`agent/dead-config-cleanup`; theme hardening on `agent/theme-hardening`;
-performance work on `agent/phase6-performance`. Tracked: theme→Neovim mappings,
-OpenCode agents/skills/`cli.json`, shell and Git symlinks, the refresh-rate
-script, and the baseline capture tool. Fixed: polkit path, `playerctl`, `qalc`,
-notifications, the kitty options, the theme pipeline, the forced
-software-rendering flag, and the refresh-rate startup race. Phase 3 removed
-`nwg-look`; `htop`, `nvtop`, and `fastfetch` stay. Package manifests are
+`agent/dead-config-cleanup`; theme hardening on `agent/theme-hardening`; final
+theme simplification on `agent/opencode-theme-simple` (one direct-mapping
+generator, persisted accent); performance work on `agent/phase6-performance`.
+Tracked: theme→Neovim mappings, OpenCode agents/skills/`cli.json`, shell and Git
+symlinks, the refresh-rate script, and the baseline capture tool. Fixed: polkit
+path, `playerctl`, `qalc`, notifications, the kitty options, the theme pipeline,
+the forced software-rendering flag, and the refresh-rate startup race. Phase 3
+removed `nwg-look`; `htop`, `nvtop`, and `fastfetch` stay. Package manifests are
 updated at the 2026-12-05 cutoff. Not done: the package audit.
 
 Work top-down; each phase is independently verifiable and reversible. The goal
