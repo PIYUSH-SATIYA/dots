@@ -1,7 +1,9 @@
 # 08 — Package audit
 
-Status: **evidence collected and classified on 2026-12-05. No package was
-removed.** Every removal below is a proposal that needs your approval. Branch:
+Status: **evidence collected and classified on 2026-12-05; approved decisions
+recorded in §Approved decisions.** No pacman package was removed: this session
+has no passwordless `sudo`, so the exact removal commands are listed for you to
+run. Packet Tracer user data was backed up and removed. Branch:
 `agent/package-audit`, based on `master` (`ade7660`).
 
 Scope: the 216 explicit packages on this machine (202 repository + 14 foreign).
@@ -82,6 +84,59 @@ Recursive removal footprints (from `pacman -Rs --print`):
 
 The sets are disjoint, so the totals add up. Keeping everything in **Review**
 costs nothing today; removing it would recover about **1.93 GiB**.
+
+## Approved decisions (2026-12-05)
+
+Your decisions, recorded so the document matches what will actually be applied.
+The classification above is unchanged; this section is the policy.
+
+| Group | Decision |
+| --- | --- |
+| A. True orphans (`simde`, `uthash`, `yay-debug`) | **remove** |
+| B. X11-only tools | **keep** |
+| Packet Tracer (package + user data) | **remove** |
+| `inetutils`, `gum`, `hyprsunset`, `tumbler`, `ffmpegthumbnailer` | **remove** |
+| `android-file-transfer` | **keep** |
+| `libva-intel-driver` | **keep for now** (unsure; legacy i965, 7.8 MiB) |
+| `libvips`, `appstream` | **remove** |
+| `visual-studio-code-bin` | **keep** |
+| `wireshark-cli` | **remove** |
+| `nodejs`, `npm`, `fnm` | **keep** |
+| `protobuf`, `meson`, `bear` | **keep for now** (unsure) |
+| Tiny fun tools (`asciiquarium`, `cmatrix`, `cowsay`, `stress`) | **keep** |
+
+Approved footprint: **30 packages, 621.1 MiB recursive** (12 explicit targets
+plus their dependencies). The removal commands:
+
+```bash
+sudo pacman -Rns simde uthash yay-debug
+sudo pacman -Rns packettracer
+sudo pacman -Rns inetutils gum hyprsunset
+sudo pacman -Rns tumbler ffmpegthumbnailer
+sudo pacman -Rns libvips appstream
+sudo pacman -Rns wireshark-cli
+```
+
+Packet Tracer user data was archived to
+`/tmp/opencode/packettracer-backup-20261205.tar.gz` and removed:
+`~/pt`, `~/.packettracer`, `~/.local/.packettracer`, the cache dir, the two
+`CiscoPacketTracer*.desktop` entries, and the three `Cisco_Packet_Tracer` icons.
+The 1.5 GiB build directory `~/Desktop/netlab/packettracer/` (a git repo with
+the PKGBUILD and installers) was **left intact**; delete it yourself if you no
+longer need the build.
+
+`protobuf` is Google's Protocol Buffers: a binary serialization format plus the
+`protoc` compiler, used for gRPC and structured config. Keep it if you touch
+protobuf/gRPC projects; otherwise it is an 18.9 MiB removal later.
+
+After the removals, regenerate the manifests:
+
+```bash
+pacman -Qqe | grep -vxF -f <(pacman -Qqem) > packages/pacman-explicit.txt
+pacman -Qqem > packages/aur-foreign.txt
+```
+
+Then run the verification block at the end of this document.
 
 ## A. True orphans
 

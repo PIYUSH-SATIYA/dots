@@ -125,9 +125,12 @@ Done on branch `agent/package-audit` (2026-12-05):
 - [x] Wrote [`08-package-audit.md`](08-package-audit.md): 152 keep, 15 review,
   49 remove candidates (97 MiB explicit, 324 MiB recursive). No package was
   removed.
+- [x] Recorded the 2026-12-05 decisions: remove 30 packages (621 MiB
+  recursive), keep X11, Packet Tracer removed (data backed up), and the
+  remaining review items kept for now. The pacman commands await a sudo run.
 
 Remaining work is the optional Phase 6 follow-ups in `05-action-plan.md`; the
-package audit is documented but its removals still need your approval.
+approved package removals await a sudo run.
 
 ## Before applying anything
 
