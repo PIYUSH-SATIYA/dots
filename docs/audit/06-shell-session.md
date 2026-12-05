@@ -92,6 +92,37 @@ That is expected for a QML shell; measure PSS before optimizing.
 - Enabled user units: `refresh-rate-switch`, `wireplumber`, `xdg-user-dirs`,
   `p11-kit-server.socket`, `pipewire-pulse.socket`, `pipewire.socket`.
 
+### File chooser verification (2026-12-05)
+
+`org.freedesktop.portal.FileChooser` is served by `xdg-desktop-portal-gtk`
+(1.15.3); the Hyprland backend only provides Screenshot, ScreenCast,
+GlobalShortcuts, and InputCapture. Chromium 158.0.8127.107 uses that portal on
+Wayland, and multi-select works. The reported WhatsApp Web / Classroom failure
+did not reproduce.
+
+| Test | Result |
+| --- | --- |
+| Raw `FileChooser.OpenFile` (`multiple=true`) over D-Bus | `Ctrl+A`, `Return` returned 44 URIs |
+| `<input type="file" multiple>` in Chromium with `--gtk-version=4` | `change` event received all 4 files |
+| `showOpenFilePicker({multiple:true})` (File System Access) | returned 5 `FileSystemFileHandle`s |
+| Same `<input>`, Chromium without `--gtk-version=4` | same portal window, 5 files |
+| Default Chromium profile (already-running instance) | same portal window, 3 files |
+
+Findings:
+
+- `--gtk-version=4` does not change the chooser: with and without the flag the
+  window class is `xdg-desktop-portal-gtk` and `multiple` is forwarded. The
+  flag only selects Chromium's own GTK widgets, not the portal dialog.
+- The frontend exports no `org.freedesktop.portal.Secret` interface, so
+  Chromium logs `No such interface "org.freedesktop.portal.Secret"`. It is only
+  used by sandboxed apps; Flatpak is not installed, so this is harmless. If
+  Flatpak is added later, a backend that implements Secret is required.
+- The GTK backend logs `Unhandled parent window type` and `Failed to associate
+  portal window with parent window` for Chromium's Wayland surface. Cosmetic:
+  the dialog opens and works.
+- If a site still rejects multiple files, check its input: a missing `multiple`
+  attribute is a site decision, not a portal limitation.
+
 ## GTK / Qt
 
 - GTK 3/4 settings are hand-written (`Materia-dark`, `Papirus-Dark`,
