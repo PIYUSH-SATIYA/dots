@@ -53,10 +53,11 @@ Quickshell is separate: `quickshell/Colors.qml` watches
 | Neovim colourscheme per theme | `themes/<name>/nvim.txt` → copied to `nvim/lua/current_theme.txt` |
 | Generated artifacts | `theme-system/generated/` (ignored, rebuilt) |
 | OpenCode palette | `opencode/themes/pywal.json` (ignored, rebuilt); only loaded when `opencode/cli.json` sets `theme.name` to `pywal` |
+| OpenCode accent index | `theme-system/opencode-accent` (ignored; 0–15, default 4) |
 
-The three state files (`mode`, `current-theme`, `current-wallpaper`) are
-**ignored by git**. A fresh clone therefore has no state and the scripts fail
-(see Findings).
+The four state files (`mode`, `current-theme`, `current-wallpaper`,
+`opencode-accent`) are **ignored by git**. A fresh clone therefore has no state
+and the scripts fall back to defaults (see Findings).
 
 ## File by file
 
@@ -69,9 +70,11 @@ The three state files (`mode`, `current-theme`, `current-wallpaper`) are
 | `refresh.sh` | Re-render colours and tell running programs to reload. | pywal cache → signals / restarts | `apply-theme.sh` |
 | `render.sh` | The actual renderer: parses `colors.sh`, writes GTK/btop/Hyprland/hyprlock/Chromium files, calls the OpenCode generator. | `colors.sh` → `generated/*` | `refresh.sh` |
 | `generate-lockscreen.sh` | Crops + darkens the wallpaper for hyprlock using the largest monitor's resolution (or an explicit size). | wallpaper → `~/.cache/lockscreen.png` | `set-wallpaper.sh` |
-| `opencode-theme.py` | Reimplements OpenCode's system-theme derivation and fixes the unreadable selected option. Has a `--self-test` golden-output mode. | `colors.sh` → `opencode/themes/pywal.json` | `render.sh` |
-| `opencode-version` | The OpenCode version the theme derivation was verified against. | — | `render.sh` (warning only) |
-| `tests/` | Fixed palette + SHA-256 golden file for `opencode-theme.py`. | — | `opencode-theme.py --self-test` |
+| `opencode-theme.py` | Maps pywal's ANSI colours directly into OpenCode's V2 token tree, with the selected permission option set to a raw pywal accent. Has a `--self-test` invariant check. | `colors.sh` + accent index → `opencode/themes/pywal.json` | `render.sh`, `try-opencode.sh` |
+| `opencode-accent` | Persisted accent slot (0–15) for the selected permission option. | — → `opencode-theme.py` | `render.sh` (read), `try-opencode.sh` (write) |
+| `try-opencode.sh` | Change the accent, regenerate, and reload running TUIs without a full refresh. | accent index → `opencode-accent`, theme file | user |
+| `opencode-version` | The OpenCode version the theme output was verified against. | — | `render.sh` (warning only) |
+| `tests/` | Fixed palette fixture used by `opencode-theme.py --self-test`. | — | `opencode-theme.py --self-test` |
 | `wal/override-special.py` | **Removed in Phase 2.** Dead code; nothing called it. | — | nothing |
 | `wal/templates/colors-gtk.css` | **Removed in Phase 2.** Nothing imported its output (GTK imports `generated/colors-gtk.css`). | — | nothing |
 
@@ -82,7 +85,7 @@ The three state files (`mode`, `current-theme`, `current-wallpaper`) are
 | **HIGH** | Fresh clone could not apply a theme: `apply-theme.sh` ran `cat mode`/`cat current-wallpaper` under `set -e`, and both files are ignored. | **Fixed**: state is read with defaults; a missing theme falls back to `osaka-jade` if present, otherwise the first available one, and dynamic mode falls back to static when the wallpaper is gone. |
 | **HIGH** | `themes/*/nvim.txt` were ignored, so the theme→Neovim mapping was lost on clone. | **Fixed**: all six are tracked. |
 | **HIGH** | `set-theme.sh` aborted when `~/Pictures/wallpapers/<theme>` was missing, because `find` failed under `set -e`. | **Fixed**: the directory is checked first; the theme still applies without a wallpaper. |
-| **MED** | `opencode-theme.py` reimplements OpenCode internals recovered from the binary, so an update can silently change the derivation. | **Mitigated**: `--self-test` checks a fixed palette against a SHA-256 golden file; `render.sh` warns when `opencode --version` differs from `theme-system/opencode-version`. |
+| **MED** | `opencode-theme.py` emits OpenCode's internal V2 token tree, so a format change could break the theme. | **Mitigated**: the generator only uses documented token paths (no derivation internals), `--self-test` checks the selected-option invariant, and `render.sh` warns when `opencode --version` differs from `theme-system/opencode-version`. |
 | **FIXED** | Two OpenCode theme configs disagreed: `cli.json` said `pywal`, `tui.json` said `system`. `tui.json` was removed, but the live `cli.json` later drifted back to `theme.name: system`, so the generated `pywal.json` was never loaded and the selected permission option stayed unreadable. | `cli.json` now selects `pywal`; `render.sh` warns when it drifts again. |
 | **MED** | Absolute `/home/pbs` paths broke a different username: GTK imports, hyprlock source, wlogout CSS. | **Fixed**: GTK imports are relative, hyprlock uses `$HOME` (verified with hyprlang), and wlogout imports the generated GTK CSS. |
 | **MED** | `refresh.sh` restarted `xdg-desktop-portal-gtk` on every refresh, which can interrupt an open file dialog. | **Fixed**: the gsettings toggle and portal restart now run only when `colors-gtk.css` actually changed. |
@@ -100,24 +103,23 @@ The three state files (`mode`, `current-theme`, `current-wallpaper`) are
 ```sh
 python3 theme-system/opencode-theme.py --self-test
 bash theme-system/render.sh   # run twice; generated files should not change
+bash theme-system/try-opencode.sh show
 ```
 
-The self-test uses `theme-system/tests/palette-fixture.sh` and compares the
-JSON digest with `theme-system/tests/opencode-theme.golden.sha256`. Regenerate
-the golden file with `--update-golden` only after reviewing the output diff.
+The self-test builds the theme from `theme-system/tests/palette-fixture.sh`
+and checks that the selected permission token is the requested raw accent for
+several indices.
 
-## Can `opencode-theme.py` become bash?
+`try-opencode.sh <0-15>` persists an accent and reloads TUIs;
+`try-opencode.sh show` prints the current index and selected token.
 
-**No — keep it Python.** The script does floating-point OKLCH↔sRGB conversion,
-cube roots, hue interpolation, contrast-ratio checks, a 12-step binary search,
-and JSON generation. Bash has no floating point; an `awk` port would be longer,
-slower to read, and easier to get subtly wrong. Python 3 is already required by
-`quickshell/scripts/launcher-data.py`, so the dependency is not new. It runs
-only when the theme changes, so runtime cost is irrelevant.
+## Why `opencode-theme.py` stays Python
 
-If the goal is fewer moving parts, the better move is not a language rewrite but
-a **smaller contract**: keep the script, add a golden test for one palette, and
-warn loudly if the OpenCode version changes the expected token shape.
+**Keep it Python.** It is a small, direct mapping, not an OKLCH derivation,
+but it still needs hex math, JSON generation, and a self-test. Python 3 is
+already required by `quickshell/scripts/launcher-data.py`, and the script only
+runs when the theme changes. A bash port would trade a 200-line readable file
+for a longer, easier-to-break one.
 
 ## What actually consumes the theme
 

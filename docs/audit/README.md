@@ -44,8 +44,9 @@ sourcing, theme state on fresh clone, `themes/*/nvim.txt` tracking, OpenCode
 agents/skills backup, absolute `/home/pbs` paths, and the theme pipeline.
 `wf-recorder` is intentionally **not** installed; the `ALT+PRINT` bind is kept.
 
-**Keep Python:** `opencode-theme.py` does OKLCH math and JSON generation; a bash
-port would be worse. Add a test and a version guard instead.
+**Keep Python:** `opencode-theme.py` maps pywal colours into OpenCode's token
+tree and generates JSON; a bash port would be worse. Keep the self-test and the
+version guard instead.
 
 ## Progress
 
@@ -97,7 +98,7 @@ Done on branch `agent/theme-hardening` (2026-12-05):
   generated GTK palette instead of an absolute pywal-cache path.
 - [x] `refresh.sh` only toggles the GTK theme and restarts the portal when
   `colors-gtk.css` actually changed.
-- [x] `opencode-theme.py` has a golden-output self-test; `render.sh` warns when
+- [x] `opencode-theme.py` has an invariant self-test; `render.sh` warns when
   the installed OpenCode version differs from the tested `2.4.3`.
 - [x] `generate-lockscreen.sh` uses the largest monitor instead of `1920x1080`.
 - [x] Removed the two unused keys from `themes/solitude/solitude.json`.

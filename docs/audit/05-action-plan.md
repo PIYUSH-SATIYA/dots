@@ -109,7 +109,7 @@ These are verified failures, not preferences.
 | Warn when a theme has no `nvim.txt` | `apply-theme.sh` | Prints a warning and keeps the existing Neovim colourscheme. |
 | Relative imports instead of `/home/pbs` | `gtk-3.0/gtk.css`, `gtk-4.0/gtk.css`, `hypr/hyprlock.conf` | GTK imports are relative; hyprlock uses `$HOME`, verified with hyprlang. |
 | wlogout colours without an absolute path | `wlogout/style.css` | Imports `theme-system/generated/colors-gtk.css`; wlogout no longer reads the pywal cache directly. |
-| Golden-output test for `opencode-theme.py` | `theme-system/tests/` | `--self-test` checks a fixed palette against a SHA-256 golden file and the selected-option invariant. |
+| Invariant test for `opencode-theme.py` | `theme-system/tests/` | `--self-test` checks a fixed palette and that the selected option is the requested raw accent. |
 | Check `opencode --version` | `render.sh` + `theme-system/opencode-version` | Warns when the installed TUI differs from the tested `2.4.3`. |
 | Decide the portal restart | `refresh.sh` | The gsettings toggle and portal restart now run only when `colors-gtk.css` actually changed. |
 | Lockscreen size | `generate-lockscreen.sh` | Uses the largest connected monitor (or an explicit size argument) instead of hardcoded `1920x1080`. |
@@ -118,14 +118,16 @@ These are verified failures, not preferences.
 | ~~Delete dead `wal/override-special.py` and unused template~~ | `wal/` | **done in Phase 2** |
 | ~~Decide `cli.json` vs `tui.json`~~ | `opencode/` | **resolved**: `cli.json` is live; `tui.json` was removed. |
 
-**Keep `opencode-theme.py` in Python.** A bash port would need floating-point
-OKLCH math and JSON generation; it would be longer and less reliable. The real
-win is a test and a version guard, not a rewrite.
+**Keep `opencode-theme.py` in Python.** It maps pywal colours into OpenCode's
+token tree, does hex math and JSON generation, and carries a self-test. A bash
+port would be longer and less reliable. The real win is a small direct mapping,
+a test, and a version guard — not a rewrite.
 
 **Testing.** Run `python3 theme-system/opencode-theme.py --self-test`, then
 `bash theme-system/render.sh` twice and confirm the generated files are
-unchanged. After changing a palette, `bash theme-system/refresh.sh` should only
-touch GTK/portal when `colors-gtk.css` changed.
+unchanged. `bash theme-system/try-opencode.sh show` prints the persisted accent
+and selected token. After changing a palette, `bash theme-system/refresh.sh`
+should only touch GTK/portal when `colors-gtk.css` changed.
 
 ## Phase 6 — Performance and "know the machine"
 

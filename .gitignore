@@ -68,6 +68,7 @@ nvim/lua/current_theme.lua
 theme-system/current-theme
 theme-system/current-wallpaper
 theme-system/mode
+theme-system/opencode-accent
 theme-system/generated/
 nvim/lua/current_theme.txt
 

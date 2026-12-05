@@ -146,13 +146,22 @@ render_theme() {
   mv -f "$tmp"/* "$out"/ || return 1
   rmdir "$tmp" 2>/dev/null || true
 
-  # OpenCode theme. opencode-theme.py reproduces the TUI's own palette
-  # derivation exactly, so every colour matches the built-in "system" theme;
-  # the only override is the selected permission/question option, which the
-  # built-in derivation leaves at ~1.3:1 against its own row. refresh.sh
-  # reloads running TUIs with SIGUSR2.
+  # OpenCode theme. opencode-theme.py emits the expanded V2 token tree
+  # directly (see docs/audit/01-theme-system.md). The selected permission
+  # option is a raw pywal accent, chosen by the persisted index in
+  # theme-system/opencode-accent (default 4).
   local theme_dir="$home/.config/opencode/themes"
   local generator="$home/.config/theme-system/opencode-theme.py"
+  local accent_file="$home/.config/theme-system/opencode-accent"
+  local accent_index=4
+  if [ -f "$accent_file" ]; then
+    IFS= read -r accent_index <"$accent_file" || true
+  fi
+  if ! [[ "$accent_index" =~ ^[0-9]+$ ]] || [ "$accent_index" -gt 15 ]; then
+    printf 'theme-system: bad accent index %q in %s; using 4\n' \
+      "$accent_index" "$accent_file" >&2
+    accent_index=4
+  fi
   if [ ! -f "$generator" ]; then
     printf 'theme-system: missing %s, skipping opencode theme\n' "$generator" >&2
     return 0
@@ -162,22 +171,21 @@ render_theme() {
     return 0
   fi
 
-  # opencode-theme.py reproduces OpenCode's internal palette derivation. That
-  # derivation is not a stable API, so record the version it was verified
-  # against and warn loudly when the installed TUI has moved on.
+  # The generated file targets OpenCode's published theme schema. Warn when
+  # the installed TUI has moved past the version this was verified against.
   local pinned="$home/.config/theme-system/opencode-version"
   if [ -f "$pinned" ] && command -v opencode >/dev/null 2>&1; then
     local want have
     want=$(<"$pinned")
     have=$(opencode --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true)
     if [ -n "$have" ] && [ "$have" != "$want" ]; then
-      printf 'theme-system: opencode %s != tested %s; opencode-theme.py may be stale\n' \
+      printf 'theme-system: opencode %s != tested %s; opencode theme format may have changed\n' \
         "$have" "$want" >&2
     fi
   fi
 
   mkdir -p "$theme_dir" || return 1
-  python3 "$generator" "$wal" "$theme_dir/pywal.json" \
+  python3 "$generator" "$wal" "$theme_dir/pywal.json" "$accent_index" \
     || printf 'theme-system: opencode theme generation failed\n' >&2
 
   # The generated file is only used when cli.json selects the "pywal" theme.
