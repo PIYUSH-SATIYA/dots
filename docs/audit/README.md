@@ -21,6 +21,8 @@ reference, or shell history. "No evidence" is marked REVIEW, not deleted.
    Quickshell, portals, GTK/Qt, OpenCode config map.
 8. [`07-performance-baseline.md`](07-performance-baseline.md) — post-cleanup
    idle baseline, renderer proof, and the tracked capture tool.
+9. [`08-package-audit.md`](08-package-audit.md) — all 216 explicit packages
+   classified with evidence, plus removal sets awaiting approval.
 
 ## The short version
 
@@ -62,8 +64,9 @@ Done on branch `agent/restore-config` (commit `07f0d71`):
   enable symlink is relative.
 - [x] Polkit autostart points at `/usr/lib/hyprpolkitagent/hyprpolkitagent`.
 - [x] `playerctl` and `libqalculate` (`qalc`) are installed.
-- [x] Package manifests are frozen at the 2026-12-05 cutoff: 203 repo packages
-  and 14 foreign/AUR packages.
+- [x] Package manifests are frozen at the 2026-12-05 cutoff: **202 repository
+  + 14 foreign = 216 explicit packages** (the earlier "203 repo" note was a
+  counting error; `yay-debug` is a foreign dependency orphan, not explicit).
 - [ ] `wf-recorder` is intentionally **not** installed; the `ALT+PRINT` bind is
   kept for later.
 
@@ -112,7 +115,22 @@ Done on branch `agent/opencode-theme-simple` (2026-12-05):
 - [x] `try-opencode.sh <0-15> | show | reload` changes the accent and reloads
   TUIs; `render.sh` reads the same state.
 
-Remaining work is Phase 6 in `05-action-plan.md`.
+Done on branch `agent/package-audit` (2026-12-05):
+
+- [x] Reconciled the manifests: 202 repo + 14 foreign = 216 explicit; no
+  repo→foreign drift.
+- [x] Classified all 216 explicit packages with reverse-dependency, size,
+  binary, config-reference, history, process, desktop-entry, and app-data
+  evidence.
+- [x] Wrote [`08-package-audit.md`](08-package-audit.md): 152 keep, 15 review,
+  49 remove candidates (97 MiB explicit, 324 MiB recursive). No package was
+  removed.
+- [x] Recorded the 2026-12-05 decisions: remove 30 packages (621 MiB
+  recursive), keep X11, Packet Tracer removed (data backed up), and the
+  remaining review items kept for now. The pacman commands await a sudo run.
+
+Remaining work is the optional Phase 6 follow-ups in `05-action-plan.md`; the
+approved package removals await a sudo run.
 
 ## Before applying anything
 

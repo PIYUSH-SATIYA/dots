@@ -1,6 +1,6 @@
 # 05 — Action plan
 
-Status: **Phases 1–5 are done, and Phase 6 items 1, 2, and 4 are done.** Phase 1
+Status: **Phases 1–5 are done, and Phase 6 items 1–4 are done.** Phase 1
 on `agent/restore-config` and `agent/package-manifests`; notification cleanup on
 `agent/notification-cleanup`; dead-config deletion on
 `agent/dead-config-cleanup`; theme hardening on `agent/theme-hardening`;
@@ -11,7 +11,9 @@ script, and the baseline capture tool. Fixed: polkit path, `playerctl`, `qalc`,
 notifications, the kitty options, the theme pipeline, the forced
 software-rendering flag, and the refresh-rate startup race. Phase 3 removed
 `nwg-look`; `htop`, `nvtop`, and `fastfetch` stay. Package manifests are
-updated at the 2026-12-05 cutoff. Not done: the package audit.
+updated at the 2026-12-05 cutoff. The package audit is documented in
+[`08-package-audit.md`](08-package-audit.md); the approved removals await a
+sudo run.
 
 Work top-down; each phase is independently verifiable and reversible. The goal
 is not "delete the most files", it is "know what runs, remove what does not, and
@@ -39,7 +41,7 @@ Do this before deleting anything.
 | Track `themes/*/nvim.txt` | theme→Neovim mapping is lost on clone | remove `.gitignore:73` |
 | Track OpenCode agents/skills/config | 3 agents + 18 skills are currently ignored | allowlist `opencode/agents/`, `opencode/skills/`, `cli.json`, `tui.json` |
 | Add `home/` overlay | `~/.bashrc`, `~/.bash_profile`, `~/.gitconfig` are outside the repo | `home/.bashrc`, `home/.bash_profile`, `home/.gitconfig`, `home/.local/bin/refresh-rate-switch` |
-| ~~Add package manifests~~ **done** | 203 repo + 14 foreign frozen at 2026-12-05 | `packages/pacman-explicit.txt`, `packages/aur-foreign.txt` |
+| ~~Add package manifests~~ **done** | 202 repo + 14 foreign frozen at 2026-12-05 | `packages/pacman-explicit.txt`, `packages/aur-foreign.txt` |
 | Add `bootstrap.sh` | copy/symlink config, seed theme state, enable units | new file |
 | Stop tracking the enablement symlink | it points at `/home/pbs/...` | `git rm --cached systemd/user/default.target.wants/refresh-rate-switch.service`; enable in bootstrap |
 | Seed theme state | `apply-theme.sh` fails without `mode`/`current-wallpaper` | bootstrap writes `static`, `osaka-jade`, a wallpaper |
@@ -145,9 +147,14 @@ should only touch GTK/portal when `colors-gtk.css` changed.
    130.16 MiB PSS, Quickshell 156.03 MiB PSS, Intel Wayland EGL, no failed
    units. The capture tool is tracked at `tools/capture-baseline.sh` and
    symlinked as `~/.local/bin/capture-baseline`.
-3. **Package audit (next project).** You have 215 explicit packages. The same
-   "evidence first" method can classify them: installed but unused, replaced by
-   a native feature, or needed. Do not start this until Phase 1 is done.
+3. **Package audit (decided 2026-12-05).** All 216 explicit packages were
+   classified in [`08-package-audit.md`](08-package-audit.md). You approved 30
+   packages / 621 MiB recursive for removal (orphans, Packet Tracer, `inetutils`,
+   `gum`, `hyprsunset`, `tumbler`, `ffmpegthumbnailer`, `libvips`, `appstream`,
+   `wireshark-cli`), kept the X11 set, and kept the remaining review items for
+   now. Packet Tracer user data was backed up to `/tmp/opencode/` and removed.
+   The `pacman -Rns` commands are pending a sudo run (no passwordless sudo in
+   this session).
 4. **Systemd audit (done 2026-12-05).** `refresh-rate-switch` is the only
    enabled custom user unit and its script is tracked. There are no user timers;
    the sockets are PipeWire, D-Bus, GPG, p11-kit, and systemd's own. No user
