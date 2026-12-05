@@ -148,7 +148,13 @@ touch GTK/portal when `colors-gtk.css` changed.
    the sockets are PipeWire, D-Bus, GPG, p11-kit, and systemd's own. No user
    units are failed. System timers are stock Arch (man-db, shadow, tmpfiles,
    keyring). The portal override selects `hyprland;gtk` with the GTK Settings
-   backend; the remaining lines in that file are commented out.
+   backend; the remaining lines in that file are commented out. The audit also
+   found a startup race: the unit ran at `default.target` before
+   `dbus-update-activation-environment` imported `HYPRLAND_INSTANCE_SIGNATURE`,
+   so `hyprctl` failed and the display stayed at 60 Hz on AC until a manual
+   restart. It is now `WantedBy`/`PartOf=hyprland-session.target`, and
+   autostart imports the environment before starting that target. Verified by a
+   restart (logs `ok`, switches to 144 Hz); a full re-login check is pending.
 
 ## Order of execution
 

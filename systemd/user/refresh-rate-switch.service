@@ -1,5 +1,6 @@
 [Unit]
 Description=Switch display refresh rate based on AC power
+PartOf=hyprland-session.target
 
 [Service]
 Type=simple
@@ -8,5 +9,5 @@ Restart=on-failure
 RestartSec=2
 
 [Install]
-WantedBy=default.target
+WantedBy=hyprland-session.target
 

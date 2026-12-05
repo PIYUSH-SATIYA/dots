@@ -29,11 +29,10 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("bash ~/.config/hypr/scripts/start-shell.sh")
 	hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent")
 	hl.exec_cmd("hyprctl setcursor Bibata-Modern-Ice 22")
-	hl.exec_cmd("dbus-update-activation-environment --systemd --all")
-
-	-- for graphical session starting to xdg-desktop portal
-	-- manually bridges Hyprland into systemd's graphical-session.target — required since xdg-desktop-portal 1.22
-	hl.exec_cmd("systemctl --user start hyprland-session.target")
+	-- Import the compositor environment, then start the graphical-session target.
+	-- refresh-rate-switch is WantedBy=hyprland-session.target so it inherits
+	-- HYPRLAND_INSTANCE_SIGNATURE; starting it earlier makes hyprctl fail.
+	hl.exec_cmd("dbus-update-activation-environment --systemd --all && systemctl --user start hyprland-session.target")
 end)
 
 hl.on("hyprland.shutdown", function()
