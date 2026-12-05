@@ -1,6 +1,6 @@
 # 05 — Action plan
 
-Status: **Phases 1–5 are done and Phase 6 item 1 is done.** Phase 1 on
+Status: **Phases 1–5 are done, and Phase 6 items 1 and 4 are done.** Phase 1 on
 `agent/restore-config` and `agent/package-manifests`; notification cleanup on
 `agent/notification-cleanup`; dead-config deletion on
 `agent/dead-config-cleanup`; theme hardening on `agent/theme-hardening`;
@@ -77,6 +77,11 @@ Keep `wal/`, `theme-system/`, `themes/`, `qt6ct/`: they are live.
 | `xsettingsd` | no binary, no unit | remove (already Phase 2) |
 | kitty duplicate lines | `enable_audio_bell` twice, `shell_integration` twice | **done** — consolidated |
 
+Current evidence (2026-12-05): `htop`, `nvtop`, `nwg-look`, and `fastfetch`
+are all explicitly installed. Shell history has one hit each for `htop`,
+`nvtop`, and `fastfetch`, and none for `nwg-look`. No config or bind references
+them. `xsettingsd` and `wf-recorder` are not installed.
+
 Suggested optional simplification: add a power menu to Quickshell and drop
 `wlogout`. That is one less package and one less CSS theme surface, but it is a
 feature addition, not a cleanup. Do it only if you want it.
@@ -138,9 +143,12 @@ touch GTK/portal when `colors-gtk.css` changed.
 3. **Package audit (next project).** You have 215 explicit packages. The same
    "evidence first" method can classify them: installed but unused, replaced by
    a native feature, or needed. Do not start this until Phase 1 is done.
-4. **Systemd audit (next project).** Only `refresh-rate-switch` is enabled, but
-   the unit runs an untracked script. Fix that in Phase 1, then audit timers,
-   sockets, and portal overrides.
+4. **Systemd audit (done 2026-12-05).** `refresh-rate-switch` is the only
+   enabled custom user unit and its script is tracked. There are no user timers;
+   the sockets are PipeWire, D-Bus, GPG, p11-kit, and systemd's own. No user
+   units are failed. System timers are stock Arch (man-db, shadow, tmpfiles,
+   keyring). The portal override selects `hyprland;gtk` with the GTK Settings
+   backend; the remaining lines in that file are commented out.
 
 ## Order of execution
 
