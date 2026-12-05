@@ -44,9 +44,8 @@ sourcing, theme state on fresh clone, `themes/*/nvim.txt` tracking, OpenCode
 agents/skills backup, absolute `/home/pbs` paths, and the theme pipeline.
 `wf-recorder` is intentionally **not** installed; the `ALT+PRINT` bind is kept.
 
-**Keep Python:** `opencode-theme.py` maps pywal colours into OpenCode's token
-tree and generates JSON; a bash port would be worse. Keep the self-test and the
-version guard instead.
+**Keep Python:** `opencode-theme.py` does OKLCH math and JSON generation; a bash
+port would be worse. Add a test and a version guard instead.
 
 ## Progress
 
@@ -98,21 +97,20 @@ Done on branch `agent/theme-hardening` (2026-12-05):
   generated GTK palette instead of an absolute pywal-cache path.
 - [x] `refresh.sh` only toggles the GTK theme and restarts the portal when
   `colors-gtk.css` actually changed.
-- [x] `opencode-theme.py` has an invariant self-test; `render.sh` warns when
+- [x] `opencode-theme.py` has a golden-output self-test; `render.sh` warns when
   the installed OpenCode version differs from the tested `2.4.3`.
 - [x] `generate-lockscreen.sh` uses the largest monitor instead of `1920x1080`.
 - [x] Removed the two unused keys from `themes/solitude/solitude.json`.
 
 Done on branch `agent/opencode-theme-simple` (2026-12-05):
 
-- [x] One OpenCode generator (`opencode-theme.py`) maps pywal colours directly
-  into the V2 token tree; the derivation-parity generator and the flat-palette
-  experiment are gone.
-- [x] The selected permission option is a raw pywal accent, persisted in
-  `theme-system/opencode-accent` (gitignored) so a wallpaper change keeps it.
-- [x] `try-opencode.sh <0-15> | reload | show` changes the accent and reloads
+- [x] `opencode-theme.py` keeps the exact system-theme derivation and overrides
+  only `background.action.primary.$focused` (and its label) with a raw pywal
+  accent. Output for accent 4 is byte-identical to the previous generator.
+- [x] The accent slot is persisted in `theme-system/opencode-accent`
+  (gitignored), so a wallpaper change keeps it.
+- [x] `try-opencode.sh <0-15> | show | reload` changes the accent and reloads
   TUIs; `render.sh` reads the same state.
-- [x] Self-test checks the selected-option invariant instead of a frozen hash.
 
 Remaining work is Phase 6 in `05-action-plan.md`.
 

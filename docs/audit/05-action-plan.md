@@ -3,14 +3,14 @@
 Status: **Phases 1–5 are done, and Phase 6 items 1, 2, and 4 are done.** Phase 1
 on `agent/restore-config` and `agent/package-manifests`; notification cleanup on
 `agent/notification-cleanup`; dead-config deletion on
-`agent/dead-config-cleanup`; theme hardening on `agent/theme-hardening`; final
-theme simplification on `agent/opencode-theme-simple` (one direct-mapping
-generator, persisted accent); performance work on `agent/phase6-performance`.
-Tracked: theme→Neovim mappings, OpenCode agents/skills/`cli.json`, shell and Git
-symlinks, the refresh-rate script, and the baseline capture tool. Fixed: polkit
-path, `playerctl`, `qalc`, notifications, the kitty options, the theme pipeline,
-the forced software-rendering flag, and the refresh-rate startup race. Phase 3
-removed `nwg-look`; `htop`, `nvtop`, and `fastfetch` stay. Package manifests are
+`agent/dead-config-cleanup`; theme hardening on `agent/theme-hardening`;
+final accent wiring on `agent/opencode-theme-simple`; performance work on
+`agent/phase6-performance`. Tracked: theme→Neovim mappings,
+OpenCode agents/skills/`cli.json`, shell and Git symlinks, the refresh-rate
+script, and the baseline capture tool. Fixed: polkit path, `playerctl`, `qalc`,
+notifications, the kitty options, the theme pipeline, the forced
+software-rendering flag, and the refresh-rate startup race. Phase 3 removed
+`nwg-look`; `htop`, `nvtop`, and `fastfetch` stay. Package manifests are
 updated at the 2026-12-05 cutoff. Not done: the package audit.
 
 Work top-down; each phase is independently verifiable and reversible. The goal
@@ -110,7 +110,7 @@ These are verified failures, not preferences.
 | Warn when a theme has no `nvim.txt` | `apply-theme.sh` | Prints a warning and keeps the existing Neovim colourscheme. |
 | Relative imports instead of `/home/pbs` | `gtk-3.0/gtk.css`, `gtk-4.0/gtk.css`, `hypr/hyprlock.conf` | GTK imports are relative; hyprlock uses `$HOME`, verified with hyprlang. |
 | wlogout colours without an absolute path | `wlogout/style.css` | Imports `theme-system/generated/colors-gtk.css`; wlogout no longer reads the pywal cache directly. |
-| Invariant test for `opencode-theme.py` | `theme-system/tests/` | `--self-test` checks a fixed palette and that the selected option is the requested raw accent. |
+| Golden-output test for `opencode-theme.py` | `theme-system/tests/` | `--self-test` checks a fixed palette against a SHA-256 golden file and the selected-option invariant. |
 | Check `opencode --version` | `render.sh` + `theme-system/opencode-version` | Warns when the installed TUI differs from the tested `2.4.3`. |
 | Decide the portal restart | `refresh.sh` | The gsettings toggle and portal restart now run only when `colors-gtk.css` actually changed. |
 | Lockscreen size | `generate-lockscreen.sh` | Uses the largest connected monitor (or an explicit size argument) instead of hardcoded `1920x1080`. |
@@ -119,10 +119,9 @@ These are verified failures, not preferences.
 | ~~Delete dead `wal/override-special.py` and unused template~~ | `wal/` | **done in Phase 2** |
 | ~~Decide `cli.json` vs `tui.json`~~ | `opencode/` | **resolved**: `cli.json` is live; `tui.json` was removed. |
 
-**Keep `opencode-theme.py` in Python.** It maps pywal colours into OpenCode's
-token tree, does hex math and JSON generation, and carries a self-test. A bash
-port would be longer and less reliable. The real win is a small direct mapping,
-a test, and a version guard — not a rewrite.
+**Keep `opencode-theme.py` in Python.** A bash port would need floating-point
+OKLCH math and JSON generation; it would be longer and less reliable. The real
+win is a test and a version guard, not a rewrite.
 
 **Testing.** Run `python3 theme-system/opencode-theme.py --self-test`, then
 `bash theme-system/render.sh` twice and confirm the generated files are

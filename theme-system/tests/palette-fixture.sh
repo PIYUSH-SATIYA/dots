@@ -1,4 +1,4 @@
-# Fixed palette for opencode-theme.py's self-test.
+# Fixed palette for opencode-theme.py's golden-output self-test.
 # Values match themes/osaka-jade/osaka-jade.json.
 background='#111c18'
 foreground='#C1C497'

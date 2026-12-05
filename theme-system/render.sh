@@ -146,10 +146,11 @@ render_theme() {
   mv -f "$tmp"/* "$out"/ || return 1
   rmdir "$tmp" 2>/dev/null || true
 
-  # OpenCode theme. opencode-theme.py emits the expanded V2 token tree
-  # directly (see docs/audit/01-theme-system.md). The selected permission
-  # option is a raw pywal accent, chosen by the persisted index in
-  # theme-system/opencode-accent (default 4).
+  # OpenCode theme. opencode-theme.py reproduces the TUI's own palette
+  # derivation exactly, so every colour matches the built-in "system" theme;
+  # the only override is the selected permission/question option, which gets a
+  # raw pywal accent from the persisted index in theme-system/opencode-accent
+  # (default 4). refresh.sh reloads running TUIs with SIGUSR2.
   local theme_dir="$home/.config/opencode/themes"
   local generator="$home/.config/theme-system/opencode-theme.py"
   local accent_file="$home/.config/theme-system/opencode-accent"
@@ -171,8 +172,9 @@ render_theme() {
     return 0
   fi
 
-  # The generated file targets OpenCode's published theme schema. Warn when
-  # the installed TUI has moved past the version this was verified against.
+  # opencode-theme.py reproduces OpenCode's internal palette derivation. That
+  # derivation is not a stable API, so record the version it was verified
+  # against and warn loudly when the installed TUI has moved on.
   local pinned="$home/.config/theme-system/opencode-version"
   if [ -f "$pinned" ] && command -v opencode >/dev/null 2>&1; then
     local want have
