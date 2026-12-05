@@ -33,6 +33,9 @@ wlogout, qt6ct, GTK config, cliphist, nvim, bash fragments, systemd units.
 `wal/override-special.py`, `wal/templates/colors-gtk.css`. `qalculate/` was
 **kept** because `qalc` is installed and `qalc.cfg` is live.
 
+**Removed (Phase 3):** `nwg-look/` and its package, plus the orphaned
+`xcur2png`; `htop/`, `nvtop/`, and `fastfetch/` stay.
+
 **Remove redundancy:** the OpenCode notifier plugin (removed; native alerts
 remain); the invalid kitty notification duration options (fixed).
 

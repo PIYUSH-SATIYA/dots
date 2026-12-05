@@ -45,11 +45,11 @@ Still open: fonts/icons/wallpapers and the remaining generated/local files below
 | **HIGH** | Shell/global files are outside the repo: `~/.bashrc`, `~/.bash_profile`, `~/.gitconfig`. | they exist but are untracked | add a `home/` overlay + bootstrap |
 | **MED** | `github-copilot/auth.db` is tracked. The committed blob is an **empty** 4 KB SQLite shell (no token rows); the live token lives in the untracked WAL and was checkpointed into the working file during this audit. | `git show HEAD:...` has no tables; working file is now modified | `git rm --cached`, ignore `github-copilot/`, keep the local file |
 | **MED** | `chromium-flags.conf` contains an OAuth client secret. It looks like Chromium's built-in shared client credential, not a personal one, but it is public. | `--oauth2-client-secret` (24 chars) | if you generated it, rotate; otherwise leave, but do not add real secrets here |
-| **PARTLY RESOLVED** | Generated/local files were tracked. `go/telemetry/mode` and `uv/uv-receipt.json` were removed in Phase 2. `nvim/temp-opencode-install.txt`, `htop/htoprc`, and `nvtop/interface.ini` are still tracked. | `git ls-files` | `git rm --cached` the rest, add ignores |
+| **PARTLY RESOLVED** | Generated/local files were tracked. `go/telemetry/mode` and `uv/uv-receipt.json` were removed in Phase 2. `htop/htoprc` and `nvtop/interface.ini` stay intentionally with their apps. `nvim/temp-opencode-install.txt` is still tracked. | `git ls-files` | `git rm --cached nvim/temp-opencode-install.txt` |
 | **MED** | Absolute `/home/pbs` paths break a different username. | GTK imports, hyprlock, wlogout, `QtProject.conf`, systemd symlink | relative paths; bootstrap |
 | **MED** | `opencode/service.json` contains a password and is ignored — keep it that way. | `git check-ignore` matches | never unignore the whole directory |
 | **LOW** | `.gitignore` has a duplicate `opencode/node_modules/` and a broad `mozilla/` that makes earlier Firefox rules redundant. | `sort .gitignore \| uniq -d` | restructure by category |
-| **LOW** | Tracked app state: `pavucontrol.ini`, `nvtop/interface.ini`, `qalculate/qalc.cfg`. `QtProject.conf` was removed in Phase 2. | `git ls-files` | optional untrack; keep `qalc.cfg` (live) |
+| **LOW** | Tracked app state: `pavucontrol.ini`, `nvtop/interface.ini`, and `qalculate/qalc.cfg`. `QtProject.conf` was removed in Phase 2. | `git ls-files` | optional untrack; keep `qalc.cfg` (live) |
 
 ## What should be tracked
 
@@ -67,7 +67,6 @@ Still open: fonts/icons/wallpapers and the remaining generated/local files below
 # credentials / generated / local state
 git rm --cached github-copilot/auth.db github-copilot/versions.json
 git rm --cached nvim/temp-opencode-install.txt
-git rm --cached htop/htoprc
 # go/telemetry/mode and uv/uv-receipt.json were removed in Phase 2
 
 # absolute enablement symlink (bootstrap should enable it)

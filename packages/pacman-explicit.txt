@@ -92,7 +92,6 @@ nvidia-container-toolkit
 nvidia-open-dkms
 nvidia-prime
 nvtop
-nwg-look
 obs-studio
 openbsd-netcat
 openssh

@@ -59,8 +59,7 @@ libreoffice/
 github-copilot/
 dconf/user
 JetBrains/*
-/htop/htoprc.tmp.mZUDkI
-/htop/htoprc.tmp.mZUDkI/*
+htop/htoprc.tmp.*
 
 whoozle.github.io/
 whoozle.github.io/*

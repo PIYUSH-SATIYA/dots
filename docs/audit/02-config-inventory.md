@@ -33,10 +33,10 @@ other.
 
 | Item | Replaces / overlaps | Current evidence | Recommendation |
 | --- | --- | --- | --- |
-| `htop/` | `btop` (bound to SUPER+CTRL+T) | 1 history hit vs regular btop | drop htop if you never type it |
-| `fastfetch/` | nothing (fastfetch is not sourced anywhere) | 1 history hit | keep the binary, but the config is unused unless you run `fastfetch` manually |
-| `nvtop/` | btop GPU view | zero history | remove if NVIDIA monitoring is done elsewhere |
-| `nwg-look/` | GTK settings are written by hand | produced the dead xsettingsd export | remove if you edit `gtk-3.0/settings.ini` directly |
+| `htop/` | `btop` (bound to SUPER+CTRL+T) | 1 history hit vs regular btop | **kept** — you want both |
+| `fastfetch/` | nothing (fastfetch is not sourced anywhere) | 1 history hit | **kept**; run `fastfetch` manually |
+| `nvtop/` | btop GPU view | zero history | **kept** — you want it for GPU monitoring |
+| `nwg-look/` | GTK settings are written by hand | produced the dead xsettingsd export | **removed** in Phase 3; GTK settings are edited directly |
 | `zathura/` | browser PDF view | only a commented Hyprland rule | keep if you read PDFs locally |
 | `chromium-chatgpt/` | separate Chromium profile | last write Sep 10, no process | review logins, then delete profile |
 | `libreoffice/`, `mozilla/`, `obs-studio/` | — | installed, no recent process evidence | **do not delete blindly**; these hold user data, review manually |

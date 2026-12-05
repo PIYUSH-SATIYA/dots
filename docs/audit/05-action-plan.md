@@ -8,9 +8,9 @@ performance work on `agent/phase6-performance`. Tracked: theme→Neovim mappings
 OpenCode agents/skills/`cli.json`, shell and Git symlinks, the refresh-rate
 script, and the baseline capture tool. Fixed: polkit path, `playerctl`, `qalc`,
 notifications, the kitty options, the theme pipeline, the forced
-software-rendering flag, and the refresh-rate startup race. Package manifests
-are frozen at the 2026-12-05 cutoff. Not done: the optional Phase 3 package
-decisions and the package audit.
+software-rendering flag, and the refresh-rate startup race. Phase 3 removed
+`nwg-look`; `htop`, `nvtop`, and `fastfetch` stay. Package manifests are
+updated at the 2026-12-05 cutoff. Not done: the package audit.
 
 Work top-down; each phase is independently verifiable and reversible. The goal
 is not "delete the most files", it is "know what runs, remove what does not, and
@@ -70,17 +70,16 @@ Keep `wal/`, `theme-system/`, `themes/`, `qt6ct/`: they are live.
 | --- | --- | --- |
 | OpenCode notifier plugin | native attention already covers the same events; plugin loaded twice per log | **done** — removed `plugins` from `opencode.json`, deleted plugin config, state file, and all six WAVs |
 | kitty duplicate options | invalid `notify_on_cmd_finish_*_duration` keys | **done** — `notify_on_cmd_finish unfocused 10 notify` |
-| `htop` vs `btop` | btop is bound; htop has one history hit | remove htop if unused |
-| `nvtop` vs btop | zero history | remove if btop covers GPU |
-| `fastfetch` | not sourced anywhere; one manual hit | keep binary if you like it; the config is not automatic |
-| `nwg-look` | GTK settings are hand-written; it produced dead xsettingsd | remove if you never open the GUI |
+| `htop` vs `btop` | btop is bound; htop had one history hit | **kept** — you want both |
+| `nvtop` vs btop | zero history | **kept** — you want it for GPU monitoring |
+| `fastfetch` | not sourced anywhere; one manual hit | **kept** — binary available for manual use; config is not automatic |
+| `nwg-look` | GTK settings are hand-written; it produced dead xsettingsd | **done** — removed package and `nwg-look/` config |
 | `xsettingsd` | no binary, no unit | remove (already Phase 2) |
 | kitty duplicate lines | `enable_audio_bell` twice, `shell_integration` twice | **done** — consolidated |
 
-Current evidence (2026-12-05): `htop`, `nvtop`, `nwg-look`, and `fastfetch`
-are all explicitly installed. Shell history has one hit each for `htop`,
-`nvtop`, and `fastfetch`, and none for `nwg-look`. No config or bind references
-them. `xsettingsd` and `wf-recorder` are not installed.
+Phase 3 outcome (2026-12-05): `nwg-look` was removed with its config and
+manifest entry, along with the orphaned `xcur2png`. `htop`, `nvtop`, and
+`fastfetch` are kept. `xsettingsd` and `wf-recorder` are not installed.
 
 Suggested optional simplification: add a power menu to Quickshell and drop
 `wlogout`. That is one less package and one less CSS theme surface, but it is a

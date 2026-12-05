@@ -10,13 +10,23 @@
   "session": {
     "sidebar": "hide",
     "scrollbar": true,
-    "thinking": "show"
+    "thinking": "show",
+    "verbosity": "medium",
+    "grouping": "auto",
+    "markdown": "rendered",
+    "submit_scroll": "bottom"
   },
   "animations": true,
   "attention": {
     "notifications": true,
     "sound": true,
-    "volume": 0.8
+    "volume": 1
   },
-  "highlights": true
+  "highlights": true,
+  "terminal": {
+    "copy": "select"
+  },
+  "debug": {
+    "devtools": false
+  }
 }
