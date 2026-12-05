@@ -35,9 +35,11 @@ Other shell notes:
 - `bash/aliases` defines `ls` twice; the later definition wins.
 - `bash/aliases` aliases `cd` to `zd`, while `bash/shell` defines a `cd()`
   function. This is confusing but currently works; keep it only if you use `zd`.
-- `bash/env` exports `LIBGL_ALWAYS_SOFTWARE=1`. `glxinfo -B` still reports the
-  NVIDIA GPU, so the flag may be ignored on GLX, but it can force llvmpipe on
-  Mesa/EGL paths. Treat it as a stale experiment and test removal.
+- `bash/env` used to export `LIBGL_ALWAYS_SOFTWARE=1`. Measured on 2026-12-05
+  with `eglinfo`: the flag forces the Wayland EGL platform onto `llvmpipe`,
+  while without it the same platform uses `Mesa Intel(R) UHD Graphics`. The GLX
+  path reports the NVIDIA GPU either way because `__GLX_VENDOR_LIBRARY_NAME=nvidia`
+  selects it. The export was removed; the rollback is one line.
 
 ## Hyprland config map
 

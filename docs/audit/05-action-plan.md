@@ -1,13 +1,16 @@
 # 05 — Action plan
 
-Status: **Phases 1–5 are done.** Phase 1 on `agent/restore-config` and
-`agent/package-manifests`; notification cleanup on `agent/notification-cleanup`;
-dead-config deletion on `agent/dead-config-cleanup`; theme hardening on
-`agent/theme-hardening`. Tracked: theme→Neovim mappings, OpenCode
-agents/skills/`cli.json`, shell and Git symlinks, and the refresh-rate script.
-Fixed: polkit path, `playerctl`, `qalc`, notifications, the kitty options, and
-the theme pipeline. Package manifests are frozen at the 2026-12-05 cutoff. Not
-done: the optional Phase 3 package decisions and the Phase 6 performance work.
+Status: **Phases 1–5 are done and Phase 6 item 1 is done.** Phase 1 on
+`agent/restore-config` and `agent/package-manifests`; notification cleanup on
+`agent/notification-cleanup`; dead-config deletion on
+`agent/dead-config-cleanup`; theme hardening on `agent/theme-hardening`;
+performance fix on `agent/phase6-performance`. Tracked: theme→Neovim mappings,
+OpenCode agents/skills/`cli.json`, shell and Git symlinks, and the
+refresh-rate script. Fixed: polkit path, `playerctl`, `qalc`, notifications, the
+kitty options, the theme pipeline, and the forced software-rendering flag.
+Package manifests are frozen at the 2026-12-05 cutoff. Not done: the optional
+Phase 3 package decisions, the Phase 6 baseline measurement, and the package and
+systemd audits.
 
 Work top-down; each phase is independently verifiable and reversible. The goal
 is not "delete the most files", it is "know what runs, remove what does not, and
@@ -122,11 +125,13 @@ touch GTK/portal when `colors-gtk.css` changed.
 
 ## Phase 6 — Performance and "know the machine"
 
-1. **Test removing `LIBGL_ALWAYS_SOFTWARE=1`.** It is exported in `~/.bashrc` and
-   `bash/env`. `glxinfo -B` currently reports the NVIDIA GPU, so the flag may be
-   ignored on the GLX path, but it can force llvmpipe for Mesa/EGL apps. Remove
-   it in a login shell, test Chromium, Electron apps, OBS, and a game; keep a
-   one-line rollback. Do not remove it blind.
+1. **Remove `LIBGL_ALWAYS_SOFTWARE=1` (done 2026-12-05).** It was exported in
+   `bash/env`. `eglinfo` showed the flag forces the Wayland EGL platform onto
+   `llvmpipe`; without it Mesa uses the Intel iGPU. GLX still reports NVIDIA
+   because `__GLX_VENDOR_LIBRARY_NAME=nvidia` selects it. The export is gone;
+   the rollback is `export LIBGL_ALWAYS_SOFTWARE=1`. The running session keeps
+   the old value until the next login, so Chromium, Electron apps, OBS, and a
+   game still need a check after re-login.
 2. **Measure before/after.** `docs/resource-usage-baseline.md` predates
    Quickshell. Capture a new idle baseline (PSS via `smem`, 5 s CPU) after the
    cleanup, not before.

@@ -7,5 +7,6 @@ export MANPAGER='sh -c "col -bx | bat -l man"'
 # export PATH="$HOME/.local/bin:$PATH"
 # export PATH="$HOME/.opencode/bin:$PATH"
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
-export LIBGL_ALWAYS_SOFTWARE=1
+# Do not set LIBGL_ALWAYS_SOFTWARE=1: it forces llvmpipe for Wayland EGL clients.
+# Rollback: export LIBGL_ALWAYS_SOFTWARE=1
 export _JAVA_AWT_WM_NONREPARENTING=1
