@@ -52,7 +52,7 @@ Quickshell is separate: `quickshell/Colors.qml` watches
 | Static palettes | `themes/<name>/<name>.json` |
 | Neovim colourscheme per theme | `themes/<name>/nvim.txt` → copied to `nvim/lua/current_theme.txt` |
 | Generated artifacts | `theme-system/generated/` (ignored, rebuilt) |
-| OpenCode palette | `opencode/themes/pywal.json` (ignored, rebuilt) |
+| OpenCode palette | `opencode/themes/pywal.json` (ignored, rebuilt); only loaded when `opencode/cli.json` sets `theme.name` to `pywal` |
 
 The three state files (`mode`, `current-theme`, `current-wallpaper`) are
 **ignored by git**. A fresh clone therefore has no state and the scripts fail
@@ -83,7 +83,7 @@ The three state files (`mode`, `current-theme`, `current-wallpaper`) are
 | **HIGH** | `themes/*/nvim.txt` were ignored, so the theme→Neovim mapping was lost on clone. | **Fixed**: all six are tracked. |
 | **HIGH** | `set-theme.sh` aborted when `~/Pictures/wallpapers/<theme>` was missing, because `find` failed under `set -e`. | **Fixed**: the directory is checked first; the theme still applies without a wallpaper. |
 | **MED** | `opencode-theme.py` reimplements OpenCode internals recovered from the binary, so an update can silently change the derivation. | **Mitigated**: `--self-test` checks a fixed palette against a SHA-256 golden file; `render.sh` warns when `opencode --version` differs from `theme-system/opencode-version`. |
-| **RESOLVED** | Two OpenCode theme configs disagreed: `cli.json` said `pywal`, `tui.json` said `system`. | `tui.json` was removed; `cli.json` is the live config. |
+| **FIXED** | Two OpenCode theme configs disagreed: `cli.json` said `pywal`, `tui.json` said `system`. `tui.json` was removed, but the live `cli.json` later drifted back to `theme.name: system`, so the generated `pywal.json` was never loaded and the selected permission option stayed unreadable. | `cli.json` now selects `pywal`; `render.sh` warns when it drifts again. |
 | **MED** | Absolute `/home/pbs` paths broke a different username: GTK imports, hyprlock source, wlogout CSS. | **Fixed**: GTK imports are relative, hyprlock uses `$HOME` (verified with hyprlang), and wlogout imports the generated GTK CSS. |
 | **MED** | `refresh.sh` restarted `xdg-desktop-portal-gtk` on every refresh, which can interrupt an open file dialog. | **Fixed**: the gsettings toggle and portal restart now run only when `colors-gtk.css` actually changed. |
 | **MED** | Chromium policy copy assumed `/etc/chromium/policies/managed` exists and is writable. | **Accepted**: the block already checks `[ -d ... ]` and ignores write failures, so it is a no-op on machines without the policy directory. |

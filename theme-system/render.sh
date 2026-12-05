@@ -179,6 +179,19 @@ render_theme() {
   mkdir -p "$theme_dir" || return 1
   python3 "$generator" "$wal" "$theme_dir/pywal.json" \
     || printf 'theme-system: opencode theme generation failed\n' >&2
+
+  # The generated file is only used when cli.json selects the "pywal" theme.
+  # The TUI rewrites cli.json when the theme is changed from /settings, so
+  # warn instead of silently rendering a theme OpenCode never loads.
+  local cli="$home/.config/opencode/cli.json"
+  if [ -f "$cli" ]; then
+    local active
+    active=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("theme",{}).get("name",""))' "$cli" 2>/dev/null || true)
+    if [ "$active" != "pywal" ]; then
+      printf 'theme-system: opencode theme.name is %s; set it to "pywal" to use the generated theme\n' \
+        "${active:-unset}" >&2
+    fi
+  fi
 }
 
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then

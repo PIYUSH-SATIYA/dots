@@ -66,7 +66,7 @@ so music keeps playing.
 2. **Kept** native attention in `opencode/cli.json`:
 
    ```json
-   "attention": { "notifications": true, "sound": true, "volume": 0.8 }
+   "attention": { "notifications": true, "sound": true, "volume": 1 }
    ```
 
    Native embedded sounds are used; no custom WAVs.
