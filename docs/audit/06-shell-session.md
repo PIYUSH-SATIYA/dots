@@ -81,6 +81,30 @@ Other shell notes:
 Quickshell is the largest single desktop process (~331 MB RSS at snapshot).
 That is expected for a QML shell; measure PSS before optimizing.
 
+### Volume wheel coalescing (2026-12-06)
+
+The bar's volume wheel felt elastic: the OSD and volume kept moving for a
+while after the wheel stopped, unlike brightness. Cause: every wheel notch
+enqueued its own `osd-volume.sh` job (~35 ms: bash, `wpctl set-volume`,
+`wpctl get-volume`, awk). Twenty notches queued twenty jobs, so the queue
+drained for ~0.7 s after the scroll ended. Brightness used the same queue but
+its job is ~15 ms and most of that is `brightnessctl`, so its backlog was
+imperceptible.
+
+Fix in `Osd.qml`: wheel deltas accumulate in `Osd.volumePending` and are
+applied as one `up`/`down` step; the OSD and `Stats.volume` update optimistically
+on the key event; explicit `setVolume`/`toggleMute` clear the pending delta. The
+`wpctl` read-back is added to the remaining pending delta so a mid-scroll
+read-back cannot snap the display backwards. Brightness is unchanged.
+
+Measured with 20 rapid `volumeUp 2` IPC calls from 50% (identical test before
+and after):
+
+| | `wpctl` calls | Volume reaches 90% |
+| --- | --- | --- |
+| Before | 20 × `up 2` | ~840 ms, visible ramp after input stopped |
+| After | `up 2`, `up 38` | ~210 ms |
+
 ## systemd / portals
 
 - `refresh-rate-switch.service` — udev-driven, no polling; runs an untracked
