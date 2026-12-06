@@ -35,7 +35,16 @@ button:checked, button:active {
   color: @theme_selected_fg_color;
 }
 
-selection, *:selected, *:selected:focus {
+selection,
+*:selected,
+*:selected:focus,
+/* GTK3 tree/file lists: `treeview.view` (0,1,1) beats `*:selected` (0,1,0),
+ * so only the focused row used to show the accent. Raise specificity so every
+ * selected row is visible. */
+treeview.view:selected,
+treeview.view:selected:focus,
+row:selected,
+flowbox flowboxchild:selected {
   background-color: @theme_selected_bg_color;
   color: @theme_selected_fg_color;
 }
