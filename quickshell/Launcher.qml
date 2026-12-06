@@ -2,7 +2,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
-import Quickshell.Widgets
+import "scripts/launcher-utils.js" as Utils
+import "scripts/launcher-help.js" as HelpData
 
 Scope {
 	id: root
@@ -77,107 +78,7 @@ Scope {
 
 		return "Search applications..."
 	}
-	readonly property var helpItems: [
-		{
-			kind: "help",
-			name: "Applications",
-			subtitle: "Search installed desktop applications",
-			icon: "applications-system",
-			action: "mode",
-			arg: "apps",
-			search: "applications apps",
-		},
-		{
-			kind: "help",
-			name: "Files",
-			subtitle: "Search files under your home directory with fd",
-			icon: "system-file-manager",
-			action: "mode",
-			arg: "files",
-			search: "files fd",
-		},
-		{
-			kind: "help",
-			name: "Clipboard",
-			subtitle: "Browse and copy clipboard history",
-			icon: "edit-paste",
-			action: "mode",
-			arg: "clipboard",
-			search: "clipboard copy paste",
-		},
-		{
-			kind: "help",
-			name: "Themes",
-			subtitle: "Apply a static theme",
-			icon: "preferences-desktop-theme",
-			action: "mode",
-			arg: "themes",
-			search: "themes colors",
-		},
-		{
-			kind: "help",
-			name: "Wallpapers",
-			subtitle: "Choose a wallpaper",
-			icon: "image-x-generic",
-			action: "mode",
-			arg: "wallpapers",
-			search: "wallpapers background",
-		},
-		{
-			kind: "help",
-			name: "Keybinds",
-			subtitle: "Search Hyprland keybindings",
-			icon: "preferences-desktop-keyboard",
-			action: "mode",
-			arg: "keybinds",
-			search: "keybinds shortcuts",
-		},
-		{
-			kind: "help",
-			name: "Symbols",
-			subtitle: "Search unicode symbols and emoji",
-			icon: "accessories-character-map",
-			action: "mode",
-			arg: "symbols",
-			search: "symbols emoji unicode",
-		},
-		{
-			kind: "help",
-			name: "Calculator",
-			subtitle: "Evaluate an expression with qalc",
-			icon: "accessories-calculator",
-			action: "mode",
-			arg: "calc",
-			search: "calculator calc math",
-		},
-		{
-			kind: "help",
-			name: "Web",
-			subtitle: "Search the web or open a URL",
-			icon: "applications-internet",
-			action: "mode",
-			arg: "web",
-			search: "web search url",
-		},
-		{
-			kind: "help",
-			name: "Runner",
-			subtitle: "Run a shell command",
-			icon: "utilities-terminal",
-			action: "mode",
-			arg: "runner",
-			search: "runner command shell",
-		},
-		{
-			kind: "help",
-			name: "Windows",
-			subtitle: "Focus an open Hyprland window",
-			icon: "preferences-system-windows",
-			action: "mode",
-			arg: "windows",
-			search: "windows clients focus",
-		},
-	]
+	readonly property var helpItems: HelpData.items
 	readonly property var results: root.computeResults()
 	readonly property var selectedItem: root.results[root.selected] || null
 	readonly property string wallpaperTheme: root.catalog.wallpaperTheme || ""
@@ -201,90 +102,8 @@ Scope {
 	property int previewSerial: 0
 	property bool previewPending: false
 
-	function normalize(value) {
-		return String(value || "").toLowerCase()
-	}
-
-	function prettyTheme(name) {
-		if (!name)
-			return ""
-
-		return String(name).replace(/[-_]/g, " ").replace(/\b\w/g, character => character.toUpperCase())
-	}
-
-	function scoreItem(item, query) {
-		const haystack = root.normalize(item.search || item.name || "")
-
-		if (haystack === query)
-			return 0
-
-		const index = haystack.indexOf(query)
-
-		if (index < 0)
-			return -1
-
-		if (index === 0)
-			return 1
-
-		const previous = haystack.charAt(index - 1)
-
-		if (previous === " " || previous === "-" || previous === "/" || previous === ".")
-			return 2
-
-		return 3
-	}
-
-	function scoreItems(items, query) {
-		if (!Array.isArray(items))
-			return []
-
-		if (!query)
-			return items.slice(0, 100)
-
-		const scored = []
-
-		for (let index = 0; index < items.length; index++) {
-			const item = items[index]
-			const rank = root.scoreItem(item, query)
-
-			if (rank < 0)
-				continue
-
-			scored.push({
-				item: item,
-				rank: rank,
-				label: root.normalize(item.name),
-			})
-		}
-
-		scored.sort((left, right) => {
-			if (left.rank !== right.rank)
-				return left.rank - right.rank
-
-			if (left.label < right.label)
-				return -1
-
-			if (left.label > right.label)
-				return 1
-
-			return 0
-		})
-
-		return scored.slice(0, 100).map(entry => entry.item)
-	}
-
-	function webUri(value) {
-		if (/^https?:\/\//i.test(value))
-			return value
-
-		if (/^[\w.-]+\.[a-z]{2,}(\/.*)?$/i.test(value))
-			return "https://" + value
-
-		return "https://duckduckgo.com/?q=" + encodeURIComponent(value)
-	}
-
 	function computeResults() {
-		const query = root.normalize(root.effectiveQuery.trim())
+		const query = Utils.normalize(root.effectiveQuery.trim())
 
 		if (root.remoteMode)
 			return root.remoteItems
@@ -297,7 +116,7 @@ Scope {
 				return []
 
 			const value = root.effectiveQuery.trim()
-			const target = root.webUri(value)
+			const target = Utils.webUri(value)
 
 			return [{
 				kind: "web",
@@ -332,10 +151,10 @@ Scope {
 				? root.wallpaperItems
 				: root.wallpaperItems.filter(entry => entry.theme === root.wallpaperTheme)
 
-			return root.scoreItems(scoped, query)
+			return Utils.scoreItems(scoped, query)
 		}
 
-		return root.scoreItems(root.catalog[root.effectiveMode] || [], query)
+		return Utils.scoreItems(root.catalog[root.effectiveMode] || [], query)
 	}
 
 	function emptyText() {
@@ -356,7 +175,7 @@ Scope {
 
 		if (root.effectiveMode === "wallpapers" && root.catalogLoaded) {
 			if (root.wallpaperScope === "theme" && root.wallpaperTheme)
-				return "No wallpapers for " + root.prettyTheme(root.wallpaperTheme)
+				return "No wallpapers for " + Utils.prettyTheme(root.wallpaperTheme)
 
 			return "No wallpapers found"
 		}
@@ -399,8 +218,7 @@ Scope {
 			return
 		}
 
-		search.forceActiveFocus()
-		search.cursorPosition = search.text.length
+		searchField.focus()
 	}
 
 	function toggleWallpaperScope() {
@@ -703,7 +521,7 @@ Scope {
 				root.clipboardImageSource = ""
 				root.clipboardNotice = ""
 				root.clipboardClearArmed = false
-				search.text = ""
+				searchField.text = ""
 				return
 			}
 
@@ -712,7 +530,7 @@ Scope {
 			root.message = ""
 			root.clipboardNotice = ""
 			root.clipboardClearArmed = false
-			search.text = LauncherHub.query
+			searchField.text = LauncherHub.query
 			root.refreshCatalog()
 			root.scheduleRemote()
 			root.syncClipboard()
@@ -728,7 +546,7 @@ Scope {
 			root.remoteItems = []
 			root.clipboardNotice = ""
 			root.clipboardClearArmed = false
-			search.text = LauncherHub.query
+			searchField.text = LauncherHub.query
 			root.scheduleRemote()
 			root.syncClipboard()
 			root.refreshClipboardPreview()
@@ -736,8 +554,8 @@ Scope {
 		}
 
 		function onQueryChanged() {
-			if (search.text !== LauncherHub.query)
-				search.text = LauncherHub.query
+			if (searchField.text !== LauncherHub.query)
+				searchField.text = LauncherHub.query
 
 			root.selected = 0
 		}
@@ -1011,7 +829,7 @@ Scope {
 			if (visible)
 				Qt.callLater(root.focusSearch)
 			else
-				search.focus = false
+				searchField.unfocus()
 		}
 
 		Shortcut {
@@ -1055,115 +873,13 @@ Scope {
 				}
 				spacing: 0
 
-				Rectangle {
-					id: searchBar
+				LauncherSearchField {
+					id: searchField
 
 					visible: root.effectiveMode !== "wallpapers"
 					width: parent.width
-					height: 46
-					color: "transparent"
-
-					Rectangle {
-						anchors {
-							left: parent.left
-							right: parent.right
-							bottom: parent.bottom
-						}
-						height: 1
-						color: Qt.alpha(Colors.foreground, 0.08)
-					}
-
-					Text {
-						anchors {
-							left: parent.left
-							verticalCenter: parent.verticalCenter
-							leftMargin: 10
-						}
-						text: root.placeholderText
-						visible: search.text.length === 0
-						color: Colors.muted
-						font.family: "Inter"
-						font.pixelSize: 14
-						font.weight: Font.Medium
-					}
-
-					TextInput {
-						id: search
-
-						anchors {
-							left: parent.left
-							right: parent.right
-							verticalCenter: parent.verticalCenter
-							leftMargin: 10
-							rightMargin: 10
-						}
-						height: 26
-						text: ""
-						color: Colors.foreground
-						selectionColor: Qt.alpha(Colors.accent, 0.4)
-						selectedTextColor: Colors.foreground
-						font.family: "Inter"
-						font.pixelSize: 14
-						font.weight: Font.Medium
-						selectByMouse: true
-						clip: true
-						onTextEdited: {
-							LauncherHub.query = text
-							root.selected = 0
-						}
-						Keys.onPressed: (event) => {
-							const gridMode = root.effectiveMode === "symbols"
-							const gridStep = root.effectiveMode === "symbols" ? 4 : 1
-
-							if (event.key === Qt.Key_Escape) {
-								root.close()
-								event.accepted = true
-							} else if (gridMode && event.key === Qt.Key_Left) {
-								root.moveSelection(-1)
-								event.accepted = true
-							} else if (gridMode && event.key === Qt.Key_Right) {
-								root.moveSelection(1)
-								event.accepted = true
-							} else if (event.key === Qt.Key_Up) {
-								root.moveSelection(-gridStep)
-								event.accepted = true
-							} else if (event.key === Qt.Key_Down) {
-								root.moveSelection(gridStep)
-								event.accepted = true
-							} else if (event.key === Qt.Key_PageUp) {
-								root.moveSelection(-6)
-								event.accepted = true
-							} else if (event.key === Qt.Key_PageDown) {
-								root.moveSelection(6)
-								event.accepted = true
-							} else if (event.key === Qt.Key_Tab) {
-								root.moveSelection(1)
-								event.accepted = true
-							} else if (event.key === Qt.Key_Backtab) {
-								root.moveSelection(-1)
-								event.accepted = true
-							} else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-								root.activateSelected()
-								event.accepted = true
-							} else if (root.effectiveMode === "clipboard" && (event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_D) {
-								if (event.modifiers & Qt.ShiftModifier)
-									root.clearClipboard()
-								else
-									root.deleteSelectedClipboard()
-
-								event.accepted = true
-							} else if (root.effectiveMode === "clipboard" && (event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_E) {
-								root.editSelectedClipboard()
-								event.accepted = true
-							} else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_N) {
-								root.moveSelection(1)
-								event.accepted = true
-							} else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_P) {
-								root.moveSelection(-1)
-								event.accepted = true
-							}
-						}
-					}
+					controller: root
+					placeholder: root.placeholderText
 				}
 
 				Row {
@@ -1172,7 +888,7 @@ Scope {
 					readonly property real previewWidth: root.effectiveMode === "clipboard" ? Math.round(width * 0.58) : 0
 
 					width: parent.width
-					height: Math.max(0, parent.height - (searchBar.visible ? searchBar.height : 0))
+					height: Math.max(0, parent.height - (searchField.visible ? searchField.height : 0))
 					spacing: 10
 
 					Item {
@@ -1184,247 +900,36 @@ Scope {
 						height: parent.height
 
 
-						ListView {
+						LauncherResultList {
 							id: launcherList
 
 							visible: root.effectiveMode !== "symbols" && root.effectiveMode !== "wallpapers"
 							anchors.fill: parent
-							model: root.results
-							spacing: 1
-							clip: true
-							boundsBehavior: Flickable.StopAtBounds
-
-							onCountChanged: {
-								if (root.selected >= count)
-									root.selected = Math.max(0, count - 1)
-							}
-
-							delegate: Rectangle {
-								id: itemRow
-
-								required property var modelData
-								required property int index
-								readonly property bool showIcon: modelData.kind !== "clipboard" && modelData.kind !== "theme" && modelData.kind !== "wallpaper"
-
-								width: launcherList.width
-								height: modelData.kind === "theme" ? 32 : 44
-								radius: 6
-								color: index === root.selected
-									? Qt.alpha(Colors.foreground, 0.10)
-									: (rowMouse.containsMouse ? Qt.alpha(Colors.foreground, 0.045) : "transparent")
-
-								Row {
-									anchors {
-										fill: parent
-										leftMargin: 10
-										rightMargin: 10
-									}
-									spacing: itemRow.showIcon ? 10 : 0
-
-									Item {
-										width: 28
-										height: 28
-										visible: itemRow.showIcon
-										anchors.verticalCenter: parent.verticalCenter
-
-										IconImage {
-											id: itemIcon
-
-											anchors.fill: parent
-											source: Quickshell.iconPath(itemRow.modelData.icon || "", true)
-											visible: source !== ""
-										}
-
-										Text {
-											anchors.centerIn: parent
-											visible: itemIcon.source === ""
-											text: itemRow.modelData.glyph || "󰈔"
-											color: Colors.foreground
-											font.family: "CaskaydiaCove Nerd Font Propo"
-											font.pixelSize: 20
-											font.weight: Font.DemiBold
-										}
-									}
-
-									Column {
-										width: parent.width - (itemRow.showIcon ? 38 : 0)
-										anchors.verticalCenter: parent.verticalCenter
-										spacing: 2
-
-										Text {
-											width: parent.width
-											text: itemRow.modelData.name || ""
-											color: Colors.foreground
-											elide: Text.ElideRight
-											textFormat: Text.PlainText
-											font.family: "Inter"
-											font.pixelSize: 13
-											font.weight: Font.Medium
-										}
-
-										Text {
-											width: parent.width
-											visible: text !== ""
-											text: itemRow.modelData.subtitle || ""
-											color: Colors.muted
-											elide: Text.ElideRight
-											textFormat: Text.PlainText
-											font.family: "Inter"
-											font.pixelSize: 11
-											font.weight: Font.Normal
-										}
-									}
-								}
-
-								MouseArea {
-									id: rowMouse
-
-									anchors.fill: parent
-									hoverEnabled: true
-									cursorShape: Qt.PointingHandCursor
-									onClicked: root.activate(itemRow.modelData)
-								}
-							}
+							items: root.results
+							selectedIndex: root.selected
+							onActivated: item => root.activate(item)
 						}
 
-						GridView {
+						LauncherSymbolGrid {
 							id: symbolGrid
 
 							visible: root.effectiveMode === "symbols"
 							anchors.fill: parent
-							model: root.results
-							cellWidth: width / 4
-							cellHeight: 64
-							clip: true
-							boundsBehavior: Flickable.StopAtBounds
-
-							onCountChanged: {
-								if (root.selected >= count)
-									root.selected = Math.max(0, count - 1)
-							}
-
-							delegate: Rectangle {
-								id: symbolCell
-
-								required property var modelData
-								required property int index
-
-								width: symbolGrid.cellWidth
-								height: symbolGrid.cellHeight
-								radius: 8
-								color: index === root.selected
-									? Qt.alpha(Colors.accent, 0.16)
-									: (symbolMouse.containsMouse ? Qt.alpha(Colors.foreground, 0.07) : "transparent")
-
-								Text {
-									anchors.centerIn: parent
-									text: symbolCell.modelData.glyph || ""
-									font.pixelSize: 28
-								}
-
-								MouseArea {
-									id: symbolMouse
-
-									anchors.fill: parent
-									hoverEnabled: true
-									cursorShape: Qt.PointingHandCursor
-									onClicked: root.activate(symbolCell.modelData)
-								}
-							}
+							items: root.results
+							selectedIndex: root.selected
+							onActivated: item => root.activate(item)
 						}
 
-						ListView {
+						LauncherWallpaperCarousel {
 							id: wallpaperCarousel
-
-							readonly property real pageWidth: Math.round(width * 0.82)
 
 							visible: root.effectiveMode === "wallpapers"
 							anchors.fill: parent
-							orientation: ListView.Horizontal
-							model: root.results
-							spacing: 18
-							clip: true
-							interactive: false
-							keyNavigationEnabled: false
+							items: root.results
+							selectedIndex: root.selected
+							controller: root
 							focus: root.effectiveMode === "wallpapers"
-							snapMode: ListView.SnapToItem
-							highlightRangeMode: ListView.StrictlyEnforceRange
-							preferredHighlightBegin: Math.round((width - pageWidth) / 2)
-							preferredHighlightEnd: Math.round((width + pageWidth) / 2)
-							highlightMoveDuration: 220
-							cacheBuffer: 800
-
-							onCountChanged: {
-								if (root.selected >= count)
-									root.selected = Math.max(0, count - 1)
-							}
-
-							Keys.onPressed: (event) => {
-								if (event.key === Qt.Key_Escape) {
-									root.close()
-									event.accepted = true
-								} else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-									root.toggleWallpaperScope()
-									event.accepted = true
-								} else if (event.key === Qt.Key_Left || event.key === Qt.Key_Up) {
-									root.moveSelection(-1)
-									event.accepted = true
-								} else if (event.key === Qt.Key_Right || event.key === Qt.Key_Down) {
-									root.moveSelection(1)
-									event.accepted = true
-								} else if (event.key === Qt.Key_PageUp) {
-									root.moveSelection(-5)
-									event.accepted = true
-								} else if (event.key === Qt.Key_PageDown) {
-									root.moveSelection(5)
-									event.accepted = true
-								} else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-									root.activateSelected()
-									event.accepted = true
-								}
-							}
-
-							delegate: Item {
-								id: wallpaperCell
-
-								required property var modelData
-								required property int index
-
-								width: wallpaperCarousel.pageWidth
-								height: wallpaperCarousel.height
-
-								ClippingRectangle {
-									id: wallpaperFrame
-
-									anchors.centerIn: parent
-									width: parent.width
-									height: Math.min(parent.height, Math.round(width * 9 / 16))
-									radius: 12
-									color: "transparent"
-
-									Image {
-										anchors.fill: parent
-										source: wallpaperCell.modelData && wallpaperCell.modelData.arg
-											? "file://" + wallpaperCell.modelData.arg
-											: ""
-										fillMode: Image.PreserveAspectCrop
-										asynchronous: true
-										sourceSize.width: 1200
-										sourceSize.height: 675
-									}
-								}
-
-								MouseArea {
-									anchors.fill: wallpaperFrame
-									cursorShape: Qt.PointingHandCursor
-									onClicked: {
-										if (wallpaperCell.index === root.selected)
-											root.activate(wallpaperCell.modelData)
-										else
-											root.selected = wallpaperCell.index
-									}
-								}
-							}
+							onActivated: item => root.activate(item)
 						}
 
 						Text {
@@ -1443,91 +948,16 @@ Scope {
 
 					}
 
-					Rectangle {
+					LauncherClipboardPreview {
 						id: previewPane
-
-						readonly property bool imageSelected: root.effectiveMode === "clipboard" && root.selectedItem !== null && root.selectedItem.image === true
 
 						visible: root.effectiveMode === "clipboard"
 						width: contentRow.previewWidth
 						height: parent.height
-						radius: 10
-						color: Qt.alpha(Colors.foreground, 0.035)
-
-						Flickable {
-							visible: !previewPane.imageSelected
-							anchors {
-								fill: parent
-								margins: 12
-							}
-							contentWidth: width
-							contentHeight: previewText.implicitHeight
-							clip: true
-							boundsBehavior: Flickable.StopAtBounds
-
-							Text {
-								id: previewText
-
-								width: parent.width
-								text: root.selectedItem
-									? (root.selectedItem.binary
-										? "[binary clipboard entry]"
-										: (root.clipboardPreview || root.selectedItem.preview || root.selectedItem.name || ""))
-									: ""
-								color: Colors.foreground
-								wrapMode: Text.Wrap
-								textFormat: Text.PlainText
-								font.family: "Inter"
-								font.pixelSize: 12
-								font.weight: Font.Normal
-							}
-						}
-
-						Image {
-							visible: previewPane.imageSelected && root.clipboardImageSource !== ""
-							anchors {
-								fill: parent
-								margins: 12
-							}
-							source: root.clipboardImageSource
-							fillMode: Image.PreserveAspectFit
-							asynchronous: true
-							cache: false
-						}
-
-						Text {
-							visible: previewPane.imageSelected && root.clipboardImageSource === ""
-							anchors.centerIn: parent
-							text: "Loading image..."
-							color: Colors.muted
-							font.family: "Inter"
-							font.pixelSize: 12
-							font.weight: Font.Normal
-						}
-
-						Rectangle {
-							visible: root.clipboardNotice !== ""
-							anchors {
-								bottom: parent.bottom
-								horizontalCenter: parent.horizontalCenter
-								bottomMargin: 10
-							}
-							width: Math.min(parent.width - 24, noticeText.implicitWidth + 24)
-							height: 26
-							radius: 7
-							color: Qt.alpha("#0a0b0a", 0.97)
-
-							Text {
-								id: noticeText
-
-								anchors.centerIn: parent
-								text: root.clipboardNotice
-								color: Colors.accent
-								font.family: "Inter"
-								font.pixelSize: 10
-								font.weight: Font.Medium
-							}
-						}
+						item: root.selectedItem
+						previewText: root.clipboardPreview
+						imageSource: root.clipboardImageSource
+						notice: root.clipboardNotice
 					}
 				}
 
