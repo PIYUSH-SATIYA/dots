@@ -147,14 +147,16 @@ should only touch GTK/portal when `colors-gtk.css` changed.
    130.16 MiB PSS, Quickshell 156.03 MiB PSS, Intel Wayland EGL, no failed
    units. The capture tool is tracked at `tools/capture-baseline.sh` and
    symlinked as `~/.local/bin/capture-baseline`.
-3. **Package audit (decided 2026-12-05).** All 216 explicit packages were
-   classified in [`08-package-audit.md`](08-package-audit.md). You approved 30
-   packages / 621 MiB recursive for removal (orphans, Packet Tracer, `inetutils`,
-   `gum`, `hyprsunset`, `tumbler`, `ffmpegthumbnailer`, `libvips`, `appstream`,
-   `wireshark-cli`), kept the X11 set, and kept the remaining review items for
-   now. Packet Tracer user data was backed up to `/tmp/opencode/` and removed.
-   The `pacman -Rns` commands are pending a sudo run (no passwordless sudo in
-   this session).
+3. **Package audit (decided 2026-12-05, updated 2026-12-06).** All 216 explicit
+   packages were classified in [`08-package-audit.md`](08-package-audit.md). You
+   approved 30 packages / 621 MiB recursive for removal (orphans, Packet Tracer,
+   `inetutils`, `gum`, `hyprsunset`, `tumbler`, `ffmpegthumbnailer`, `libvips`,
+   `appstream`, `wireshark-cli`), kept the X11 set, and kept
+   `libva-intel-driver` and `meson`. On 2026-12-06 you removed `protobuf` and
+   `bear` yourself; the manifests were refreshed to 200 repo + 14 foreign.
+   Packet Tracer user data was backed up to `/tmp/opencode/` and removed. The
+   approved `pacman -Rns` set is still pending a sudo run (no passwordless
+   sudo in this session).
 4. **Systemd audit (done 2026-12-05).** `refresh-rate-switch` is the only
    enabled custom user unit and its script is tracked. There are no user timers;
    the sockets are PipeWire, D-Bus, GPG, p11-kit, and systemd's own. No user
