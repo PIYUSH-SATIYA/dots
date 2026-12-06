@@ -14,6 +14,10 @@ Singleton {
 	property int duration: 1000
 	property var volumeQueue: []
 	property bool volumeRunning: false
+	// Wheel deltas that have not been sent to wpctl yet. They are summed and
+	// applied as one step, so a fast scroll cannot build a backlog of ~35 ms
+	// shell jobs that keeps draining after the wheel has stopped.
+	property real volumePending: 0
 	property var brightnessQueue: []
 	property bool brightnessRunning: false
 
@@ -66,27 +70,43 @@ Singleton {
 	}
 
 	function runVolume() {
-		if (root.volumeQueue.length === 0) {
+		if (root.volumeQueue.length === 0 && root.volumePending === 0) {
 			root.volumeRunning = false
 			return
 		}
 
-		const job = root.volumeQueue.shift()
 		root.volumeRunning = true
-		volumeProcess.action = job.action
-		volumeProcess.step = job.step
+
+		if (root.volumeQueue.length > 0) {
+			const job = root.volumeQueue.shift()
+			volumeProcess.action = job.action
+			volumeProcess.step = job.step
+		} else {
+			const delta = root.volumePending
+			root.volumePending = 0
+			volumeProcess.action = delta > 0 ? "up" : "down"
+			volumeProcess.step = Math.min(100, Math.max(1, Math.round(Math.abs(delta))))
+		}
+
 		volumeProcess.running = true
 	}
 
 	function adjustVolume(step) {
-		const amount = Math.abs(Number(step)) || 5
-		root.enqueueVolume({
-			action: Number(step) >= 0 ? "up" : "down",
-			step: amount,
-		})
+		const amount = Number(step)
+		if (!amount)
+			return
+
+		root.volumePending += amount
+		// Show the new level right away instead of waiting for the wpctl
+		// round-trip; the exit handler re-syncs with the real value.
+		root.showVolumeState(Math.max(0, Math.min(100, Stats.volume + amount)), Stats.muted)
+
+		if (!root.volumeRunning)
+			root.runVolume()
 	}
 
 	function toggleMute() {
+		root.volumePending = 0
 		root.enqueueVolume({
 			action: "mute",
 			step: 0,
@@ -95,6 +115,7 @@ Singleton {
 
 	function setVolume(level) {
 		const percent = Math.max(0, Math.min(100, Math.round(level)))
+		root.volumePending = 0
 		root.enqueueVolume({
 			action: "set",
 			step: percent,
@@ -171,7 +192,10 @@ Singleton {
 				if (Number.isNaN(level))
 					return
 
-				root.showVolumeState(level, parts[1] === "1")
+				// Keep the display at the value the pending wheel deltas will
+				// reach; otherwise a read-back landing mid-scroll would snap
+				// the OSD backwards until the next job runs.
+				root.showVolumeState(level + Math.round(root.volumePending), parts[1] === "1")
 			}
 		}
 
