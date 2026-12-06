@@ -52,9 +52,10 @@ Singleton {
 
 		if (recent.some(entry => entry.key === key)) {
 			root.recent = recent
-			// Keep the first banner/history entry and close the duplicate.
-			// Defer because the notification server is still emitting.
-			Qt.callLater(() => notification.dismiss())
+			// Leave the duplicate untracked: the notification server closes
+			// and deletes untracked notifications as soon as Notify returns,
+			// so history keeps only the first entry. Do not call dismiss()
+			// here; that object is already gone after the emit returns.
 			return
 		}
 
