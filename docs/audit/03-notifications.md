@@ -49,10 +49,12 @@ old plugin was not the cause this time.
 
 Fix: `quickshell/NotificationHub.qml` keeps a 1.5 s cache keyed on
 `appName + summary + body`. The first notification is toasted and tracked; an
-identical second one is dismissed (the duplicate `NotificationClosed(reason=2)`
-is visible on D-Bus). Verified with two identical `notify-send` calls and with
-the real two-TUI permission path. The dedupe sits in the notification server,
-so it also covers other clients that double-send.
+identical second one is left untracked, so Quickshell's notification server
+closes and deletes it as soon as `Notify` returns (the duplicate
+`NotificationClosed(reason=2)` is visible on D-Bus). Verified with two
+identical `notify-send` calls and with the real two-TUI permission path. The
+dedupe lives in Quickshell's notification handler, so it also covers other
+clients that double-send.
 
 Remaining caveat: each TUI plays its own sound before Quickshell sees the
 notification, so two running TUIs can still play two near-simultaneous sounds.
