@@ -12,8 +12,8 @@ notifications, the kitty options, the theme pipeline, the forced
 software-rendering flag, and the refresh-rate startup race. Phase 3 removed
 `nwg-look`; `htop`, `nvtop`, and `fastfetch` stay. Package manifests are
 updated at the 2026-12-05 cutoff. The package audit is documented in
-[`08-package-audit.md`](08-package-audit.md); the approved removals await a
-sudo run.
+[`08-package-audit.md`](08-package-audit.md); the approved removals were run
+on 2026-12-06 and the manifests now hold 193 repo + 13 foreign packages.
 
 Work top-down; each phase is independently verifiable and reversible. The goal
 is not "delete the most files", it is "know what runs, remove what does not, and
