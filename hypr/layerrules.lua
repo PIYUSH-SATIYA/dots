@@ -4,23 +4,6 @@
 
 ---@module 'hl'
 
--- Logout dialog (wlogout)
-
-hl.layer_rule({
-	match = {
-		namespace = "logout_dialog",
-	},
-	blur = true,
-	dim_around = true,
-})
-
-hl.layer_rule({
-	match = {
-		namespace = "logout_dialog",
-	},
-	ignore_alpha = 0.2,
-})
-
 -- Quickshell bar
 
 hl.layer_rule({
@@ -47,6 +30,17 @@ hl.layer_rule({
 hl.layer_rule({
 	match = {
 		namespace = "^quickshell-notification-center$",
+	},
+	blur = true,
+	ignore_alpha = 0.2,
+	xray = true,
+})
+
+-- Quickshell power menu
+
+hl.layer_rule({
+	match = {
+		namespace = "^quickshell-power$",
 	},
 	blur = true,
 	ignore_alpha = 0.2,

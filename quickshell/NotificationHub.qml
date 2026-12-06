@@ -11,6 +11,12 @@ Singleton {
 	property bool centerOpen: false
 	property bool dnd: false
 	property var toasts: []
+	property var recent: []
+
+	// Identical notifications arriving inside this window are treated as one.
+	// OpenCode starts one notifier per TUI client, so with two TUIs connected
+	// to the same server a broadcast event (permission, done) is emitted twice.
+	readonly property int dedupeWindowMs: 1500
 
 	// DND defaults to off; make sure OpenCode's sound is not left muted
 	// after a previous session or a crash while DND was enabled.
@@ -39,6 +45,24 @@ Singleton {
 	function register(notification) {
 		if (!notification)
 			return
+
+		const key = [notification.appName, notification.summary, notification.body].join("\u0001")
+		const now = Date.now()
+		const recent = root.recent.filter(entry => now - entry.at <= root.dedupeWindowMs)
+
+		if (recent.some(entry => entry.key === key)) {
+			root.recent = recent
+			// Keep the first banner/history entry and close the duplicate.
+			// Defer because the notification server is still emitting.
+			Qt.callLater(() => notification.dismiss())
+			return
+		}
+
+		recent.push({
+			key: key,
+			at: now
+		})
+		root.recent = recent
 
 		notification.tracked = true
 		if (notification.lastGeneration || root.dnd)

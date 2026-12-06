@@ -44,11 +44,13 @@ other.
 ## Actively used — do not touch
 
 `hypr/`, `quickshell/`, `theme-system/`, `themes/`, `wal/`, `kitty/`, `bash/`,
-`btop/`, `cliphist/`, `wlogout/` (only power menu; Quickshell has no equivalent
-yet), `qt6ct/` (`QT_QPA_PLATFORMTHEME`), `gtk-3.0/`, `gtk-4.0/`,
+`btop/`, `cliphist/`, `qt6ct/` (`QT_QPA_PLATFORMTHEME`), `gtk-3.0/`, `gtk-4.0/`,
 `pavucontrol.ini` (launched from the bar), `mimeapps.list`, `user-dirs.*`,
 `systemd/`, `xdg-desktop-portal/`, `chromium-flags.conf`, `starship.toml`,
 `git/`, `nvim/`, `opencode/`, `dconf/`.
+
+`wlogout/` was removed on 2026-12-07; the power menu now lives in
+`quickshell/PowerMenu.qml` and is bound to `SUPER+CTRL+Q`.
 
 ## Functional bugs found while checking references
 

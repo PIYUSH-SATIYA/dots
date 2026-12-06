@@ -31,6 +31,33 @@ DND (`NotificationHub.dnd`) now hides banners **and** mutes OpenCode's own audio
 stream through `quickshell/scripts/dnd-audio.sh`. It does not touch other apps,
 so music keeps playing.
 
+## 2026-12-07 — duplicate banners with two TUIs
+
+The 2026-12-05 cleanup removed the old plugin, but duplicates came back for a
+different reason: OpenCode starts one attention notifier **per TUI client**.
+Two TUIs connected to the same server (pids 6731 and 131346 on this machine)
+both receive server-wide events such as `permission.asked` and
+`session.execution.succeeded`. Each client checks **its own** terminal focus:
+
+- focused TUI: `when: "blurred"` suppresses the banner;
+- blurred TUI: `renderer.triggerNotification` emits OSC 99 → kitty → Quickshell.
+
+So with two TUIs, both blurred on another workspace, both emit → two identical
+D-Bus `Notify` calls (measured 28 ms apart); with one TUI focused, only the
+other emits → one banner. That is why the count changed with focus, and why the
+old plugin was not the cause this time.
+
+Fix: `quickshell/NotificationHub.qml` keeps a 1.5 s cache keyed on
+`appName + summary + body`. The first notification is toasted and tracked; an
+identical second one is dismissed (the duplicate `NotificationClosed(reason=2)`
+is visible on D-Bus). Verified with two identical `notify-send` calls and with
+the real two-TUI permission path. The dedupe sits in the notification server,
+so it also covers other clients that double-send.
+
+Remaining caveat: each TUI plays its own sound before Quickshell sees the
+notification, so two running TUIs can still play two near-simultaneous sounds.
+Closing one TUI is the only way to guarantee one sound.
+
 ## What is verified vs assumed
 
 | Claim | Status |
@@ -111,6 +138,7 @@ on*, its new audio stream may start unmuted; toggle DND off/on to reapply.
 
 ## Net result
 
-One banner per agent event, one sound per event, no duplicate plugin, no extra
-package. kitty remains useful for non-agent long commands. Quickshell remains
-the only notification daemon.
+One banner per agent event (deduped at Quickshell when several TUIs are open),
+one sound per event *per TUI*, no duplicate plugin, no extra package. kitty
+remains useful for non-agent long commands. Quickshell remains the only
+notification daemon.

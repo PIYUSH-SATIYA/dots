@@ -5,4 +5,5 @@ ShellRoot {
 	OsdWindow {}
 	NotificationCenter {}
 	Launcher {}
+	PowerMenu {}
 }
