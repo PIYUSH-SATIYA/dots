@@ -1,10 +1,12 @@
 # 08 — Package audit
 
-Status: **evidence collected and classified on 2026-12-05; approved decisions
-recorded in §Approved decisions.** No pacman package was removed: this session
-has no passwordless `sudo`, so the exact removal commands are listed for you to
-run. Packet Tracer user data was backed up and removed. Branch:
-`agent/package-audit`, based on `master` (`ade7660`).
+Status: **evidence collected and classified on 2026-12-05; decisions updated
+2026-12-06.** The agent removed no pacman package: this session has no
+passwordless `sudo`, so the approved `pacman -Rns` commands are listed below
+for you to run. You removed `protobuf` and `bear` yourself on 2026-12-06 and
+the manifests were regenerated (now 200 repo + 14 foreign). Packet Tracer user
+data was backed up and removed. Audit branch: `agent/package-audit`, based on
+`master` (`ade7660`).
 
 Scope: the 216 explicit packages on this machine (202 repository + 14 foreign).
 Transitive dependencies were followed only far enough to size and verify each
@@ -85,7 +87,7 @@ Recursive removal footprints (from `pacman -Rs --print`):
 The sets are disjoint, so the totals add up. Keeping everything in **Review**
 costs nothing today; removing it would recover about **1.93 GiB**.
 
-## Approved decisions (2026-12-05)
+## Approved decisions (2026-12-05, updated 2026-12-06)
 
 Your decisions, recorded so the document matches what will actually be applied.
 The classification above is unchanged; this section is the policy.
@@ -97,12 +99,13 @@ The classification above is unchanged; this section is the policy.
 | Packet Tracer (package + user data) | **remove** |
 | `inetutils`, `gum`, `hyprsunset`, `tumbler`, `ffmpegthumbnailer` | **remove** |
 | `android-file-transfer` | **keep** |
-| `libva-intel-driver` | **keep for now** (unsure; legacy i965, 7.8 MiB) |
+| `libva-intel-driver` | **keep** (decided 2026-12-06; legacy i965, 7.8 MiB) |
 | `libvips`, `appstream` | **remove** |
 | `visual-studio-code-bin` | **keep** |
 | `wireshark-cli` | **remove** |
 | `nodejs`, `npm`, `fnm` | **keep** |
-| `protobuf`, `meson`, `bear` | **keep for now** (unsure) |
+| `meson` | **keep** (decided 2026-12-06) |
+| `protobuf`, `bear` | **removed by you on 2026-12-06** (23.4 MiB) |
 | Tiny fun tools (`asciiquarium`, `cmatrix`, `cowsay`, `stress`) | **keep** |
 
 Approved footprint: **30 packages, 621.1 MiB recursive** (12 explicit targets
@@ -126,14 +129,17 @@ the PKGBUILD and installers) was **left intact**; delete it yourself if you no
 longer need the build.
 
 `protobuf` is Google's Protocol Buffers: a binary serialization format plus the
-`protoc` compiler, used for gRPC and structured config. Keep it if you touch
-protobuf/gRPC projects; otherwise it is an 18.9 MiB removal later.
+`protoc` compiler, used for gRPC and structured config. You removed it on
+2026-12-06; reinstall with `sudo pacman -S protobuf` if a gRPC/protobuf project
+needs it. `bear` (removed the same day) generates `compile_commands.json` for
+Makefile-based projects; reinstall it if clangd needs one.
 
-After the removals, regenerate the manifests:
+The manifests were regenerated on 2026-12-06 after those removals: **200 repo +
+14 foreign = 214 explicit packages**. To refresh them again later:
 
 ```bash
-pacman -Qqe | grep -vxF -f <(pacman -Qqem) > packages/pacman-explicit.txt
-pacman -Qqem > packages/aur-foreign.txt
+pacman -Qqen | LC_ALL=C sort > packages/pacman-explicit.txt
+pacman -Qqem | LC_ALL=C sort > packages/aur-foreign.txt
 ```
 
 Then run the verification block at the end of this document.

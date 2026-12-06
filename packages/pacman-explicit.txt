@@ -11,7 +11,6 @@ bash-completion
 bat
 bcc
 bcc-libbpf-tools
-bear
 bind
 bluetui
 bluez
@@ -106,7 +105,6 @@ pipewire-pulse
 playerctl
 power-profiles-daemon
 powertop
-protobuf
 python
 python-bcc
 python-colorthief

@@ -1,15 +1,17 @@
 # Package manifests
 
-Frozen snapshot: **2026-12-05**.
+Cutoff: **2026-12-05**, refreshed **2026-12-06** after `protobuf` and `bear`
+were removed.
 
 | File | Contents | Count |
 | --- | --- | --- |
-| `pacman-explicit.txt` | Explicit packages from the official repos (`pacman -Qqen`) | 203 |
+| `pacman-explicit.txt` | Explicit packages from the official repos (`pacman -Qqen`) | 200 |
 | `aur-foreign.txt` | Explicit foreign/AUR packages (`pacman -Qqem`) | 14 |
 
 These are frozen. They are **not** regenerated automatically, and installing a
 new package does not change them. Refresh them only when you deliberately want a
-new cutoff.
+new cutoff. The 2026-12-06 refresh only removed `protobuf` and `bear`; the
+foreign set is unchanged.
 
 ## Fresh machine
 
