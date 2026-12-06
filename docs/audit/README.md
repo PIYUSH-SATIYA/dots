@@ -22,7 +22,7 @@ reference, or shell history. "No evidence" is marked REVIEW, not deleted.
 8. [`07-performance-baseline.md`](07-performance-baseline.md) — post-cleanup
    idle baseline, renderer proof, and the tracked capture tool.
 9. [`08-package-audit.md`](08-package-audit.md) — all 216 explicit packages
-   classified with evidence, plus removal sets awaiting approval.
+   classified with evidence, plus the executed removal sets.
 
 ## The short version
 
