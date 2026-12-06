@@ -1,7 +1,9 @@
 # 05 — Action plan
 
 Updated 2026-12-07: **bootstrap.sh added; Quickshell power menu replaced
-wlogout; duplicate notifications from multiple OpenCode TUIs are deduplicated.**
+wlogout (package and 13 orphaned dependencies removed); duplicate
+notifications from multiple OpenCode TUIs are deduplicated; the Quickshell
+launcher/notification code is split into focused components.**
 Phase 1 on `agent/restore-config` and `agent/package-manifests`; notification cleanup on
 `agent/notification-cleanup`; dead-config deletion on
 `agent/dead-config-cleanup`; theme hardening on `agent/theme-hardening`;
@@ -14,7 +16,7 @@ software-rendering flag, and the refresh-rate startup race. Phase 3 removed
 `nwg-look`; `htop`, `nvtop`, and `fastfetch` stay. Package manifests are
 updated at the 2026-12-05 cutoff. The package audit is documented in
 [`08-package-audit.md`](08-package-audit.md); the approved removals were run
-on 2026-12-06 and the manifests now hold 193 repo + 13 foreign packages.
+on 2026-12-06 and the manifests now hold 193 repo + 12 foreign packages.
 
 Work top-down; each phase is independently verifiable and reversible. The goal
 is not "delete the most files", it is "know what runs, remove what does not, and
@@ -42,7 +44,7 @@ Do this before deleting anything.
 | Track `themes/*/nvim.txt` | theme→Neovim mapping is lost on clone | remove `.gitignore:73` |
 | Track OpenCode agents/skills/config | 3 agents + 18 skills are currently ignored | allowlist `opencode/agents/`, `opencode/skills/`, `cli.json`, `tui.json` |
 | Home symlinks | `~/.bashrc`, `~/.bash_profile`, `~/.gitconfig` are outside the repo; a `home/` overlay was rejected | `bootstrap.sh` creates the symlinks |
-| ~~Add package manifests~~ **done** | frozen at the 2026-12-05 cutoff; refreshed to 193 repo + 13 foreign | `packages/pacman-explicit.txt`, `packages/aur-foreign.txt` |
+| ~~Add package manifests~~ **done** | frozen at the 2026-12-05 cutoff; refreshed to 193 repo + 12 foreign | `packages/pacman-explicit.txt`, `packages/aur-foreign.txt` |
 | ~~Add `bootstrap.sh`~~ **done 2026-12-07** | installs packages, links home files, enables units, renders the theme | `bootstrap.sh` |
 | Enablement symlink | it is relative (`../refresh-rate-switch.service`) and tracked; bootstrap also enables the unit | keep tracked; `systemctl --user enable` in bootstrap |
 | Theme defaults | `apply-theme.sh` reads missing state with defaults | bootstrap runs it; no manual state seeding |
@@ -86,8 +88,9 @@ Phase 3 outcome (2026-12-05): `nwg-look` was removed with its config and
 manifest entry, along with the orphaned `xcur2png`. `htop`, `nvtop`, and
 `fastfetch` are kept. `xsettingsd` and `wf-recorder` are not installed.
 
-**Done 2026-12-07:** the Quickshell power menu replaced `wlogout`. That removes
-one AUR package (once you uninstall it) and one CSS theme surface.
+**Done 2026-12-07:** the Quickshell power menu replaced `wlogout`. That removed
+one AUR package and 13 orphaned dependencies (13.53 MiB), plus one CSS theme
+surface.
 
 ## Phase 4 — Fix broken wires
 
@@ -156,7 +159,7 @@ should only touch GTK/portal when `colors-gtk.css` changed.
    `appstream`, `wireshark-cli`), kept the X11 set, and kept
    `libva-intel-driver` and `meson`. On 2026-12-06 you removed `protobuf`,
    `bear`, and then all six approved `pacman -Rns` sets yourself; the manifests
-   were refreshed to 193 repo + 13 foreign. Packet Tracer user data was backed
+   were refreshed to 193 repo + 12 foreign. Packet Tracer user data was backed
    up and removed.
 4. **Systemd audit (done 2026-12-05).** `refresh-rate-switch` is the only
    enabled custom user unit and its script is tracked. There are no user timers;

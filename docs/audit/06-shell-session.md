@@ -62,8 +62,9 @@ Other shell notes:
 
 ## Quickshell map
 
-`quickshell/shell.qml` mounts four roots: `Bar`, `OsdWindow`,
-`NotificationCenter`, `Launcher`.
+`quickshell/shell.qml` mounts five roots: `Bar`, `OsdWindow`,
+`NotificationCenter`, `Launcher`, `PowerMenu`. The full layout is documented
+in `quickshell/README.md`; keep that file in sync when adding surfaces.
 
 | Group | Files |
 | --- | --- |
@@ -71,12 +72,13 @@ Other shell notes:
 | Status widgets | `AudioStatus`, `BatteryStatus`, `BluetoothStatus`, `BrightnessStatus`, `ClockDisplay`, `NetworkStatus`, `PowerProfileStatus`, `TrayArea`, `WorkspaceSwitcher` |
 | Controls | `ControlButton`, `ControlMedia`, `ControlSlider` |
 | Media | `MediaPlayer` |
-| Notifications | `NotificationHub`, `NotificationCenter`, `NotificationCard` |
+| Notifications | `NotificationHub`, `NotificationCenter`, `NotificationToasts`, `NotificationCard` |
 | OSD | `Osd`, `OsdWindow` |
-| Launcher | `Launcher`, `LauncherHub` |
+| Launcher | `Launcher`, `LauncherHub`, `LauncherSearchField`, `LauncherResultList`, `LauncherSymbolGrid`, `LauncherWallpaperCarousel`, `LauncherClipboardPreview` |
+| Power | `PowerMenu` |
 | Stats | `Stats`, `SystemMetrics` |
 | Shared | `Colors.qml` (reads `~/.cache/wal/colors.json`) |
-| Scripts | `bar-stats.sh`, `clipboard-edit.sh`, `launcher-data.py`, `osd-brightness.sh`, `osd-volume.sh` |
+| Scripts | `bar-stats.sh`, `clipboard-edit.sh`, `launcher-data.py`, `launcher-utils.js`, `launcher-help.js`, `osd-brightness.sh`, `osd-volume.sh` |
 
 Quickshell is the largest single desktop process (~331 MB RSS at snapshot).
 That is expected for a QML shell; measure PSS before optimizing.
