@@ -1,7 +1,8 @@
 # 05 — Action plan
 
-Status: **Phases 1–5 are done, and Phase 6 items 1–4 are done.** Phase 1
-on `agent/restore-config` and `agent/package-manifests`; notification cleanup on
+Updated 2026-12-07: **bootstrap.sh added; Quickshell power menu replaced
+wlogout; duplicate notifications from multiple OpenCode TUIs are deduplicated.**
+Phase 1 on `agent/restore-config` and `agent/package-manifests`; notification cleanup on
 `agent/notification-cleanup`; dead-config deletion on
 `agent/dead-config-cleanup`; theme hardening on `agent/theme-hardening`;
 final accent wiring on `agent/opencode-theme-simple`; performance work on
@@ -40,16 +41,16 @@ Do this before deleting anything.
 | --- | --- | --- |
 | Track `themes/*/nvim.txt` | theme→Neovim mapping is lost on clone | remove `.gitignore:73` |
 | Track OpenCode agents/skills/config | 3 agents + 18 skills are currently ignored | allowlist `opencode/agents/`, `opencode/skills/`, `cli.json`, `tui.json` |
-| Add `home/` overlay | `~/.bashrc`, `~/.bash_profile`, `~/.gitconfig` are outside the repo | `home/.bashrc`, `home/.bash_profile`, `home/.gitconfig`, `home/.local/bin/refresh-rate-switch` |
-| ~~Add package manifests~~ **done** | 202 repo + 14 foreign frozen at 2026-12-05 | `packages/pacman-explicit.txt`, `packages/aur-foreign.txt` |
-| Add `bootstrap.sh` | copy/symlink config, seed theme state, enable units | new file |
-| Stop tracking the enablement symlink | it points at `/home/pbs/...` | `git rm --cached systemd/user/default.target.wants/refresh-rate-switch.service`; enable in bootstrap |
-| Seed theme state | `apply-theme.sh` fails without `mode`/`current-wallpaper` | bootstrap writes `static`, `osaka-jade`, a wallpaper |
+| Home symlinks | `~/.bashrc`, `~/.bash_profile`, `~/.gitconfig` are outside the repo; a `home/` overlay was rejected | `bootstrap.sh` creates the symlinks |
+| ~~Add package manifests~~ **done** | frozen at the 2026-12-05 cutoff; refreshed to 193 repo + 13 foreign | `packages/pacman-explicit.txt`, `packages/aur-foreign.txt` |
+| ~~Add `bootstrap.sh`~~ **done 2026-12-07** | installs packages, links home files, enables units, renders the theme | `bootstrap.sh` |
+| Enablement symlink | it is relative (`../refresh-rate-switch.service`) and tracked; bootstrap also enables the unit | keep tracked; `systemctl --user enable` in bootstrap |
+| Theme defaults | `apply-theme.sh` reads missing state with defaults | bootstrap runs it; no manual state seeding |
 | Untrack generated files | they are rebuildable or machine-local | `go/telemetry/mode`, `uv/uv-receipt.json`, `nvim/temp-opencode-install.txt`, `htop/htoprc`, `github-copilot/*` |
 
-**Exit test:** clone into a temp dir, run `bootstrap.sh` in a container/VM or a
-second user, and confirm Hyprland, Quickshell, kitty, nvim, and the theme come
-up without manual edits.
+**Exit test:** not run (decision 2026-12-07). `bootstrap.sh` is written, but the
+fresh-clone/VM/second-user restore test is skipped; the repo remains a documented
+snapshot of this machine until someone runs it.
 
 ## Phase 2 — Delete definite dead configs
 
@@ -64,7 +65,8 @@ git-reversible): `walker/`, `elephant/`, `menus/`, `xsettingsd/`,
 `qalculate/` was **kept**: `qalc` is installed and `qalc.cfg` is live. The
 original audit assumed `libqalculate` was missing; it was installed in Phase 1.
 
-Keep `wlogout/`: it is the only power menu, bound to `SUPER+CTRL+Q`.
+Removed `wlogout/` on 2026-12-07; the power menu is now Quickshell
+(`quickshell/PowerMenu.qml`), bound to `SUPER+CTRL+Q`.
 Keep `wal/`, `theme-system/`, `themes/`, `qt6ct/`: they are live.
 
 ## Phase 3 — Remove redundancy
@@ -84,9 +86,8 @@ Phase 3 outcome (2026-12-05): `nwg-look` was removed with its config and
 manifest entry, along with the orphaned `xcur2png`. `htop`, `nvtop`, and
 `fastfetch` are kept. `xsettingsd` and `wf-recorder` are not installed.
 
-Suggested optional simplification: add a power menu to Quickshell and drop
-`wlogout`. That is one less package and one less CSS theme surface, but it is a
-feature addition, not a cleanup. Do it only if you want it.
+**Done 2026-12-07:** the Quickshell power menu replaced `wlogout`. That removes
+one AUR package (once you uninstall it) and one CSS theme surface.
 
 ## Phase 4 — Fix broken wires
 
@@ -111,7 +112,7 @@ These are verified failures, not preferences.
 | Guard missing wallpaper dir before `find` | `set-theme.sh` | A theme without `~/Pictures/wallpapers/<theme>` still applies its colours. |
 | Warn when a theme has no `nvim.txt` | `apply-theme.sh` | Prints a warning and keeps the existing Neovim colourscheme. |
 | Relative imports instead of `/home/pbs` | `gtk-3.0/gtk.css`, `gtk-4.0/gtk.css`, `hypr/hyprlock.conf` | GTK imports are relative; hyprlock uses `$HOME`, verified with hyprlang. |
-| wlogout colours without an absolute path | `wlogout/style.css` | Imports `theme-system/generated/colors-gtk.css`; wlogout no longer reads the pywal cache directly. |
+| wlogout colours without an absolute path | `wlogout/style.css` | **obsolete 2026-12-07:** wlogout was removed in favour of `quickshell/PowerMenu.qml`, which uses `Colors`. |
 | Golden-output test for `opencode-theme.py` | `theme-system/tests/` | `--self-test` checks a fixed palette against a SHA-256 golden file and the selected-option invariant. |
 | Check `opencode --version` | `render.sh` + `theme-system/opencode-version` | Warns when the installed TUI differs from the tested `2.4.3`. |
 | Decide the portal restart | `refresh.sh` | The gsettings toggle and portal restart now run only when `colors-gtk.css` actually changed. |
@@ -140,7 +141,8 @@ should only touch GTK/portal when `colors-gtk.css` changed.
    the rollback is `export LIBGL_ALWAYS_SOFTWARE=1`. After the 2026-12-05
    reboot the new session starts without it; the session-level renderer check
    is recorded in [`07-performance-baseline.md`](07-performance-baseline.md).
-   Per-app checks (Chromium, Electron, OBS, games) are still optional follow-ups.
+   Per-app checks (Chromium, Electron, OBS, games) are **not required**
+   (decision 2026-12-07), as is a fresh idle baseline.
 2. **Measure before/after (done 2026-12-05).** `docs/resource-usage-baseline.md`
    predates Quickshell. The post-cleanup idle baseline is
    [`07-performance-baseline.md`](07-performance-baseline.md): Hyprland
@@ -187,14 +189,19 @@ to know whether it was a deleted config or a changed dependency.
 
 ## Verification checklist
 
-- [ ] `git status` clean on the working branch
-- [ ] `hyprctl configerrors` empty
-- [ ] `hyprctl reload` succeeds
-- [ ] `systemctl --user list-units --state=failed` empty
-- [ ] `qs` starts, bar/OSD/launcher/notifications work
-- [ ] `theme-system/set-theme.sh osaka-jade` completes and every consumer
-      repaints (GTK, kitty, btop, Hyprland, nvim, OpenCode, hyprlock)
-- [ ] `notify-send test` shows one banner
-- [ ] an OpenCode permission prompt produces one banner and (optionally) one sound
-- [ ] `playerctl`, `qalc`, `wf-recorder`, polkit prompt each work or are removed
-- [ ] fresh-clone test passes
+Checked 2026-12-07 while adding the power menu and notification dedupe:
+
+- [x] `hyprctl configerrors` empty after reload
+- [x] `hyprctl reload` succeeds
+- [x] `qs` starts; bar, OSD, launcher, notifications, and power menu respond to IPC
+- [x] `notify-send test` shows one banner
+- [x] two identical notifications from two clients produce one banner/history entry
+- [x] `systemctl --user list-units --state=failed` empty (checked 2026-12-06)
+
+Deferred by decision (2026-12-07):
+
+- [ ] full theme repaint across every consumer
+- [ ] a live OpenCode permission prompt after the dedupe (the D-Bus path is
+      verified; see `03-notifications.md` for the remaining two-sound caveat)
+- [ ] `playerctl`, `qalc`, `wf-recorder`, polkit prompt
+- [ ] fresh-clone test (`bootstrap.sh` is written but untested)
