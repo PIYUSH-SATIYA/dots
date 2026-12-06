@@ -3,7 +3,6 @@ grimblast-git
 libva-nvidia-driver-git
 localsend-bin
 neovim-remote
-packettracer
 peaclock
 ps_mem
 python-haishoku

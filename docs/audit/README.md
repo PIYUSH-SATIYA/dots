@@ -67,8 +67,9 @@ Done on branch `agent/restore-config` (commit `07f0d71`):
 - [x] Package manifests are frozen at the 2026-12-05 cutoff: **202 repository
   + 14 foreign = 216 explicit packages** (the earlier "203 repo" note was a
   counting error; `yay-debug` is a foreign dependency orphan, not explicit).
-  After the 2026-12-06 removal of `protobuf` and `bear`, the live manifests are
-  **200 repo + 14 foreign = 214**.
+  After the 2026-12-06 removals (the approved 30-package set plus `protobuf`
+  and `bear`), the live manifests are
+  **193 repo + 13 foreign = 206**.
 - [ ] `wf-recorder` is intentionally **not** installed; the `ALT+PRINT` bind is
   kept for later.
 
@@ -129,12 +130,11 @@ Done on branch `agent/package-audit` (2026-12-05):
   removed.
 - [x] Recorded the 2026-12-05 decisions: remove 30 packages (621 MiB
   recursive), keep X11, Packet Tracer removed (data backed up), and keep
-  `libva-intel-driver` and `meson`. On 2026-12-06 you removed `protobuf` and
-  `bear`; the manifests were refreshed to 200 repo + 14 foreign. The approved
-  `pacman -Rns` set still awaits a sudo run.
+  `libva-intel-driver` and `meson`. On 2026-12-06 you removed `protobuf`,
+  `bear`, and all six approved `pacman -Rns` sets; the manifests were
+  refreshed to 193 repo + 13 foreign.
 
-Remaining work is the optional Phase 6 follow-ups in `05-action-plan.md`; the
-approved package removals await a sudo run.
+Remaining work is the optional Phase 6 follow-ups in `05-action-plan.md`.
 
 ## Before applying anything
 

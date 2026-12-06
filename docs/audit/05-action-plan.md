@@ -152,11 +152,10 @@ should only touch GTK/portal when `colors-gtk.css` changed.
    approved 30 packages / 621 MiB recursive for removal (orphans, Packet Tracer,
    `inetutils`, `gum`, `hyprsunset`, `tumbler`, `ffmpegthumbnailer`, `libvips`,
    `appstream`, `wireshark-cli`), kept the X11 set, and kept
-   `libva-intel-driver` and `meson`. On 2026-12-06 you removed `protobuf` and
-   `bear` yourself; the manifests were refreshed to 200 repo + 14 foreign.
-   Packet Tracer user data was backed up to `/tmp/opencode/` and removed. The
-   approved `pacman -Rns` set is still pending a sudo run (no passwordless
-   sudo in this session).
+   `libva-intel-driver` and `meson`. On 2026-12-06 you removed `protobuf`,
+   `bear`, and then all six approved `pacman -Rns` sets yourself; the manifests
+   were refreshed to 193 repo + 13 foreign. Packet Tracer user data was backed
+   up and removed.
 4. **Systemd audit (done 2026-12-05).** `refresh-rate-switch` is the only
    enabled custom user unit and its script is tracked. There are no user timers;
    the sockets are PipeWire, D-Bus, GPG, p11-kit, and systemd's own. No user
