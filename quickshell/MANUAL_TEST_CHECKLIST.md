@@ -450,7 +450,7 @@ Run the first two items after a full logout/relogin or reboot, not only after
 - [ ] `SUPER+RETURN` opens Kitty in the current working directory.
 - [ ] Browser, incognito browser, Yazi, Neovim, and btop binds work.
 - [ ] Lock screen works.
-- [ ] wlogout opens with blur.
+- [ ] Power menu (`SUPER+CTRL+Q`) opens with blur and closes with Escape.
 - [ ] Impala and Bluetui open as floating terminals.
 - [ ] Screenshot binds copy/save correctly.
 - [ ] Screen recording starts.

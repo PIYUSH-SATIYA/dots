@@ -48,12 +48,12 @@ hl.bind(
 
 hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"), { description = "Lock screen" })
 
--- Logout menu
+-- Power menu
 
 hl.bind(
 	"SUPER + CTRL + Q",
-	hl.dsp.exec_cmd("wlogout -b 6 --protocol layer-shell"),
-	{ description = "Open logout menu" }
+	hl.dsp.exec_cmd("qs ipc call power toggle"),
+	{ description = "Open power menu" }
 )
 
 -- wifi impala
