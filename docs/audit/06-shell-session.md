@@ -131,6 +131,33 @@ Findings:
   FileChooser implementation, so do **not** set `default=hyprland` alone; that
   would leave apps without a working system file picker.
 
+### Selection color regression (fixed 2026-12-06)
+
+Symptom: `Ctrl+click` selected multiple files logically (Open returned all of
+them), but only one row — the focused/cursor row — showed the pywal selection
+color. The others looked unselected.
+
+Cause: a CSS specificity bug in the hand-written `gtk-3.0/gtk.css`, not the
+portal. The selection rule was `*:selected` (specificity 0,1,0), while the base
+rule `treeview.view { background-color: @theme_base_color; }` scores (0,1,1).
+The base rule won on every non-focused row; only `*:selected:focus` (0,2,0)
+beat it, which is why the cursor row alone was painted. The portal and the
+selection logic were always correct.
+
+Fix: add `treeview.view:selected` / `treeview.view:selected:focus` (plus
+`row:selected` and `flowbox flowboxchild:selected`) to the selection rule in
+`gtk-3.0/gtk.css`, and the GTK4 list/grid equivalents in `gtk-4.0/gtk.css`.
+Verified with:
+
+| Test | Result |
+| --- | --- |
+| Standalone GTK3 `GtkFileChooserDialog`, 3 files selected via the treeview | before: 1 teal row; after: 3 teal rows |
+| Real portal `OpenFile` (`multiple=true`), `Ctrl+A` | all 22 visible rows teal; response 0, 22 URIs |
+| GTK4 `Gtk.ListBox`, `select_all()` | all 5 rows teal |
+
+The fix only changes the highlight of selected rows; it does not touch the
+dialog, the portal, or the selected file set.
+
 ## GTK / Qt
 
 - GTK 3/4 settings are hand-written (`Materia-dark`, `Papirus-Dark`,

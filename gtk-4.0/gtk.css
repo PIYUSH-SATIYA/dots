@@ -35,7 +35,14 @@ button:checked, button:active {
   color: @theme_selected_fg_color;
 }
 
-selection, *:selected, *:selected:focus {
+selection,
+*:selected,
+*:selected:focus,
+/* List/grid widgets need the same specificity bump as the GTK3 treeview. */
+row:selected,
+listview > row:selected,
+gridview > child:selected,
+flowbox > flowboxchild:selected {
   background-color: @theme_selected_bg_color;
   color: @theme_selected_fg_color;
 }
