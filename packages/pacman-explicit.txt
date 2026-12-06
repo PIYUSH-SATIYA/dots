@@ -33,7 +33,6 @@ efibootmgr
 eza
 fastfetch
 fd
-ffmpegthumbnailer
 firefox
 fnm
 fzf
@@ -43,17 +42,14 @@ git
 git-delta
 gnome-calculator
 grub
-gum
 htop
 hypridle
 hyprland
 hyprlock
 hyprpicker
 hyprpolkitagent
-hyprsunset
 imagemagick
 impala
-inetutils
 intel-media-driver
 intel-ucode
 inter-font
@@ -67,7 +63,6 @@ libreoffice-fresh
 libreoffice-fresh-en-gb
 libva-intel-driver
 libva-utils
-libvips
 linux
 linux-firmware
 linux-headers
@@ -131,7 +126,6 @@ traceroute
 tree
 ttf-cascadia-code-nerd
 ttf-dejavu
-tumbler
 unrar
 unzip
 usbutils
@@ -141,7 +135,6 @@ vulkan-intel
 vulkan-tools
 wget
 wireplumber
-wireshark-cli
 wl-clipboard
 wl-mirror
 xdg-desktop-portal-hyprland

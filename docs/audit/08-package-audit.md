@@ -1,10 +1,10 @@
 # 08 — Package audit
 
 Status: **evidence collected and classified on 2026-12-05; decisions updated
-2026-12-06.** The agent removed no pacman package: this session has no
-passwordless `sudo`, so the approved `pacman -Rns` commands are listed below
-for you to run. You removed `protobuf` and `bear` yourself on 2026-12-06 and
-the manifests were regenerated (now 200 repo + 14 foreign). Packet Tracer user
+and executed 2026-12-06.** The agent removed no pacman package: this session
+has no passwordless `sudo`. You ran the approved `pacman -Rns` commands
+yourself on 2026-12-06, after removing `protobuf` and `bear`, so the manifests
+are now **193 repo + 13 foreign = 206 explicit packages**. Packet Tracer user
 data was backed up and removed. Audit branch: `agent/package-audit`, based on
 `master` (`ade7660`).
 
@@ -94,22 +94,23 @@ The classification above is unchanged; this section is the policy.
 
 | Group | Decision |
 | --- | --- |
-| A. True orphans (`simde`, `uthash`, `yay-debug`) | **remove** |
+| A. True orphans (`simde`, `uthash`, `yay-debug`) | **removed 2026-12-06** |
 | B. X11-only tools | **keep** |
-| Packet Tracer (package + user data) | **remove** |
-| `inetutils`, `gum`, `hyprsunset`, `tumbler`, `ffmpegthumbnailer` | **remove** |
+| Packet Tracer (package + user data) | **removed 2026-12-06** |
+| `inetutils`, `gum`, `hyprsunset`, `tumbler`, `ffmpegthumbnailer` | **removed 2026-12-06** |
 | `android-file-transfer` | **keep** |
 | `libva-intel-driver` | **keep** (decided 2026-12-06; legacy i965, 7.8 MiB) |
-| `libvips`, `appstream` | **remove** |
+| `libvips`, `appstream` | **removed 2026-12-06** |
 | `visual-studio-code-bin` | **keep** |
-| `wireshark-cli` | **remove** |
+| `wireshark-cli` | **removed 2026-12-06** |
 | `nodejs`, `npm`, `fnm` | **keep** |
 | `meson` | **keep** (decided 2026-12-06) |
 | `protobuf`, `bear` | **removed by you on 2026-12-06** (23.4 MiB) |
 | Tiny fun tools (`asciiquarium`, `cmatrix`, `cowsay`, `stress`) | **keep** |
 
 Approved footprint: **30 packages, 621.1 MiB recursive** (12 explicit targets
-plus their dependencies). The removal commands:
+plus their dependencies). You ran these on 2026-12-06; they are kept here as the
+record of what was applied:
 
 ```bash
 sudo pacman -Rns simde uthash yay-debug
@@ -124,6 +125,8 @@ Packet Tracer user data was archived to
 `/tmp/opencode/packettracer-backup-20261205.tar.gz` and removed:
 `~/pt`, `~/.packettracer`, `~/.local/.packettracer`, the cache dir, the two
 `CiscoPacketTracer*.desktop` entries, and the three `Cisco_Packet_Tracer` icons.
+The tarball lived in `/tmp` and was cleared on the next reboot; the Packet
+Tracer package itself was removed on 2026-12-06, so the data is gone.
 The 1.5 GiB build directory `~/Desktop/netlab/packettracer/` (a git repo with
 the PKGBUILD and installers) was **left intact**; delete it yourself if you no
 longer need the build.
@@ -134,8 +137,8 @@ longer need the build.
 needs it. `bear` (removed the same day) generates `compile_commands.json` for
 Makefile-based projects; reinstall it if clangd needs one.
 
-The manifests were regenerated on 2026-12-06 after those removals: **200 repo +
-14 foreign = 214 explicit packages**. To refresh them again later:
+The manifests were regenerated on 2026-12-06 after all removals: **193 repo +
+13 foreign = 206 explicit packages**. To refresh them again later:
 
 ```bash
 pacman -Qqen | LC_ALL=C sort > packages/pacman-explicit.txt
