@@ -4,4 +4,5 @@ singleton Stats 1.0 Stats.qml
 singleton Osd 1.0 Osd.qml
 singleton LauncherHub 1.0 LauncherHub.qml
 singleton NotificationHub 1.0 NotificationHub.qml
+singleton Tui 1.0 Tui.qml
 SystemMetrics 1.0 SystemMetrics.qml

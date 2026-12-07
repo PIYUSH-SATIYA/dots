@@ -1,11 +1,10 @@
 import QtQuick
-import Quickshell
-import Quickshell.Widgets
 import "../../services"
 
-// One row per launcher result for list-style modes. The controller is the
-// single source of truth for both the results and the selection; this view
-// keeps no copy, so the highlight cannot drift out of sync.
+// One row per launcher result. The controller owns results and selection, and
+// the selected row is inverse video. No gutter, kind tag, or cell border: the
+// active mode is already shown once in the prompt, so rows only need the name
+// and the muted detail.
 ListView {
 	id: list
 
@@ -14,85 +13,59 @@ ListView {
 	signal activated(var item)
 
 	model: list.controller ? list.controller.results : []
-	spacing: 1
+	spacing: 0
 	clip: true
 	boundsBehavior: Flickable.StopAtBounds
 
 	delegate: Rectangle {
-		id: itemRow
+		id: row
 
 		required property var modelData
 		required property int index
-		readonly property bool showIcon: modelData.kind !== "clipboard" && modelData.kind !== "theme" && modelData.kind !== "wallpaper"
+
 		readonly property bool selected: list.controller !== null && index === list.controller.selected
+		readonly property bool hovered: rowMouse.containsMouse
+		readonly property real contentWidth: list.width - 20
+		readonly property real nameWidth: row.modelData.subtitle
+			? Math.round(row.contentWidth * 0.45)
+			: row.contentWidth
 
 		width: list.width
-		height: modelData.kind === "theme" ? 32 : 44
-		radius: 6
-		color: selected
-			? Qt.alpha(Colors.foreground, 0.10)
-			: (rowMouse.containsMouse ? Qt.alpha(Colors.foreground, 0.045) : "transparent")
+		height: Tui.rowHeight
+		radius: 0
+		color: row.selected
+			? Colors.foreground
+			: (row.hovered ? Qt.alpha(Colors.foreground, 0.06) : "transparent")
 
 		Row {
-			anchors {
-				fill: parent
-				leftMargin: 10
-				rightMargin: 10
-			}
-			spacing: itemRow.showIcon ? 10 : 0
+			anchors.fill: parent
+			anchors.leftMargin: 10
+			anchors.rightMargin: 10
+			spacing: 10
 
-			Item {
-				width: 28
-				height: 28
-				visible: itemRow.showIcon
-				anchors.verticalCenter: parent.verticalCenter
-
-				IconImage {
-					id: itemIcon
-
-					anchors.fill: parent
-					source: Quickshell.iconPath(itemRow.modelData.icon || "", true)
-					visible: source !== ""
-				}
-
-				Text {
-					anchors.centerIn: parent
-					visible: itemIcon.source === ""
-					text: itemRow.modelData.glyph || "󰈔"
-					color: Colors.foreground
-					font.family: "CaskaydiaCove Nerd Font Propo"
-					font.pixelSize: 20
-					font.weight: Font.DemiBold
-				}
+			Text {
+				width: row.nameWidth
+				height: parent.height
+				text: row.modelData.name || ""
+				color: row.selected ? Colors.background : Colors.foreground
+				verticalAlignment: Text.AlignVCenter
+				elide: Text.ElideRight
+				textFormat: Text.PlainText
+				font.family: Tui.font
+				font.pixelSize: 14
 			}
 
-			Column {
-				width: parent.width - (itemRow.showIcon ? 38 : 0)
-				anchors.verticalCenter: parent.verticalCenter
-				spacing: 2
-
-				Text {
-					width: parent.width
-					text: itemRow.modelData.name || ""
-					color: Colors.foreground
-					elide: Text.ElideRight
-					textFormat: Text.PlainText
-					font.family: "Inter"
-					font.pixelSize: 13
-					font.weight: Font.Medium
-				}
-
-				Text {
-					width: parent.width
-					visible: text !== ""
-					text: itemRow.modelData.subtitle || ""
-					color: Colors.muted
-					elide: Text.ElideRight
-					textFormat: Text.PlainText
-					font.family: "Inter"
-					font.pixelSize: 11
-					font.weight: Font.Normal
-				}
+			Text {
+				width: Math.max(0, parent.width - row.nameWidth - 10)
+				height: parent.height
+				text: row.modelData.subtitle || ""
+				color: row.selected ? Colors.background : Colors.muted
+				opacity: row.selected ? 0.85 : 0.6
+				verticalAlignment: Text.AlignVCenter
+				elide: Text.ElideRight
+				textFormat: Text.PlainText
+				font.family: Tui.font
+				font.pixelSize: 12
 			}
 		}
 
@@ -102,7 +75,7 @@ ListView {
 			anchors.fill: parent
 			hoverEnabled: true
 			cursorShape: Qt.PointingHandCursor
-			onClicked: list.activated(itemRow.modelData)
+			onClicked: list.activated(row.modelData)
 		}
 	}
 }

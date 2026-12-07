@@ -12,6 +12,7 @@ quickshell/
 │   ├── Osd.qml                # singleton, OSD state + volume/brightness writes
 │   ├── LauncherHub.qml        # singleton, launcher open/mode/query
 │   ├── NotificationHub.qml    # singleton, tracked notifications/toasts/DND
+│   ├── Tui.qml                # singleton, TUI font/row tokens
 │   └── SystemMetrics.qml      # bar stats collection
 ├── common/                    # shared widgets
 │   ├── BarChunk.qml
@@ -96,6 +97,39 @@ imports are explicit and tooling can resolve them.
 - **Views** take the controller and read `results`/`selected` directly; they
   emit `activated(item)` for clicks. Keeping the selection in one place means
   the highlight cannot drift from the actual selection.
+
+## Terminal visual language
+
+The launcher and power menu are terminal-flavored, not terminal cosplay. The
+goal is fewer boxes, not more:
+
+- **Chrome**: square corners, one 1px outer border, opaque
+  `Colors.background`. Inner content is separated by spacing and a single
+  hairline above the status line. No boxes around rows, symbol cells, the
+  clipboard preview, or wallpaper frames.
+- **Type**: `Tui.font` (JetBrainsMono Nerd Font) everywhere, 12-15px. Result
+  rows are just name + dimmed detail. No icon images, gutter `>` markers, kind
+  tags, or grid lines.
+- **Selection**: inverse video (solid `Colors.foreground` background, dark
+  text) for launcher rows and symbol cells. The power menu uses a light tint
+  plus an accent label because it is horizontal.
+- **Search**: a plain monospaced query field with a muted placeholder; no
+  prompt glyph and the default thin caret.
+- **Status line**: only the clipboard mode has a footer (28px) with its extra
+  actions and the current position (`1/100`). Other modes spend that space on
+  results.
+- **Clipboard**: borderless preview pane; text starts at the top, images fill
+  the pane. No header bar.
+- **Wallpapers**: borderless carousel; the centered item is the selection.
+  No frame, caption, or panel border.
+- **Power**: horizontal text-only actions, no icons or per-button borders.
+  Hover or the arrow keys move the selection, Enter runs it, Escape closes.
+  Logout uses `sh -c "hyprctl dispatch 'hl.dsp.exit()'"`, the same form that
+  works from a terminal.
+
+`services/Tui.qml` holds the shared font and row height so the two surfaces
+stay consistent. Notification center/OSD/toasts still use the older rounded
+widget styling.
 
 ## Adding or changing something
 

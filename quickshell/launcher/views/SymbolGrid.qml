@@ -1,8 +1,8 @@
 import QtQuick
 import "../../services"
 
-// Four-column unicode symbol picker. Like ResultList, it reads results and
-// selection straight from the controller.
+// Four-column unicode symbol picker. The selected cell is inverse video; no
+// grid lines or cell borders.
 GridView {
 	id: grid
 
@@ -12,7 +12,7 @@ GridView {
 
 	model: grid.controller ? grid.controller.results : []
 	cellWidth: width / 4
-	cellHeight: 64
+	cellHeight: 68
 	clip: true
 	boundsBehavior: Flickable.StopAtBounds
 
@@ -21,19 +21,22 @@ GridView {
 
 		required property var modelData
 		required property int index
+
 		readonly property bool selected: grid.controller !== null && index === grid.controller.selected
 
 		width: grid.cellWidth
 		height: grid.cellHeight
-		radius: 8
-		color: selected
-			? Qt.alpha(Colors.accent, 0.16)
-			: (symbolMouse.containsMouse ? Qt.alpha(Colors.foreground, 0.07) : "transparent")
+		radius: 0
+		color: symbolCell.selected
+			? Colors.foreground
+			: (symbolMouse.containsMouse ? Qt.alpha(Colors.foreground, 0.08) : "transparent")
 
 		Text {
 			anchors.centerIn: parent
 			text: symbolCell.modelData.glyph || ""
-			font.pixelSize: 28
+			color: symbolCell.selected ? Colors.background : Colors.foreground
+			font.family: Tui.font
+			font.pixelSize: 30
 		}
 
 		MouseArea {

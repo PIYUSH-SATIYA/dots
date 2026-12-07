@@ -2,7 +2,8 @@ import QtQuick
 import "../../services"
 
 // Clipboard detail pane for the launcher: decoded text or image preview plus
-// transient notices (delete/clear feedback).
+// transient notices (delete/clear feedback). No frame or header, so the pane
+// spends its space on the content.
 Rectangle {
 	id: pane
 
@@ -13,15 +14,16 @@ Rectangle {
 
 	readonly property bool imageSelected: item !== null && item.image === true
 
-	radius: 10
-	color: Qt.alpha(Colors.foreground, 0.035)
+	radius: 0
+	color: "transparent"
 
 	Flickable {
 		visible: !pane.imageSelected
-		anchors {
-			fill: parent
-			margins: 12
-		}
+		anchors.fill: parent
+		anchors.leftMargin: 12
+		anchors.rightMargin: 4
+		anchors.topMargin: 2
+		anchors.bottomMargin: 12
 		contentWidth: width
 		contentHeight: previewText.implicitHeight
 		clip: true
@@ -39,18 +41,15 @@ Rectangle {
 			color: Colors.foreground
 			wrapMode: Text.Wrap
 			textFormat: Text.PlainText
-			font.family: "Inter"
+			font.family: Tui.font
 			font.pixelSize: 12
-			font.weight: Font.Normal
 		}
 	}
 
 	Image {
 		visible: pane.imageSelected && pane.imageSource !== ""
-		anchors {
-			fill: parent
-			margins: 12
-		}
+		anchors.fill: parent
+		anchors.margins: 12
 		source: pane.imageSource
 		fillMode: Image.PreserveAspectFit
 		asynchronous: true
@@ -60,11 +59,10 @@ Rectangle {
 	Text {
 		visible: pane.imageSelected && pane.imageSource === ""
 		anchors.centerIn: parent
-		text: "Loading image..."
+		text: "loading image..."
 		color: Colors.muted
-		font.family: "Inter"
+		font.family: Tui.font
 		font.pixelSize: 12
-		font.weight: Font.Normal
 	}
 
 	Rectangle {
@@ -74,10 +72,10 @@ Rectangle {
 			horizontalCenter: parent.horizontalCenter
 			bottomMargin: 10
 		}
-		width: Math.min(parent.width - 24, noticeText.implicitWidth + 24)
-		height: 26
-		radius: 7
-		color: Qt.alpha("#0a0b0a", 0.97)
+		width: Math.min(parent.width - 24, noticeText.implicitWidth + 20)
+		height: 24
+		radius: 0
+		color: Qt.alpha(Colors.background, 0.96)
 
 		Text {
 			id: noticeText
@@ -85,9 +83,8 @@ Rectangle {
 			anchors.centerIn: parent
 			text: pane.notice
 			color: Colors.accent
-			font.family: "Inter"
-			font.pixelSize: 10
-			font.weight: Font.Medium
+			font.family: Tui.font
+			font.pixelSize: 11
 		}
 	}
 }

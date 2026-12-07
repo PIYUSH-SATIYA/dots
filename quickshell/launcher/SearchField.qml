@@ -2,8 +2,8 @@ import QtQuick
 import Quickshell
 import "../services"
 
-// Search bar for the launcher. Owns the text input, placeholder and all
-// keyboard navigation, which keeps the focus/keys contract in one file.
+// Search bar for the launcher: the query in monospace with a muted placeholder.
+// Owns the text input and all keyboard navigation.
 Rectangle {
 	id: field
 
@@ -22,31 +22,20 @@ Rectangle {
 		input.focus = false
 	}
 
-	height: 46
+	height: 40
 	color: "transparent"
-
-	Rectangle {
-		anchors {
-			left: parent.left
-			right: parent.right
-			bottom: parent.bottom
-		}
-		height: 1
-		color: Qt.alpha(Colors.foreground, 0.08)
-	}
 
 	Text {
 		anchors {
 			left: parent.left
 			verticalCenter: parent.verticalCenter
-			leftMargin: 10
+			leftMargin: 12
 		}
 		text: field.placeholder
 		visible: input.text.length === 0
 		color: Colors.muted
-		font.family: "Inter"
-		font.pixelSize: 14
-		font.weight: Font.Medium
+		font.family: Tui.font
+		font.pixelSize: 13
 	}
 
 	TextInput {
@@ -56,17 +45,17 @@ Rectangle {
 			left: parent.left
 			right: parent.right
 			verticalCenter: parent.verticalCenter
-			leftMargin: 10
-			rightMargin: 10
+			leftMargin: 12
+			rightMargin: 12
 		}
-		height: 26
+		height: 24
+		verticalAlignment: TextInput.AlignVCenter
 		text: ""
 		color: Colors.foreground
 		selectionColor: Qt.alpha(Colors.accent, 0.4)
 		selectedTextColor: Colors.foreground
-		font.family: "Inter"
-		font.pixelSize: 14
-		font.weight: Font.Medium
+		font.family: Tui.font
+		font.pixelSize: 13
 		selectByMouse: true
 		clip: true
 		onTextEdited: {
