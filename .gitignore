@@ -90,3 +90,6 @@ opencode/*
 
 chromium-chatgpt/
 heroic*
+
+# Machine-specific secrets (hosted Shelf URL, etc.)
+newsboat/.env

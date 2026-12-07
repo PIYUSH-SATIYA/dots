@@ -59,3 +59,5 @@ alias obspreview='wl-mirror --backend screencopy-shm OBS'
 ## nvim
 alias nv='nvim .'
 
+## newsboat
+alias nb='newsboat'
