@@ -1,0 +1,7 @@
+module qs.bar.status
+AudioStatus 1.0 AudioStatus.qml
+BatteryStatus 1.0 BatteryStatus.qml
+BluetoothStatus 1.0 BluetoothStatus.qml
+BrightnessStatus 1.0 BrightnessStatus.qml
+NetworkStatus 1.0 NetworkStatus.qml
+PowerProfileStatus 1.0 PowerProfileStatus.qml

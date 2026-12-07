@@ -38,7 +38,7 @@ running programs to reload.
                      theme-system/opencode-theme.py → opencode/themes/pywal.json
 ```
 
-Quickshell is separate: `quickshell/Colors.qml` watches
+Quickshell is separate: `quickshell/services/Colors.qml` watches
 `~/.cache/wal/colors.json` directly. It does not read `generated/`.
 
 ## Source of truth

@@ -1,0 +1,8 @@
+module qs.bar
+Bar 1.0 Bar.qml
+BarActions 1.0 BarActions.qml
+BarSliderDrawer 1.0 BarSliderDrawer.qml
+WorkspaceSwitcher 1.0 WorkspaceSwitcher.qml
+ClockDisplay 1.0 ClockDisplay.qml
+MediaPlayer 1.0 MediaPlayer.qml
+TrayArea 1.0 TrayArea.qml

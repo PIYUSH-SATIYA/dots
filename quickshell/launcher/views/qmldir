@@ -1,0 +1,5 @@
+module qs.launcher.views
+ResultList 1.0 ResultList.qml
+SymbolGrid 1.0 SymbolGrid.qml
+WallpaperCarousel 1.0 WallpaperCarousel.qml
+ClipboardPreview 1.0 ClipboardPreview.qml
