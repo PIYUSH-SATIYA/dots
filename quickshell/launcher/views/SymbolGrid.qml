@@ -1,36 +1,32 @@
 import QtQuick
 import "../../services"
 
-// Four-column unicode symbol picker used by the launcher's "symbols" mode.
+// Four-column unicode symbol picker. Like ResultList, it reads results and
+// selection straight from the controller.
 GridView {
 	id: grid
 
-	property var items: []
-	property int selectedIndex: 0
+	property var controller: null
 
 	signal activated(var item)
 
-	model: grid.items
+	model: grid.controller ? grid.controller.results : []
 	cellWidth: width / 4
 	cellHeight: 64
 	clip: true
 	boundsBehavior: Flickable.StopAtBounds
-
-	onCountChanged: {
-		if (grid.selectedIndex >= count)
-			grid.selectedIndex = Math.max(0, count - 1)
-	}
 
 	delegate: Rectangle {
 		id: symbolCell
 
 		required property var modelData
 		required property int index
+		readonly property bool selected: grid.controller !== null && index === grid.controller.selected
 
 		width: grid.cellWidth
 		height: grid.cellHeight
 		radius: 8
-		color: index === grid.selectedIndex
+		color: selected
 			? Qt.alpha(Colors.accent, 0.16)
 			: (symbolMouse.containsMouse ? Qt.alpha(Colors.foreground, 0.07) : "transparent")
 

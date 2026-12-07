@@ -93,7 +93,9 @@ imports are explicit and tooling can resolve them.
   are `focusInput()` (not `focus()`, which collides with `Item.focus`).
 - **SearchField** owns the `TextInput` and all key handling. It takes a
   `controller` property because navigation must update the single selection.
-- **Views** receive `items`/`selectedIndex` and emit `activated(item)`.
+- **Views** take the controller and read `results`/`selected` directly; they
+  emit `activated(item)` for clicks. Keeping the selection in one place means
+  the highlight cannot drift from the actual selection.
 
 ## Adding or changing something
 

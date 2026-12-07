@@ -108,6 +108,7 @@ PanelWindow {
 			if (!root.controller)
 				return
 
+
 			const selected = root.controller.selected
 
 			if (selected < 0 || selected >= root.controller.results.length)
@@ -198,8 +199,7 @@ PanelWindow {
 
 						visible: root.controller.effectiveMode !== "symbols" && root.controller.effectiveMode !== "wallpapers"
 						anchors.fill: parent
-						items: root.controller.results
-						selectedIndex: root.controller.selected
+						controller: root.controller
 						onActivated: item => root.controller.activate(item)
 					}
 
@@ -208,8 +208,7 @@ PanelWindow {
 
 						visible: root.controller.effectiveMode === "symbols"
 						anchors.fill: parent
-						items: root.controller.results
-						selectedIndex: root.controller.selected
+						controller: root.controller
 						onActivated: item => root.controller.activate(item)
 					}
 
@@ -218,8 +217,6 @@ PanelWindow {
 
 						visible: root.controller.effectiveMode === "wallpapers"
 						anchors.fill: parent
-						items: root.controller.results
-						selectedIndex: root.controller.selected
 						controller: root.controller
 						focus: root.controller.effectiveMode === "wallpapers"
 						onActivated: item => root.controller.activate(item)
