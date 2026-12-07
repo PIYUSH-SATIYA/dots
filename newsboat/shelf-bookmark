@@ -1,0 +1,449 @@
+#!/usr/bin/env python3
+"""Newsboat bookmark plugin for Shelf.
+
+Newsboat calls this with four arguments:
+
+    <url> <title> <description> <feed-title>
+
+The launcher opens a small floating kitty window that runs this same script
+with --tui.  The window asks for tags, shows a summary, and POSTs to Shelf
+only after you confirm.  Closing the window before confirming cancels the
+whole thing; nothing is sent.
+
+Shelf's API has no auth.  Set SHELF_URL in the untracked
+~/.config/newsboat/.env (or in the environment) to point at your backend.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+import textwrap
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from urllib.parse import urlparse
+
+
+def _dotenv_value(name: str) -> str | None:
+    """Read one simple KEY=VALUE from the untracked .env file."""
+    paths = []
+    override = os.environ.get("SHELF_ENV")
+    if override:
+        paths.append(Path(override).expanduser())
+    paths.append(Path(__file__).resolve().parent / ".env")
+
+    for path in paths:
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("export "):
+                line = line[7:].lstrip()
+            if "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            if key.strip() != name:
+                continue
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                value = value[1:-1]
+            if value:
+                return value
+    return None
+
+
+def _shelf_url() -> str:
+    value = os.environ.get("SHELF_URL") or _dotenv_value("SHELF_URL")
+    return (value or "http://127.0.0.1:8000").rstrip("/")
+
+
+SHELF_URL = _shelf_url()
+DEFAULT_PRIORITY = 3
+MIN_PRIORITY = 1
+MAX_PRIORITY = 5
+WINDOW_CLASS = "shelf-bookmark"
+WINDOW_TITLE = "Shelf"
+
+
+class Cancelled(Exception):
+    """Raised when the user closes the input stream (Ctrl-D/Ctrl-C)."""
+
+
+def _cols() -> int:
+    return max(52, min(108, shutil.get_terminal_size((92, 26)).columns - 4))
+
+
+def _clear() -> None:
+    if sys.stdout.isatty():
+        sys.stdout.write("\033[2J\033[H")
+        sys.stdout.flush()
+
+
+def _ask(prompt: str) -> str:
+    try:
+        return input(prompt)
+    except (EOFError, KeyboardInterrupt):
+        raise Cancelled from None
+
+
+def _clean(value: str) -> str:
+    """Strip terminal control characters from untrusted feed/server text."""
+    return "".join(
+        char
+        if char.isprintable()
+        else (" " if char in "\n\r\t" else "")
+        for char in value
+    )
+
+
+def _field(label: str, value: str | None) -> None:
+    text = _clean(value or "").strip() or "—"
+    label_width = 9
+    pad = " " * (label_width + 3)
+    lines = textwrap.wrap(
+        text,
+        width=max(20, _cols() - label_width - 3),
+        max_lines=3,
+        placeholder="…",
+    ) or [""]
+    print(f"  {label:<{label_width}} {lines[0]}")
+    for line in lines[1:]:
+        print(f"{pad}{line}")
+
+
+def _parse_tags(raw: str) -> list[str]:
+    tags: list[str] = []
+    for part in raw.split(","):
+        tag = " ".join(_clean(part).split())
+        if tag and tag not in tags:
+            tags.append(tag)
+    return tags
+
+
+def _prompt_tags(payload: dict) -> None:
+    current = ", ".join(payload.get("tags") or [])
+    hint = f" [{current}]" if current else ""
+    raw = _ask(f"  Tags (comma separated, - clears, Ctrl-C cancels){hint}: ")
+    if raw.strip() == "-":
+        payload.pop("tags", None)
+    elif raw.strip():
+        payload["tags"] = _parse_tags(raw)
+
+
+def _make_payload(
+    url: str,
+    title: str,
+    description: str,
+    feed: str,
+    tags: list[str],
+    priority: int,
+) -> dict:
+    title_text = (_clean(title).strip() or _clean(url).strip())[:500]
+    payload: dict = {
+        "title": title_text,
+        "url": url.strip(),
+        "status": "inbox",
+        "priority": priority,
+    }
+    if tags:
+        payload["tags"] = tags
+    if _clean(feed).strip():
+        payload["source"] = _clean(feed).strip()
+    if _clean(description).strip():
+        payload["notes"] = _clean(description).strip()
+    return payload
+
+
+def _show_summary(payload: dict) -> None:
+    _clear()
+    print("Shelf  ·  save article\n")
+    _field("Title", payload["title"])
+    _field("URL", payload["url"])
+    _field("Feed", payload.get("source"))
+    _field("Tags", ", ".join(payload.get("tags") or []))
+    _field("Priority", f"P{payload['priority']}")
+    _field("Status", payload["status"])
+    if payload.get("notes"):
+        _field("Notes", payload["notes"])
+    print("\n  Enter save   t tags   p priority   q cancel")
+
+
+def _post(payload: dict) -> None:
+    body = json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(
+        f"{SHELF_URL}/articles",
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=10) as response:
+        response.read()
+
+
+def _describe(exc: Exception) -> str:
+    if isinstance(exc, urllib.error.HTTPError):
+        detail: object = ""
+        try:
+            raw = exc.read().decode("utf-8", "replace")
+            parsed = json.loads(raw)
+            detail = parsed.get("detail", raw) if isinstance(parsed, dict) else raw
+        except Exception:
+            pass
+
+        if isinstance(detail, list):
+            parts = []
+            for item in detail:
+                if isinstance(item, dict):
+                    loc = ".".join(
+                        str(p) for p in item.get("loc", []) if p != "body"
+                    )
+                    msg = item.get("msg", "invalid value")
+                    parts.append(f"{loc}: {msg}" if loc else msg)
+                else:
+                    parts.append(str(item))
+            detail = "; ".join(parts)
+
+        return f"HTTP {exc.code}: {detail or exc.reason}"
+
+    if isinstance(exc, urllib.error.URLError):
+        return (
+            f"Cannot reach Shelf at {SHELF_URL}\n"
+            f"  {exc.reason}\n"
+            "  Check SHELF_URL in ~/.config/newsboat/.env"
+        )
+
+    if isinstance(exc, TimeoutError):
+        return f"Request to {SHELF_URL} timed out"
+
+    return str(exc) or exc.__class__.__name__
+
+
+def _save(payload: dict) -> int:
+    while True:
+        _clear()
+        print("Shelf  ·  saving…\n")
+        retryable = True
+        try:
+            _post(payload)
+        except urllib.error.HTTPError as exc:
+            if exc.code == 409:
+                _clear()
+                print("Shelf  ·  already saved\n")
+                print(
+                    "  This URL is already in Shelf; "
+                    "the existing entry was left unchanged."
+                )
+                time.sleep(0.8)
+                return 0
+            message = _describe(exc)
+            retryable = exc.code >= 500 or exc.code in (408, 429)
+        except Exception as exc:
+            message = _describe(exc)
+        else:
+            _clear()
+            print("Shelf  ·  saved ✓\n")
+            _field("Saved", payload["title"])
+            time.sleep(0.35)
+            return 0
+
+        _clear()
+        print("Shelf  ·  save failed\n")
+        lines: list[str] = []
+        for line in message.splitlines():
+            lines.extend(
+                textwrap.wrap(
+                    _clean(line), width=max(20, _cols() - 2)
+                )
+                or [""]
+            )
+        for line in lines[:10]:
+            print(f"  {line}")
+        if len(lines) > 10:
+            print("  …")
+
+        if retryable:
+            print("\n  Enter/r retry   q close")
+        else:
+            print("\n  Enter/q close")
+        try:
+            choice = _ask("  > ").strip().lower()
+        except Cancelled:
+            return 130
+        if choice in ("q", "quit", "n", "no", "cancel"):
+            return 0
+        if not retryable:
+            return 0
+
+
+def tui(argv: list[str]) -> int:
+    url, title, description, feed = (argv + ["", "", "", ""])[:4]
+    payload = _make_payload(
+        url, title, description, feed, tags=[], priority=DEFAULT_PRIORITY
+    )
+
+    _clear()
+    print("Shelf  ·  save article\n")
+    _field("Title", payload["title"])
+    _field("URL", payload["url"])
+    _field("Feed", payload.get("source"))
+    print()
+    try:
+        _prompt_tags(payload)
+    except Cancelled:
+        return 130
+
+    while True:
+        _show_summary(payload)
+        try:
+            choice = _ask("  > ").strip().lower()
+        except Cancelled:
+            return 130
+
+        if choice in ("", "y", "yes", "s", "save"):
+            break
+        if choice in ("q", "quit", "n", "no", "cancel"):
+            return 0
+
+        if choice in ("t", "tag", "tags", "e", "edit"):
+            try:
+                _prompt_tags(payload)
+            except Cancelled:
+                return 130
+
+        elif choice in ("p", "priority"):
+            while True:
+                try:
+                    raw = _ask(
+                        f"  Priority [P{payload['priority']}] "
+                        f"({MIN_PRIORITY}-{MAX_PRIORITY}): "
+                    ).strip()
+                except Cancelled:
+                    return 130
+                if not raw:
+                    break
+                if raw.isdecimal() and MIN_PRIORITY <= int(raw) <= MAX_PRIORITY:
+                    payload["priority"] = int(raw)
+                    break
+                print(f"  Enter a number from {MIN_PRIORITY} to {MAX_PRIORITY}.")
+
+    return _save(payload)
+
+
+def _lua_string(value: str) -> str:
+    """Return a Lua string literal for value."""
+    out = ['"']
+    for char in value:
+        if char == "\\":
+            out.append("\\\\")
+        elif char == '"':
+            out.append('\\"')
+        elif char == "\n":
+            out.append("\\n")
+        elif char == "\r":
+            out.append("\\r")
+        elif char == "\t":
+            out.append("\\t")
+        elif ord(char) < 32:
+            out.append(f"\\{ord(char):03d}")
+        else:
+            out.append(char)
+    out.append('"')
+    return "".join(out)
+
+
+def _valid_url(value: str) -> bool:
+    parsed = urlparse(value.strip())
+    return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+
+
+def _launch(argv: list[str]) -> int:
+    url, title, description, feed = (argv + ["", "", "", ""])[:4]
+    if not _valid_url(url):
+        print("shelf-bookmark: only http(s) URLs can be saved")
+        return 1
+
+    script = os.path.realpath(__file__)
+    inner = [sys.executable, script, "--tui", url, title, description, feed]
+
+    kitty = shutil.which("kitty")
+    if not kitty:
+        print("shelf-bookmark: kitty is not installed")
+        return 1
+
+    command = [
+        kitty,
+        "--class",
+        WINDOW_CLASS,
+        "-o",
+        "single_instance=no",
+        "-o",
+        "remember_window_size=no",
+        "-o",
+        "initial_window_width=940",
+        "-o",
+        "initial_window_height=520",
+        "-T",
+        WINDOW_TITLE,
+        *inner,
+    ]
+
+    # Hyprland 0.57+ uses the Lua API.  Float, center, and size the window
+    # for this launch without needing a permanent windowrule.
+    hyprctl = shutil.which("hyprctl")
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and hyprctl:
+        env_bin = shutil.which("env") or "/usr/bin/env"
+        detached = shlex.join([env_bin, f"SHELF_URL={SHELF_URL}", *command])
+        lua = (
+            f"hl.exec_cmd({_lua_string(detached)}, "
+            '{ float = true, size = "940 520", center = true })'
+        )
+        try:
+            result = subprocess.run(
+                [hyprctl, "eval", lua],
+                capture_output=True,
+                text=True,
+                timeout=3,
+            )
+            if result.returncode == 0:
+                return 0
+        except Exception:
+            pass
+
+    try:
+        subprocess.Popen(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        return 0
+    except Exception as exc:
+        print(f"shelf-bookmark: could not open kitty: {exc}")
+        return 1
+
+
+def main(argv: list[str]) -> int:
+    try:
+        if argv and argv[0] == "--tui":
+            return tui(argv[1:])
+        if not argv:
+            print("usage: shelf-bookmark <url> <title> <description> <feed-title>")
+            return 2
+        return _launch(argv)
+    except KeyboardInterrupt:
+        return 130
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

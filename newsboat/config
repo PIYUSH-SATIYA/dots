@@ -27,5 +27,6 @@ confirm-mark-feed-read no
 cleanup-on-quit yes
 
 # --- Article Shelf Sync (Ctrl+B) ---
-# Point this to your bash script once you write it
-bookmark-cmd "~/.config/newsboat/push-to-shelf.sh"
+# Hosted URL: set SHELF_URL in ~/.config/newsboat/.env
+bookmark-cmd "~/.config/newsboat/shelf-bookmark"
+bookmark-autopilot yes
