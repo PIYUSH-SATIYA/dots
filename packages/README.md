@@ -5,7 +5,7 @@ removals (`protobuf`, `bear`, and the 30-package audit set).
 
 | File | Contents | Count |
 | --- | --- | --- |
-| `pacman-explicit.txt` | Explicit packages from the official repos (`pacman -Qqen`) | 193 |
+| `pacman-explicit.txt` | Explicit packages from the official repos (`pacman -Qqen`) | 194 |
 | `aur-foreign.txt` | Explicit foreign/AUR packages (`pacman -Qqem`) | 13 |
 
 These are frozen. They are **not** regenerated automatically, and installing a
