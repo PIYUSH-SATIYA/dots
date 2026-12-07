@@ -52,30 +52,39 @@ QtObject {
 	readonly property string modeLabel: model.modeLabels[model.effectiveMode] || "Applications"
 	readonly property string placeholderText: {
 		if (model.effectiveMode === "files")
-			return "Search files..."
+			return "search files"
 
 		if (model.effectiveMode === "clipboard")
-			return "Search clipboard..."
+			return "search clipboard"
 
 		if (model.effectiveMode === "calc")
-			return "Enter an expression..."
+			return "expression"
 
 		if (model.effectiveMode === "web")
-			return "Search the web or enter a URL..."
+			return "url or search"
 
 		if (model.effectiveMode === "runner")
-			return "Enter a command..."
+			return "command"
 
 		if (model.effectiveMode === "symbols")
-			return "Search symbols..."
+			return "search symbols"
 
 		if (model.effectiveMode === "wallpapers")
-			return "Search wallpapers..."
+			return "search wallpapers"
 
 		if (model.effectiveMode === "themes")
-			return "Search themes..."
+			return "search themes"
 
-		return "Search applications..."
+		if (model.effectiveMode === "keybinds")
+			return "search keybinds"
+
+		if (model.effectiveMode === "windows")
+			return "search windows"
+
+		if (model.effectiveMode === "help")
+			return "search modes"
+
+		return "search applications"
 	}
 	readonly property var helpItems: HelpData.items
 	readonly property var results: model.computeResults()
@@ -150,24 +159,24 @@ QtObject {
 			return model.message
 
 		if (!model.catalogLoaded && !model.remoteMode && !model.specialMode)
-			return "Loading..."
+			return "loading..."
 
 		if (model.effectiveMode === "web")
-			return "Type a search or URL"
+			return "type a search or url"
 
 		if (model.effectiveMode === "runner")
-			return "Type a command to run"
+			return "type a command to run"
 
 		if (model.remoteMode && !model.effectiveQuery.trim())
-			return "Type to search " + model.modeLabel.toLowerCase()
+			return "type to search " + model.modeLabel.toLowerCase()
 
 		if (model.effectiveMode === "wallpapers" && model.catalogLoaded) {
 			if (model.wallpaperScope === "theme" && model.wallpaperTheme)
-				return "No wallpapers for " + Utils.prettyTheme(model.wallpaperTheme)
+				return "no wallpapers for " + Utils.prettyTheme(model.wallpaperTheme)
 
-			return "No wallpapers found"
+			return "no wallpapers found"
 		}
 
-		return "No results"
+		return "no results"
 	}
 }

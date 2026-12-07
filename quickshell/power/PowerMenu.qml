@@ -4,34 +4,33 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "../services"
 
+// Horizontal power menu. Selection is shared by mouse and keyboard: hover
+// moves it, arrows move it, Enter runs it. The buttons are text-only, with no
+// icon or per-button border.
 Scope {
 	id: root
 
 	property bool opened: false
+	property int selectedIndex: 0
 
 	readonly property var actions: [
 		{
-			icon: "󰌾",
 			label: "Lock",
 			command: ["hyprlock"]
 		},
 		{
-			icon: "󰒲",
 			label: "Suspend",
 			command: ["sh", "-c", "pidof hyprlock >/dev/null || (hyprlock &); sleep 1; systemctl suspend"]
 		},
 		{
-			icon: "󰍃",
 			label: "Logout",
-			command: ["hyprctl", "dispatch", "hl.dsp.exit()"]
+			command: ["sh", "-c", "hyprctl dispatch 'hl.dsp.exit()'"]
 		},
 		{
-			icon: "󰜉",
 			label: "Reboot",
 			command: ["systemctl", "reboot"]
 		},
 		{
-			icon: "󰐥",
 			label: "Power off",
 			destructive: true,
 			command: ["systemctl", "poweroff"]
@@ -39,6 +38,7 @@ Scope {
 	]
 
 	function show() {
+		root.selectedIndex = 0
 		root.opened = true
 	}
 
@@ -47,7 +47,18 @@ Scope {
 	}
 
 	function toggle() {
-		root.opened = !root.opened
+		if (root.opened)
+			root.close()
+		else
+			root.show()
+	}
+
+	function move(step) {
+		root.selectedIndex = (root.selectedIndex + step + root.actions.length) % root.actions.length
+	}
+
+	function runSelected() {
+		root.run(root.actions[root.selectedIndex].command)
 	}
 
 	function run(command) {
@@ -95,9 +106,45 @@ Scope {
 			onActivated: root.close()
 		}
 
+		Shortcut {
+			sequence: "Left"
+			enabled: root.opened
+			onActivated: root.actions.length > 0 && root.move(-1)
+		}
+
+		Shortcut {
+			sequence: "Right"
+			enabled: root.opened
+			onActivated: root.actions.length > 0 && root.move(1)
+		}
+
+		Shortcut {
+			sequence: "Up"
+			enabled: root.opened
+			onActivated: root.actions.length > 0 && root.move(-1)
+		}
+
+		Shortcut {
+			sequence: "Down"
+			enabled: root.opened
+			onActivated: root.actions.length > 0 && root.move(1)
+		}
+
+		Shortcut {
+			sequence: "Return"
+			enabled: root.opened
+			onActivated: root.actions.length > 0 && root.runSelected()
+		}
+
+		Shortcut {
+			sequence: "Enter"
+			enabled: root.opened
+			onActivated: root.actions.length > 0 && root.runSelected()
+		}
+
 		Rectangle {
 			anchors.fill: parent
-			color: Qt.alpha(Colors.background, 0.55)
+			color: Qt.alpha(Colors.background, 0.62)
 
 			MouseArea {
 				anchors.fill: parent
@@ -109,39 +156,35 @@ Scope {
 			id: panel
 
 			anchors.centerIn: parent
-			width: 440
-			height: content.implicitHeight + 32
-			radius: 14
-			color: Qt.alpha(Colors.color0, 0.96)
+			width: 520
+			height: 130
+			radius: 0
+			color: Colors.background
 			border.width: 1
-			border.color: Colors.separator
+			border.color: Qt.alpha(Colors.foreground, 0.22)
 
 			MouseArea {
 				anchors.fill: parent
 			}
 
 			Column {
-				id: content
-
-				anchors {
-					fill: parent
-					margins: 16
-				}
-				spacing: 12
+				anchors.fill: parent
+				spacing: 0
 
 				Item {
 					width: parent.width
-					height: 20
+					height: 32
 
 					Text {
 						anchors {
 							left: parent.left
 							verticalCenter: parent.verticalCenter
+							leftMargin: 12
 						}
-						text: "Power"
-						color: Colors.foreground
-						font.family: "CaskaydiaCove Nerd Font Propo"
-						font.pixelSize: 16
+						text: "power"
+						color: Colors.accent
+						font.family: Tui.font
+						font.pixelSize: 13
 						font.weight: Font.DemiBold
 					}
 
@@ -149,65 +192,67 @@ Scope {
 						anchors {
 							right: parent.right
 							verticalCenter: parent.verticalCenter
+							rightMargin: 12
 						}
-						text: "Esc to close"
+						text: "←→ move   ⏎ run   esc close"
 						color: Colors.muted
-						font.family: "CaskaydiaCove Nerd Font Propo"
+						opacity: 0.85
+						font.family: Tui.font
 						font.pixelSize: 11
 					}
 				}
 
-				Row {
-					id: buttons
-
+				Item {
 					width: parent.width
-					spacing: 8
+					height: 98
 
-					Repeater {
-						model: root.actions
+					Row {
+						id: buttons
 
-						delegate: Rectangle {
-							required property var modelData
+						anchors.fill: parent
+						anchors.leftMargin: 12
+						anchors.rightMargin: 12
+						anchors.topMargin: 6
+						anchors.bottomMargin: 12
+						spacing: 8
 
-							width: (buttons.width - buttons.spacing * (root.actions.length - 1)) / root.actions.length
-							height: 88
-							radius: 10
-							color: hover.containsMouse
-								? Qt.alpha(modelData.destructive ? Colors.error : Colors.accent, 0.18)
-								: Qt.alpha(Colors.foreground, 0.04)
-							border.width: 1
-							border.color: hover.containsMouse
-								? Qt.alpha(modelData.destructive ? Colors.error : Colors.accent, 0.6)
-								: Colors.separator
+						Repeater {
+							model: root.actions
 
-							Column {
-								anchors.centerIn: parent
-								spacing: 8
+							delegate: Rectangle {
+								id: button
+
+								required property var modelData
+								required property int index
+
+								readonly property bool destructive: modelData.destructive === true
+								readonly property bool selected: index === root.selectedIndex
+
+								width: (buttons.width - buttons.spacing * (root.actions.length - 1)) / root.actions.length
+								height: buttons.height
+								radius: 0
+								color: selected
+									? Qt.alpha(destructive ? Colors.error : Colors.foreground, 0.12)
+									: "transparent"
 
 								Text {
-									anchors.horizontalCenter: parent.horizontalCenter
-									text: modelData.icon
-									color: modelData.destructive ? Colors.error : Colors.accent
-									font.family: "CaskaydiaCove Nerd Font Propo"
-									font.pixelSize: 24
+									anchors.centerIn: parent
+									text: button.modelData.label
+									color: button.destructive
+										? Colors.error
+										: (button.selected ? Colors.accent : Colors.foreground)
+									textFormat: Text.PlainText
+									font.family: Tui.font
+									font.pixelSize: 15
 								}
 
-								Text {
-									anchors.horizontalCenter: parent.horizontalCenter
-									text: modelData.label
-									color: Colors.foreground
-									font.family: "CaskaydiaCove Nerd Font Propo"
-									font.pixelSize: 12
+								MouseArea {
+									anchors.fill: parent
+									hoverEnabled: true
+									cursorShape: Qt.PointingHandCursor
+									onEntered: root.selectedIndex = button.index
+									onClicked: root.run(button.modelData.command)
 								}
-							}
-
-							MouseArea {
-								id: hover
-
-								anchors.fill: parent
-								hoverEnabled: true
-								cursorShape: Qt.PointingHandCursor
-								onClicked: root.run(modelData.command)
 							}
 						}
 					}

@@ -1,9 +1,8 @@
 import QtQuick
-import Quickshell.Widgets
 
-// Horizontal snap carousel for the launcher's "wallpapers" mode. The
-// controller is the launcher root: results, selection, and keyboard handling
-// all live there, so this view holds no state of its own.
+// Horizontal snap carousel for the launcher's "wallpapers" mode. Results,
+// selection, and keyboard handling live in the controller. The centered item
+// is the selection; there is no frame, border, or caption.
 ListView {
 	id: carousel
 
@@ -63,29 +62,20 @@ ListView {
 		width: carousel.pageWidth
 		height: carousel.height
 
-		ClippingRectangle {
-			id: wallpaperFrame
-
-			anchors.centerIn: parent
-			width: parent.width
-			height: Math.min(parent.height, Math.round(width * 9 / 16))
-			radius: 12
-			color: "transparent"
-
-			Image {
-				anchors.fill: parent
-				source: wallpaperCell.modelData && wallpaperCell.modelData.arg
-					? "file://" + wallpaperCell.modelData.arg
-					: ""
-				fillMode: Image.PreserveAspectCrop
-				asynchronous: true
-				sourceSize.width: 1200
-				sourceSize.height: 675
-			}
+		Image {
+			anchors.fill: parent
+			source: wallpaperCell.modelData && wallpaperCell.modelData.arg
+				? "file://" + wallpaperCell.modelData.arg
+				: ""
+			fillMode: Image.PreserveAspectCrop
+			asynchronous: true
+			clip: true
+			sourceSize.width: 1200
+			sourceSize.height: 675
 		}
 
 		MouseArea {
-			anchors.fill: wallpaperFrame
+			anchors.fill: parent
 			cursorShape: Qt.PointingHandCursor
 			onClicked: {
 				if (!carousel.controller)
