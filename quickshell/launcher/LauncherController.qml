@@ -302,6 +302,11 @@ Item {
 		}
 	}
 
+	onResultsChanged: {
+		if (root.selected >= root.results.length)
+			root.selected = Math.max(0, root.results.length - 1)
+	}
+
 	Timer {
 		id: searchTimer
 

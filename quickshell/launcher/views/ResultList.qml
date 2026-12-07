@@ -3,25 +3,20 @@ import Quickshell
 import Quickshell.Widgets
 import "../../services"
 
-// One row per launcher result for list-style modes (apps, files, keybinds,
-// clipboard, themes, web, runner, windows).
+// One row per launcher result for list-style modes. The controller is the
+// single source of truth for both the results and the selection; this view
+// keeps no copy, so the highlight cannot drift out of sync.
 ListView {
 	id: list
 
-	property var items: []
-	property int selectedIndex: 0
+	property var controller: null
 
 	signal activated(var item)
 
-	model: list.items
+	model: list.controller ? list.controller.results : []
 	spacing: 1
 	clip: true
 	boundsBehavior: Flickable.StopAtBounds
-
-	onCountChanged: {
-		if (list.selectedIndex >= count)
-			list.selectedIndex = Math.max(0, count - 1)
-	}
 
 	delegate: Rectangle {
 		id: itemRow
@@ -29,11 +24,12 @@ ListView {
 		required property var modelData
 		required property int index
 		readonly property bool showIcon: modelData.kind !== "clipboard" && modelData.kind !== "theme" && modelData.kind !== "wallpaper"
+		readonly property bool selected: list.controller !== null && index === list.controller.selected
 
 		width: list.width
 		height: modelData.kind === "theme" ? 32 : 44
 		radius: 6
-		color: index === list.selectedIndex
+		color: selected
 			? Qt.alpha(Colors.foreground, 0.10)
 			: (rowMouse.containsMouse ? Qt.alpha(Colors.foreground, 0.045) : "transparent")
 

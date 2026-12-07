@@ -2,20 +2,18 @@ import QtQuick
 import Quickshell.Widgets
 
 // Horizontal snap carousel for the launcher's "wallpapers" mode. The
-// controller is the launcher root: keyboard handling delegates navigation so
-// selection state stays in one place.
+// controller is the launcher root: results, selection, and keyboard handling
+// all live there, so this view holds no state of its own.
 ListView {
 	id: carousel
 
-	property var items: []
-	property int selectedIndex: 0
 	property var controller: null
 
 	readonly property real pageWidth: Math.round(width * 0.82)
 
 	signal activated(var item)
 
-	model: carousel.items
+	model: carousel.controller ? carousel.controller.results : []
 	orientation: ListView.Horizontal
 	spacing: 18
 	clip: true
@@ -27,11 +25,6 @@ ListView {
 	preferredHighlightEnd: Math.round((width + pageWidth) / 2)
 	highlightMoveDuration: 220
 	cacheBuffer: 800
-
-	onCountChanged: {
-		if (carousel.controller && carousel.selectedIndex >= count)
-			carousel.controller.selected = Math.max(0, count - 1)
-	}
 
 	Keys.onPressed: (event) => {
 		if (!carousel.controller)
@@ -95,9 +88,12 @@ ListView {
 			anchors.fill: wallpaperFrame
 			cursorShape: Qt.PointingHandCursor
 			onClicked: {
-				if (wallpaperCell.index === carousel.selectedIndex)
+				if (!carousel.controller)
+					return
+
+				if (wallpaperCell.index === carousel.controller.selected)
 					carousel.activated(wallpaperCell.modelData)
-				else if (carousel.controller)
+				else
 					carousel.controller.selected = wallpaperCell.index
 			}
 		}
