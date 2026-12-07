@@ -1,3 +1,26 @@
+# theme and colors
+# --- Base Colors (uses your terminal's native background) ---
+color background          default default
+color listnormal          default default
+color listnormal_unread   default default bold
+color listfocus           default default reverse
+color listfocus_unread    default default reverse bold
+color article             default default
+color end-of-text-marker  black   default
+
+# --- Top Title Bar & Bottom Hints Bar ---
+color title               cyan    default bold
+color info                default default dim
+color hint-key            cyan    default bold
+color hint-keys-delimiter default default dim
+color hint-separator      default default dim
+color hint-description    default default
+
+# --- Article Header Highlights ---
+highlight article "^(Feed|Title|Author|Link|Date):" cyan default bold
+highlight article "\\[[0-9]+\\]"                    green default bold
+
+
 # --- Reloading & Performance ---
 auto-reload yes
 reload-time 120
@@ -30,3 +53,7 @@ cleanup-on-quit yes
 # Hosted URL: set SHELF_URL in ~/.config/newsboat/.env
 bookmark-cmd "~/.config/newsboat/shelf-bookmark"
 bookmark-autopilot yes
+
+# read articlelist off
+show-read-articles no
+
