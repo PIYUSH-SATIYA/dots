@@ -4,14 +4,15 @@ Status: **evidence collected and classified on 2026-12-05; decisions updated
 and executed 2026-12-06.** The agent removed no pacman package: this session
 has no passwordless `sudo`. You ran the approved `pacman -Rns` commands
 yourself on 2026-12-06, after removing `protobuf` and `bear`, so the manifests
-are now **193 repo + 12 foreign = 205 explicit packages**. Packet Tracer user
+are now **194 repo + 12 foreign = 206 explicit packages**. Packet Tracer user
 data was backed up and removed. Audit branch: `agent/package-audit`, based on
 `master` (`ade7660`).
 
 Update 2026-12-07: the Quickshell power menu replaced `wlogout`, and the
 package plus its orphaned dependencies were removed the same day. The
-manifests were regenerated to 193 repo + 12 foreign = 205 explicit packages,
-and `comm` against `pacman -Qqen`/`pacman -Qqm` is empty.
+manifests were regenerated to 194 repo + 12 foreign = 206 explicit packages
+after adding `newsboat` (config tracked in `newsboat/`), and `comm` against
+`pacman -Qqen`/`pacman -Qqm` is empty.
 
 Scope: the 216 explicit packages on this machine (202 repository + 14 foreign).
 Transitive dependencies were followed only far enough to size and verify each
@@ -143,8 +144,9 @@ longer need the build.
 needs it. `bear` (removed the same day) generates `compile_commands.json` for
 Makefile-based projects; reinstall it if clangd needs one.
 
-The manifests were regenerated on 2026-12-06 after all removals: **193 repo +
-12 foreign = 205 explicit packages**. To refresh them again later:
+The manifests were regenerated on 2026-12-07 after `wlogout` was removed and
+`newsboat` was added: **194 repo + 12 foreign = 206 explicit packages**. To
+refresh them again later:
 
 ```bash
 pacman -Qqen | LC_ALL=C sort > packages/pacman-explicit.txt

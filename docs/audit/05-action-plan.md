@@ -18,7 +18,7 @@ software-rendering flag, and the refresh-rate startup race. Phase 3 removed
 `nwg-look`; `htop`, `nvtop`, and `fastfetch` stay. Package manifests are
 updated at the 2026-12-05 cutoff. The package audit is documented in
 [`08-package-audit.md`](08-package-audit.md); the approved removals were run
-on 2026-12-06 and the manifests now hold 193 repo + 12 foreign packages.
+on 2026-12-06 and the manifests now hold 194 repo + 12 foreign packages.
 
 Work top-down; each phase is independently verifiable and reversible. The goal
 is not "delete the most files", it is "know what runs, remove what does not, and
@@ -46,7 +46,7 @@ Do this before deleting anything.
 | Track `themes/*/nvim.txt` | theme→Neovim mapping is lost on clone | remove `.gitignore:73` |
 | Track OpenCode agents/skills/config | 3 agents + 18 skills are currently ignored | allowlist `opencode/agents/`, `opencode/skills/`, `cli.json`, `tui.json` |
 | Home symlinks | `~/.bashrc`, `~/.bash_profile`, `~/.gitconfig` are outside the repo; a `home/` overlay was rejected | `bootstrap.sh` creates the symlinks |
-| ~~Add package manifests~~ **done** | frozen at the 2026-12-05 cutoff; refreshed to 193 repo + 12 foreign | `packages/pacman-explicit.txt`, `packages/aur-foreign.txt` |
+| ~~Add package manifests~~ **done** | frozen at the 2026-12-05 cutoff; refreshed to 194 repo + 12 foreign | `packages/pacman-explicit.txt`, `packages/aur-foreign.txt` |
 | ~~Add `bootstrap.sh`~~ **done 2026-12-07** | installs packages, links home files, enables units, renders the theme | `bootstrap.sh` |
 | Enablement symlink | it is relative (`../refresh-rate-switch.service`) and tracked; bootstrap also enables the unit | keep tracked; `systemctl --user enable` in bootstrap |
 | Theme defaults | `apply-theme.sh` reads missing state with defaults | bootstrap runs it; no manual state seeding |
@@ -161,7 +161,7 @@ should only touch GTK/portal when `colors-gtk.css` changed.
    `appstream`, `wireshark-cli`), kept the X11 set, and kept
    `libva-intel-driver` and `meson`. On 2026-12-06 you removed `protobuf`,
    `bear`, and then all six approved `pacman -Rns` sets yourself; the manifests
-   were refreshed to 193 repo + 12 foreign. Packet Tracer user data was backed
+   were refreshed to 194 repo + 12 foreign. Packet Tracer user data was backed
    up and removed.
 4. **Systemd audit (done 2026-12-05).** `refresh-rate-switch` is the only
    enabled custom user unit and its script is tracked. There are no user timers;

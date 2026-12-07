@@ -69,7 +69,7 @@ Done on branch `agent/restore-config` (commit `07f0d71`):
   counting error; `yay-debug` is a foreign dependency orphan, not explicit).
   After the 2026-12-06 removals (the approved 30-package set plus `protobuf`
   and `bear`), the live manifests are
-  **193 repo + 12 foreign = 205**.
+  **194 repo + 12 foreign = 206**.
 - [ ] `wf-recorder` is intentionally **not** installed; the `ALT+PRINT` bind is
   kept for later.
 
@@ -132,7 +132,7 @@ Done on branch `agent/package-audit` (2026-12-05):
   recursive), keep X11, Packet Tracer removed (data backed up), and keep
   `libva-intel-driver` and `meson`. On 2026-12-06 you removed `protobuf`,
   `bear`, and all six approved `pacman -Rns` sets; the manifests were
-  refreshed to 193 repo + 12 foreign.
+  refreshed to 194 repo + 12 foreign.
 
 Remaining work is the optional Phase 6 follow-ups in `05-action-plan.md`.
 
