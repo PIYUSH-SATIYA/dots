@@ -1,0 +1,12 @@
+# --- TLDR Full-Article Feeds (via bullrich.dev) ---
+https://bullrich.dev/tldr-rss/tech.rss      "~TLDR Tech & Startups"  "tldr" "tech"
+https://bullrich.dev/tldr-rss/founders.rss  "~TLDR Founders"         "tldr" "startup"
+https://bullrich.dev/tldr-rss/ai.rss        "~TLDR AI"               "tldr" "ai"
+https://bullrich.dev/tldr-rss/devops.rss    "~TLDR DevOps"           "tldr" "devops"
+https://bullrich.dev/tldr-rss/data.rss      "~TLDR Data"             "tldr" "data"
+
+# --- Engineering Newsletters ---
+https://pointerio.substack.com/feed         "~Pointer"               "engineering"
+
+# kill the newsletter all tldr
+https://kill-the-newsletter.com/feeds/bvpe8gfbt4cfwkdbz8605x2b7p9i45xzv3pmhdt1.xml
