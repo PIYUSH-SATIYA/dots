@@ -111,7 +111,7 @@ The classification above is unchanged; this section is the policy.
 | `nodejs`, `npm`, `fnm` | **keep** |
 | `meson` | **keep** (decided 2026-12-06) |
 | `protobuf`, `bear` | **removed by you on 2026-12-06** (23.4 MiB) |
-| `wlogout` | **removed 2026-12-07** after `quickshell/PowerMenu.qml` replaced it; the 13 orphaned dependencies were removed with it |
+| `wlogout` | **removed 2026-12-07** after `quickshell/power/PowerMenu.qml` replaced it; the 13 orphaned dependencies were removed with it |
 | Tiny fun tools (`asciiquarium`, `cmatrix`, `cowsay`, `stress`) | **keep** |
 
 Approved footprint: **30 packages, 621.1 MiB recursive** (12 explicit targets
@@ -514,7 +514,7 @@ list of what was there before the audit.
 | `wireshark-cli` | 100.6 | review | no history; keep if networking labs need tshark/dumpcap |
 | `wl-clipboard` | 0.1 | keep | running, hypr×1, cfg×3, history×4, required by cliphist |
 | `wl-mirror` | 0.1 | keep | cfg×1 |
-| `wlogout` | 0.1 | **removed** | replaced by `quickshell/PowerMenu.qml` on 2026-12-07; package and 13 orphaned dependencies removed the same day. |
+| `wlogout` | 0.1 | **removed** | replaced by `quickshell/power/PowerMenu.qml` on 2026-12-07; package and 13 orphaned dependencies removed the same day. |
 | `xdg-desktop-portal-hyprland` | 1.0 | keep | history×3 |
 | `xf86-video-vesa` | 0.0 | **remove** | X11-only; unused on Wayland |
 | `xorg-bdftopcf` | 0.0 | **remove** | X11-only; unused on Wayland |

@@ -47,7 +47,7 @@ D-Bus `Notify` calls (measured 28 ms apart); with one TUI focused, only the
 other emits → one banner. That is why the count changed with focus, and why the
 old plugin was not the cause this time.
 
-Fix: `quickshell/NotificationHub.qml` keeps a 1.5 s cache keyed on
+Fix: `quickshell/services/NotificationHub.qml` keeps a 1.5 s cache keyed on
 `appName + summary + body`. The first notification is toasted and tracked; an
 identical second one is left untracked, so Quickshell's notification server
 closes and deletes it as soon as `Notify` returns (the duplicate

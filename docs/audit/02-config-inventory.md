@@ -50,7 +50,7 @@ other.
 `git/`, `nvim/`, `opencode/`, `dconf/`.
 
 `wlogout/` was removed on 2026-12-07; the power menu now lives in
-`quickshell/PowerMenu.qml` and is bound to `SUPER+CTRL+Q`.
+`quickshell/power/PowerMenu.qml` and is bound to `SUPER+CTRL+Q`.
 
 ## Functional bugs found while checking references
 

@@ -1,0 +1,5 @@
+module qs.common
+BarChunk 1.0 BarChunk.qml
+ControlButton 1.0 ControlButton.qml
+ControlMedia 1.0 ControlMedia.qml
+ControlSlider 1.0 ControlSlider.qml

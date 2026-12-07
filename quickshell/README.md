@@ -1,77 +1,110 @@
 # Quickshell layout
 
-Entry point: `shell.qml` (loaded by `hypr/scripts/shell-mode.sh`). It only
-instantiates the top-level surfaces; all logic lives in the files below.
+Entry point: `shell.qml`, loaded by `hypr/scripts/shell-mode.sh`. It only
+imports the surface directories and mounts them.
 
-## Top-level surfaces
+```
+quickshell/
+├── shell.qml                  # ShellRoot: bar, osd, notifications, launcher, power
+├── services/                  # non-visual state, imported by everything
+│   ├── Colors.qml             # singleton, theme palette
+│   ├── Stats.qml              # singleton, CPU/mem/temp/volume/brightness
+│   ├── Osd.qml                # singleton, OSD state + volume/brightness writes
+│   ├── LauncherHub.qml        # singleton, launcher open/mode/query
+│   ├── NotificationHub.qml    # singleton, tracked notifications/toasts/DND
+│   └── SystemMetrics.qml      # bar stats collection
+├── common/                    # shared widgets
+│   ├── BarChunk.qml
+│   ├── ControlButton.qml
+│   ├── ControlMedia.qml
+│   └── ControlSlider.qml
+├── bar/                       # the bar window and its widgets
+│   ├── Bar.qml
+│   ├── BarActions.qml
+│   ├── BarSliderDrawer.qml
+│   ├── WorkspaceSwitcher.qml
+│   ├── ClockDisplay.qml
+│   ├── MediaPlayer.qml
+│   ├── TrayArea.qml
+│   └── status/                # audio, battery, bluetooth, brightness, network, power profile
+│       ├── AudioStatus.qml
+│       ├── BatteryStatus.qml
+│       ├── BluetoothStatus.qml
+│       ├── BrightnessStatus.qml
+│       ├── NetworkStatus.qml
+│       └── PowerProfileStatus.qml
+├── notifications/
+│   ├── NotificationCenter.qml # server, backdrop, control center
+│   ├── NotificationToasts.qml # top-right banner stack
+│   └── NotificationCard.qml
+├── osd/
+│   └── OsdWindow.qml
+├── launcher/
+│   ├── Launcher.qml           # entry: controller + window + IPC
+│   ├── LauncherController.qml # orchestration: processes, activation, hub wiring
+│   ├── LauncherModel.qml      # mode/query resolution, scoring, selection
+│   ├── ClipboardController.qml# clipboard refresh/preview/delete/clear/edit
+│   ├── LauncherWindow.qml     # panel layout, focus, scrolling
+│   ├── SearchField.qml        # input + keyboard navigation
+│   ├── views/
+│   │   ├── ResultList.qml
+│   │   ├── SymbolGrid.qml
+│   │   ├── WallpaperCarousel.qml
+│   │   └── ClipboardPreview.qml
+│   └── data/
+│       ├── Utils.js           # pure normalize/score/URL helpers
+│       └── Help.js            # static help-mode entries
+├── power/
+│   └── PowerMenu.qml
+└── scripts/                   # python/bash helpers invoked by QML
+```
 
-| File | Role |
-| --- | --- |
-| `Bar.qml` | Hyprland bar window; composes the status widgets |
-| `OsdWindow.qml` | Fullscreen overlay window for the OSD |
-| `NotificationCenter.qml` | Notification server, backdrop, and control center |
-| `NotificationToasts.qml` | Top-right transient banner stack |
-| `Launcher.qml` | Application/file/clipboard/theme launcher controller and panel |
-| `PowerMenu.qml` | Lock/suspend/logout/reboot/power overlay |
+Each directory has a `qmldir`. `services/` must list its singletons there
+(`singleton Name 1.0 Name.qml`); other directories list their components so
+imports are explicit and tooling can resolve them.
 
-## Singletons
+## Import rules
 
-| File | Role |
-| --- | --- |
-| `Colors.qml` | Palette loaded from the generated theme |
-| `Stats.qml` | CPU, memory, temperature, volume, brightness, network |
-| `Osd.qml` | OSD text/visibility state and volume/brightness writes |
-| `LauncherHub.qml` | Launcher open/mode/query state shared with IPC |
-| `NotificationHub.qml` | Tracked notifications, toasts, DND, dedupe |
+- A file imports sibling directories explicitly:
+  `import "../services"`, `import "../common"`, `import "views"`.
+- Do not rely on the config root: Quickshell loads `shell.qml`, but QML types
+  are not global across directories.
+- Singletons are only available after importing their directory.
+- Keep `pragma Singleton` files in `services/` and declare them in
+  `services/qmldir`.
 
-Singletons must stay in this directory: Quickshell loads them as types from the
-config root, so moving them into a subdirectory would require a `qmldir`.
+## Launcher design
 
-## Launcher components
+`Launcher.qml` is only composition: it creates `LauncherController`,
+`LauncherWindow`, and the `launcher` IPC handler.
 
-`Launcher.qml` is the controller: mode/query derivation, result scoring via
-`scripts/launcher-utils.js`, process management (catalog, clipboard, remote
-query), activation, and IPC. The visual pieces are separate:
+- **Model** owns mode/query resolution, scoring (`computeResults`), the
+  selection index, and the catalog/remote item lists. It has no processes and
+  no visuals.
+- **Controller** orchestrates: catalog and remote-query `Process`es, the search
+  debounce, activation, navigation, and `LauncherHub` lifecycle wiring. It
+  forwards model properties so the window has one stable surface, and emits
+  `focusRequested()` instead of touching focus itself.
+- **ClipboardController** owns clipboard refresh, text/image preview, delete,
+  clear, and edit, including their processes. It receives the controller as
+  `launcher` for the current selection and catalog.
+- **Window** owns `PanelWindow`, panel sizing, focus, and scrolling. It binds
+  to controller properties and calls controller methods. Focus entry points
+  are `focusInput()` (not `focus()`, which collides with `Item.focus`).
+- **SearchField** owns the `TextInput` and all key handling. It takes a
+  `controller` property because navigation must update the single selection.
+- **Views** receive `items`/`selectedIndex` and emit `activated(item)`.
 
-| File | Role |
-| --- | --- |
-| `LauncherSearchField.qml` | Search input, placeholder, keyboard navigation |
-| `LauncherResultList.qml` | Row list for list-style modes |
-| `LauncherSymbolGrid.qml` | Four-column symbol grid |
-| `LauncherWallpaperCarousel.qml` | Horizontal snap carousel + its keys |
-| `LauncherClipboardPreview.qml` | Clipboard text/image preview and notices |
+## Adding or changing something
 
-`LauncherWallpaperCarousel` and `LauncherSearchField` take a `controller`
-property (the launcher root) because navigation must update the single
-`selected`/mode state; everything else is passed as plain properties.
-
-## Bar and control widgets
-
-`Bar.qml` composes `WorkspaceSwitcher`, `ClockDisplay`, `MediaPlayer`, `Stats`
-widgets, `TrayArea`, and the status components (`AudioStatus`,
-`BrightnessStatus`, `BatteryStatus`, `NetworkStatus`, `BluetoothStatus`,
-`PowerProfileStatus`). `BarActions`/`BarSliderDrawer`/`ControlButton`/
-`ControlSlider`/`ControlMedia`/`BarChunk` are the shared controls. Notification
-cards are `NotificationCard.qml`.
-
-## Scripts
-
-| File | Role |
-| --- | --- |
-| `scripts/launcher-data.py` | Emits the launcher catalog and remote query results |
-| `scripts/launcher-utils.js` | Pure normalize/score/URL helpers |
-| `scripts/launcher-help.js` | Static help-mode entries |
-| `scripts/dnd-audio.sh` | Mutes only OpenCode's audio stream for DND |
-| `scripts/osd-*.sh` | Volume/brightness helpers |
-| `scripts/clipboard-edit.sh` | Opens a clipboard entry in an editor |
-| `scripts/bar-stats.sh` | One-shot stats collection |
-
-## Adding a component
-
-1. Put UI components in this directory (not a subdirectory) if they use the
-   `Colors`/`Stats`/`Osd` singletons.
-2. Keep state and process management in the owning controller; pass data down
-   as properties and events up as signals (`activated(item)`) or through the
-   existing `controller` property where navigation is shared.
-3. Run `qmllint quickshell/*.qml`, then restart with
-   `hypr/scripts/shell-mode.sh restart` and check `qs ipc show`.
+1. Put non-visual shared state in `services/` and declare it in `qmldir`.
+2. Put a new surface in its own directory with a `qmldir`, then import and
+   mount it in `shell.qml`.
+3. Keep controllers free of visual references; use signals for focus/scroll.
+4. Verify with:
+   ```sh
+   qmllint quickshell/shell.qml quickshell/*/*.qml quickshell/*/*/*.qml
+   hyprctl configerrors
+   hypr/scripts/shell-mode.sh restart
+   qs ipc show
+   ```

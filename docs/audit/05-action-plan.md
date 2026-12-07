@@ -2,8 +2,10 @@
 
 Updated 2026-12-07: **bootstrap.sh added; Quickshell power menu replaced
 wlogout (package and 13 orphaned dependencies removed); duplicate
-notifications from multiple OpenCode TUIs are deduplicated; the Quickshell
-launcher/notification code is split into focused components.**
+notifications from multiple OpenCode TUIs are deduplicated; Quickshell is
+restructured into module directories (`services/`, `bar/status/`, `common/`,
+`notifications/`, `osd/`, `launcher/views/`, `launcher/data/`, `power/`) with
+separate model, controller, clipboard, window, views, and data files.**
 Phase 1 on `agent/restore-config` and `agent/package-manifests`; notification cleanup on
 `agent/notification-cleanup`; dead-config deletion on
 `agent/dead-config-cleanup`; theme hardening on `agent/theme-hardening`;
@@ -68,7 +70,7 @@ git-reversible): `walker/`, `elephant/`, `menus/`, `xsettingsd/`,
 original audit assumed `libqalculate` was missing; it was installed in Phase 1.
 
 Removed `wlogout/` on 2026-12-07; the power menu is now Quickshell
-(`quickshell/PowerMenu.qml`), bound to `SUPER+CTRL+Q`.
+(`quickshell/power/PowerMenu.qml`), bound to `SUPER+CTRL+Q`.
 Keep `wal/`, `theme-system/`, `themes/`, `qt6ct/`: they are live.
 
 ## Phase 3 — Remove redundancy
@@ -115,7 +117,7 @@ These are verified failures, not preferences.
 | Guard missing wallpaper dir before `find` | `set-theme.sh` | A theme without `~/Pictures/wallpapers/<theme>` still applies its colours. |
 | Warn when a theme has no `nvim.txt` | `apply-theme.sh` | Prints a warning and keeps the existing Neovim colourscheme. |
 | Relative imports instead of `/home/pbs` | `gtk-3.0/gtk.css`, `gtk-4.0/gtk.css`, `hypr/hyprlock.conf` | GTK imports are relative; hyprlock uses `$HOME`, verified with hyprlang. |
-| wlogout colours without an absolute path | `wlogout/style.css` | **obsolete 2026-12-07:** wlogout was removed in favour of `quickshell/PowerMenu.qml`, which uses `Colors`. |
+| wlogout colours without an absolute path | `wlogout/style.css` | **obsolete 2026-12-07:** wlogout was removed in favour of `quickshell/power/PowerMenu.qml`, which uses `Colors`. |
 | Golden-output test for `opencode-theme.py` | `theme-system/tests/` | `--self-test` checks a fixed palette against a SHA-256 golden file and the selected-option invariant. |
 | Check `opencode --version` | `render.sh` + `theme-system/opencode-version` | Warns when the installed TUI differs from the tested `2.4.3`. |
 | Decide the portal restart | `refresh.sh` | The gsettings toggle and portal restart now run only when `colors-gtk.css` actually changed. |

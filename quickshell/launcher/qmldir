@@ -1,0 +1,7 @@
+module qs.launcher
+Launcher 1.0 Launcher.qml
+LauncherController 1.0 LauncherController.qml
+LauncherWindow 1.0 LauncherWindow.qml
+LauncherModel 1.0 LauncherModel.qml
+ClipboardController 1.0 ClipboardController.qml
+SearchField 1.0 SearchField.qml
