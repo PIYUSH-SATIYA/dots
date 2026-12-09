@@ -4,10 +4,11 @@
 -- Monitors
 hl.monitor({
 	output = "HDMI-A-5",
-	mode = "1440x900@59.89",
+	mode = "1280x720@60",
 	position = "auto",
-	scale = 1,
+	scale = 1.0,
 	bitdepth = 8,
+	reserved_area = { top = 10, bottom = 10, left = 14, right = 14 },
 })
 
 hl.monitor({
