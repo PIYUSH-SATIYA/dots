@@ -5,7 +5,7 @@ imports the surface directories and mounts them.
 
 ```
 quickshell/
-├── shell.qml                  # ShellRoot: bar, osd, notifications, launcher, power
+├── shell.qml                  # ShellRoot: bar, osd, notifications, launcher, power, overview
 ├── services/                  # non-visual state, imported by everything
 │   ├── Colors.qml             # singleton, theme palette
 │   ├── Stats.qml              # singleton, CPU/mem/temp/volume/brightness
@@ -58,6 +58,10 @@ quickshell/
 │       └── Help.js            # static help-mode entries
 ├── power/
 │   └── PowerMenu.qml
+├── overview/
+│   ├── Overview.qml           # entry: window + IPC
+│   ├── OverviewWindow.qml     # full-screen 5x2 workspace map
+│   └── OverviewCell.qml       # one workspace: layout, count, window cards
 └── scripts/                   # python/bash helpers invoked by QML
 ```
 
@@ -125,6 +129,8 @@ goal is fewer boxes, not more:
   current theme and all wallpapers.
 - **Themes**: wallpaper samples make each theme recognizable at a glance;
   browsing is read-only until a theme is selected.
+- **Overview**: a full-screen 5x2 workspace map with schematic window layouts
+  and clickable window cards; `SUPER+grave` toggles it.
 - **Power**: horizontal text-only actions, no icons or per-button borders.
   Hover or the arrow keys move the selection, Enter runs it, Escape closes.
   Logout uses `sh -c "hyprctl dispatch 'hl.dsp.exit()'"`, the same form that

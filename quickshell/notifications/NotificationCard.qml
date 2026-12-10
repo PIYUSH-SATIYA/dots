@@ -12,10 +12,10 @@ Rectangle {
 	readonly property bool low: root.notification && root.notification.urgency === NotificationUrgency.Low
 
 	implicitHeight: layout.implicitHeight + 20
-	radius: 10
+	// Toasts are transient banners: square corners keep them out of the way.
+	// Cards inside the notification centre stay rounded.
+	radius: root.popup ? 0 : 12
 	color: Qt.alpha(Colors.color0, 0.94)
-	border.width: 1
-	border.color: root.critical ? Colors.color1 : Colors.separator
 
 	Rectangle {
 		anchors {
@@ -24,9 +24,9 @@ Rectangle {
 			bottom: parent.bottom
 		}
 
-		width: 4
-		radius: 2
-		color: root.critical ? Colors.color1 : (root.low ? Colors.color7 : Colors.color3)
+		width: 3
+		radius: root.popup ? 0 : 1.5
+		color: root.critical ? Colors.color1 : (root.low ? Colors.muted : Colors.accent)
 	}
 
 	MouseArea {

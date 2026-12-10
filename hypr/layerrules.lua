@@ -36,6 +36,17 @@ hl.layer_rule({
 	xray = true,
 })
 
+-- Quickshell workspace overview
+
+hl.layer_rule({
+	match = {
+		namespace = "^quickshell-overview$",
+	},
+	blur = true,
+	ignore_alpha = 0.2,
+	xray = true,
+})
+
 -- Quickshell power menu
 
 hl.layer_rule({

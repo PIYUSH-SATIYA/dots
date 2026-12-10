@@ -4,6 +4,7 @@ import "notifications"
 import "osd"
 import "launcher"
 import "power"
+import "overview"
 
 ShellRoot {
 	Bar {}
@@ -11,4 +12,5 @@ ShellRoot {
 	NotificationCenter {}
 	Launcher {}
 	PowerMenu {}
+	Overview {}
 }

@@ -242,6 +242,15 @@ Run the first two items after a full logout/relogin or reboot, not only after
 - [x] Bar stays hoverable and clickable while the launcher is open.
   - Verified: the launcher uses `WlrKeyboardFocus.OnDemand` instead of `Exclusive`. Hyprland's exclusive layer grab routes all pointer input to the launcher, which froze bar drawers; OnDemand keeps keyboard focus for typing and arrow keys while the bar keeps pointer focus. Hovering the volume icon opens the slider drawer while wallpaper grid navigation remains available.
 
+## Workspace Overview
+
+- [ ] `SUPER+grave` opens and closes the overview.
+- [ ] The overview displays ten workspaces and marks the active workspace.
+- [ ] Arrow keys and number keys move the selection; Escape closes it.
+- [ ] Enter or clicking a workspace switches to it.
+- [ ] Clicking a window card focuses that window, including from another workspace.
+- [ ] Window positions and titles update while the overview remains open.
+
 ## Notification Center and Toasts
 
 ### Toasts

@@ -91,6 +91,14 @@ hl.bind(
 	{ description = "Open wallpaper selection menu" }
 )
 
+-- Workspace overview
+
+hl.bind(
+	"SUPER + grave",
+	hl.dsp.exec_cmd("qs ipc call overview toggle"),
+	{ description = "Toggle workspace overview" }
+)
+
 hl.bind(
 	"SUPER + ALT + W",
 	hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/launcher-control.sh themes"),

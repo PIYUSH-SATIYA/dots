@@ -16,10 +16,8 @@ Item {
 		anchors.fill: parent
 		radius: 8
 		color: root.active
-			? Qt.alpha(root.activeColor, 0.22)
+			? Qt.alpha(root.activeColor, 0.18)
 			: (mouse.containsMouse ? Qt.alpha(Colors.foreground, 0.12) : Qt.alpha(Colors.foreground, 0.06))
-		border.width: 1
-		border.color: root.active ? Qt.alpha(root.activeColor, 0.5) : Colors.separator
 
 		Text {
 			anchors.centerIn: parent

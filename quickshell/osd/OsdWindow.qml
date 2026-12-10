@@ -8,9 +8,9 @@ Scope {
 	PanelWindow {
 		visible: Osd.visible
 		anchors.bottom: true
-		margins.bottom: 160
-		implicitWidth: 276
-		implicitHeight: 64
+		margins.bottom: 150
+		implicitWidth: 252
+		implicitHeight: 52
 		exclusiveZone: 0
 		focusable: false
 		color: "transparent"
@@ -21,33 +21,33 @@ Scope {
 		Rectangle {
 			anchors.fill: parent
 			radius: height / 2
-			color: Qt.alpha(Colors.color0, 0.92)
+			color: Qt.alpha(Colors.color0, 0.94)
 
 			Row {
 				anchors {
 					left: parent.left
 					right: parent.right
 					verticalCenter: parent.verticalCenter
-					leftMargin: 18
-					rightMargin: 18
+					leftMargin: 16
+					rightMargin: 16
 				}
 				spacing: 12
 
 				Text {
-					width: 24
-					height: 24
+					width: 22
+					height: 22
 					text: Osd.icon
 					color: Colors.foreground
 					horizontalAlignment: Text.AlignHCenter
 					verticalAlignment: Text.AlignVCenter
 					font.family: "CaskaydiaCove Nerd Font Propo"
-					font.pixelSize: 20
+					font.pixelSize: 18
 					font.weight: Font.DemiBold
 				}
 
 				Item {
-					width: parent.width - 24 - 46 - 24
-					height: 24
+					width: parent.width - 22 - 42 - 24
+					height: 22
 
 					Rectangle {
 						anchors {
@@ -55,9 +55,9 @@ Scope {
 							right: parent.right
 							verticalCenter: parent.verticalCenter
 						}
-						height: 6
-						radius: 3
-						color: Qt.alpha(Colors.foreground, 0.22)
+						height: 5
+						radius: 2.5
+						color: Qt.alpha(Colors.foreground, 0.18)
 					}
 
 					Rectangle {
@@ -66,21 +66,28 @@ Scope {
 							verticalCenter: parent.verticalCenter
 						}
 						width: Math.max(0, Math.min(parent.width, parent.width * Osd.value))
-						height: 6
-						radius: 3
+						height: 5
+						radius: 2.5
 						color: Colors.foreground
+
+						Behavior on width {
+							NumberAnimation {
+								duration: 130
+								easing.type: Easing.OutCubic
+							}
+						}
 					}
 				}
 
 				Text {
-					width: 46
-					height: 24
+					width: 42
+					height: 22
 					text: Osd.text
 					color: Colors.foreground
 					horizontalAlignment: Text.AlignRight
 					verticalAlignment: Text.AlignVCenter
 					font.family: "CaskaydiaCove Nerd Font Propo"
-					font.pixelSize: 13
+					font.pixelSize: 12
 					font.weight: Font.DemiBold
 				}
 			}

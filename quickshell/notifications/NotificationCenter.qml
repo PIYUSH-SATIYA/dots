@@ -114,10 +114,8 @@ Scope {
 
 		Rectangle {
 			anchors.fill: parent
-			radius: 14
-			color: Qt.alpha(Colors.color0, 0.82)
-			border.width: 1
-			border.color: Colors.separator
+			radius: 16
+			color: Qt.alpha(Colors.color0, 0.9)
 
 			Shortcut {
 				sequence: "Escape"
@@ -142,7 +140,7 @@ Scope {
 						text: "Notifications"
 						color: Colors.foreground
 						font.family: "CaskaydiaCove Nerd Font Propo"
-						font.pixelSize: 16
+						font.pixelSize: 15
 						font.weight: Font.DemiBold
 					}
 
