@@ -194,9 +194,50 @@ def current_theme():
         return ""
 
 
+def current_theme_mode():
+    path = os.path.join(home(), ".config/theme-system/mode")
+
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read().strip()
+    except OSError:
+        return "static"
+
+
+def current_wallpaper():
+    path = os.path.join(home(), ".config/theme-system/current-wallpaper")
+
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read().strip()
+    except OSError:
+        return ""
+
+
+def theme_preview(name, wallpaper=""):
+    root = os.path.join(home(), "Pictures/wallpapers", name)
+    extensions = {".jpg", ".jpeg", ".png", ".webp"}
+
+    if wallpaper and os.path.isfile(wallpaper):
+        try:
+            if os.path.commonpath([os.path.realpath(wallpaper), os.path.realpath(root)]) == os.path.realpath(root):
+                return wallpaper
+        except ValueError:
+            pass
+
+    candidates = [
+        path for path in glob.glob(os.path.join(root, "*"))
+        if os.path.isfile(path) and os.path.splitext(path)[1].lower() in extensions
+    ]
+    return sorted(candidates, key=str.lower)[0] if candidates else ""
+
+
 def themes():
     entries = {}
     pattern = os.path.join(home(), ".config/themes/*/*.json")
+    active_theme = current_theme()
+    dynamic = current_theme_mode() == "dynamic"
+    active_wallpaper = current_wallpaper()
 
     for path in glob.glob(pattern):
         name = os.path.basename(os.path.dirname(path))
@@ -206,6 +247,8 @@ def themes():
             "name": pretty,
             "subtitle": "",
             "icon": "",
+            "preview": theme_preview(name, active_wallpaper if name == active_theme else ""),
+            "current": not dynamic and name == active_theme,
             "action": "theme",
             "arg": name,
             "search": name + " " + pretty,
@@ -215,8 +258,10 @@ def themes():
     items.append({
         "kind": "theme",
         "name": "Wallpaper Theme",
-        "subtitle": "",
+        "subtitle": "colors adapt to current wallpaper",
         "icon": "",
+        "preview": active_wallpaper if os.path.isfile(active_wallpaper) else "",
+        "current": dynamic,
         "action": "dynamic",
         "arg": "",
         "search": "wallpaper theme dynamic",

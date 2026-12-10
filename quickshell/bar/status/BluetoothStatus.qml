@@ -19,7 +19,7 @@ BarChunk {
 	}
 
 	text: !root.adapter || !root.adapter.enabled ? "󰂲" : (root.connectedDevice ? "󰂱 " + (root.connectedDevice.name || root.connectedDevice.deviceName) : "󰂯")
-	color: root.adapter && root.adapter.enabled ? Colors.color4 : Colors.muted
+	color: root.adapter && root.adapter.enabled ? Qt.alpha(Colors.foreground, 0.72) : Colors.muted
 
 	MouseArea {
 		anchors.fill: parent

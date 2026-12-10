@@ -6,10 +6,9 @@ Item {
 
 	property alias text: label.text
 	property color color: Colors.foreground
-	property color dividerColor: Colors.separator
-	property int fontSize: 14
-	property int horizontalPadding: 10
-	property bool divider: true
+	property int fontSize: 15
+	property int horizontalPadding: 8
+	property real letterSpacing: 0
 
 	implicitWidth: label.implicitWidth + root.horizontalPadding * 2
 	implicitHeight: 28
@@ -22,15 +21,6 @@ Item {
 		font.family: "CaskaydiaCove Nerd Font Propo"
 		font.pixelSize: root.fontSize
 		font.weight: Font.DemiBold
+		font.letterSpacing: root.letterSpacing
 	}
-
-	Rectangle {
-		anchors.right: parent.right
-		anchors.verticalCenter: parent.verticalCenter
-		width: 1
-		height: 14
-		color: root.dividerColor
-		visible: root.divider
-	}
-
 }

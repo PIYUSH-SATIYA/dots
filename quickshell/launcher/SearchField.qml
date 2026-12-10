@@ -9,6 +9,7 @@ Rectangle {
 
 	property var controller: null
 	property string placeholder: ""
+	property string rightHint: ""
 	property alias text: input.text
 
 	readonly property alias input: input
@@ -38,6 +39,20 @@ Rectangle {
 		font.pixelSize: 13
 	}
 
+	Text {
+		anchors {
+			right: parent.right
+			verticalCenter: parent.verticalCenter
+			rightMargin: 12
+		}
+		text: field.rightHint
+		visible: text !== ""
+		color: Colors.muted
+		font.family: Tui.font
+		font.pixelSize: 10
+		font.letterSpacing: 0.3
+	}
+
 	TextInput {
 		id: input
 
@@ -46,7 +61,7 @@ Rectangle {
 			right: parent.right
 			verticalCenter: parent.verticalCenter
 			leftMargin: 12
-			rightMargin: 12
+			rightMargin: field.rightHint === "" ? 12 : 190
 		}
 		height: 24
 		verticalAlignment: TextInput.AlignVCenter
@@ -69,8 +84,9 @@ Rectangle {
 				return
 
 			const mode = field.controller.effectiveMode
-			const gridMode = mode === "symbols"
-			const gridStep = gridMode ? 4 : 1
+			const gridMode = mode === "symbols" || mode === "themes" || mode === "wallpapers"
+			const gridStep = mode === "symbols" ? 4 : (gridMode ? 2 : 1)
+			const pageStep = mode === "themes" || mode === "wallpapers" ? 4 : 6
 
 			if (event.key === Qt.Key_Escape) {
 				field.controller.close()
@@ -88,10 +104,13 @@ Rectangle {
 				field.controller.moveSelection(gridStep)
 				event.accepted = true
 			} else if (event.key === Qt.Key_PageUp) {
-				field.controller.moveSelection(-6)
+				field.controller.moveSelection(-pageStep)
 				event.accepted = true
 			} else if (event.key === Qt.Key_PageDown) {
-				field.controller.moveSelection(6)
+				field.controller.moveSelection(pageStep)
+				event.accepted = true
+			} else if (mode === "wallpapers" && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
+				field.controller.toggleWallpaperScope()
 				event.accepted = true
 			} else if (event.key === Qt.Key_Tab) {
 				field.controller.moveSelection(1)

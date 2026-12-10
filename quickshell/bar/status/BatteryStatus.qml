@@ -34,5 +34,5 @@ BarChunk {
 
 	visible: root.present
 	text: " " + (root.charging ? "󰂄" : (root.full ? "󰁹" : root.batteryIcon(root.percentage))) + " " + root.percentage + "%"
-	color: root.charging || root.full ? Colors.color5 : (root.percentage <= 15 ? Colors.color2 : (root.percentage <= 30 ? Colors.warning : Colors.foreground))
+	color: root.charging || root.full ? Colors.accent : (root.percentage <= 15 ? Colors.color1 : (root.percentage <= 30 ? Colors.color11 : Colors.foreground))
 }

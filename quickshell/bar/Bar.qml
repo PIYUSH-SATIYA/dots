@@ -41,24 +41,16 @@ PanelWindow {
 
 	Rectangle {
 		anchors.fill: parent
-		color: Qt.alpha(Colors.color0, 0.4)
+		color: Qt.alpha(Colors.color0, 0.45)
 
 		Row {
 			anchors {
 				left: parent.left
+				leftMargin: 6
 				verticalCenter: parent.verticalCenter
 			}
 
 			WorkspaceSwitcher {}
-
-			Rectangle {
-				anchors.verticalCenter: parent.verticalCenter
-
-				width: 1
-				height: 14
-				color: Colors.separator
-			}
-
 			MediaPlayer {}
 		}
 
@@ -71,6 +63,7 @@ PanelWindow {
 		Row {
 			anchors {
 				right: parent.right
+				rightMargin: 6
 				verticalCenter: parent.verticalCenter
 			}
 

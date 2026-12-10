@@ -16,12 +16,6 @@ PanelWindow {
 	function focusSearch() {
 		if (!root.controller)
 			return
-
-		if (root.controller.effectiveMode === "wallpapers") {
-			wallpaperCarousel.forceActiveFocus()
-			return
-		}
-
 		searchField.focusInput()
 	}
 
@@ -31,6 +25,9 @@ PanelWindow {
 
 		if (mode === "wallpapers")
 			return 1180
+
+		if (mode === "themes")
+			return 820
 
 		if (mode === "files" || mode === "keybinds")
 			return 760
@@ -44,6 +41,12 @@ PanelWindow {
 	function panelHeight(mode) {
 		if (mode === "clipboard")
 			return 680
+
+		if (mode === "wallpapers")
+			return 760
+
+		if (mode === "themes")
+			return 600
 
 		if (mode === "keybinds")
 			return 600
@@ -127,8 +130,10 @@ PanelWindow {
 
 			if (root.controller.effectiveMode === "symbols")
 				symbolGrid.positionViewAtIndex(selected, GridView.Contain)
+			else if (root.controller.effectiveMode === "themes")
+				themeGallery.positionViewAtIndex(selected, GridView.Contain)
 			else if (root.controller.effectiveMode === "wallpapers")
-				wallpaperCarousel.currentIndex = selected
+				wallpaperGrid.positionViewAtIndex(selected, GridView.Contain)
 			else
 				launcherList.positionViewAtIndex(selected, ListView.Contain)
 		}
@@ -157,17 +162,13 @@ PanelWindow {
 	Rectangle {
 		id: panel
 
-		readonly property bool wallpaperMode: root.controller.effectiveMode === "wallpapers"
-
 		anchors.centerIn: parent
 		anchors.verticalCenterOffset: -14
 		width: Math.min(root.panelWidth(root.controller.effectiveMode), parent.width - 80)
-		height: panel.wallpaperMode
-			? Math.round(panel.width * 0.82 * 9 / 16)
-			: Math.min(root.panelHeight(root.controller.effectiveMode), parent.height - 100)
+		height: Math.min(root.panelHeight(root.controller.effectiveMode), parent.height - 100)
 		radius: 0
-		color: panel.wallpaperMode ? "transparent" : Colors.background
-		border.width: panel.wallpaperMode ? 0 : 1
+		color: Colors.background
+		border.width: 1
 		border.color: Qt.alpha(Colors.foreground, 0.22)
 
 		MouseArea {
@@ -181,17 +182,20 @@ PanelWindow {
 			SearchField {
 				id: searchField
 
-				visible: !panel.wallpaperMode
+				visible: true
 				width: parent.width
 				controller: root.controller
 				placeholder: root.controller.placeholderText
+				rightHint: root.controller.effectiveMode === "wallpapers"
+					? (root.controller.wallpaperScope === "all" ? "ALL WALLPAPERS" : (root.controller.wallpaperTheme ? root.controller.wallpaperTheme.toUpperCase() : "CURRENT THEME")) + "   TAB ↔"
+					: ""
 			}
 
 			Item {
 				id: body
 
 				width: parent.width
-				height: Math.max(0, parent.height - (searchField.visible ? searchField.height : 0) - (statusBar.visible ? statusBar.height : 0))
+				height: Math.max(0, parent.height - searchField.height - (statusBar.visible ? statusBar.height : 0))
 
 				Row {
 					id: contentRow
@@ -199,7 +203,7 @@ PanelWindow {
 					readonly property real previewWidth: root.controller.effectiveMode === "clipboard" ? Math.round(width * 0.58) : 0
 
 					anchors.fill: parent
-					anchors.margins: panel.wallpaperMode ? 0 : 8
+					anchors.margins: 8
 					spacing: 8
 
 					Item {
@@ -213,7 +217,16 @@ PanelWindow {
 						ResultList {
 							id: launcherList
 
-							visible: root.controller.effectiveMode !== "symbols" && root.controller.effectiveMode !== "wallpapers"
+							visible: root.controller.effectiveMode !== "symbols" && root.controller.effectiveMode !== "wallpapers" && root.controller.effectiveMode !== "themes"
+							anchors.fill: parent
+							controller: root.controller
+							onActivated: item => root.controller.activate(item)
+						}
+
+						ThemeGallery {
+							id: themeGallery
+
+							visible: root.controller.effectiveMode === "themes"
 							anchors.fill: parent
 							controller: root.controller
 							onActivated: item => root.controller.activate(item)
@@ -228,13 +241,12 @@ PanelWindow {
 							onActivated: item => root.controller.activate(item)
 						}
 
-						WallpaperCarousel {
-							id: wallpaperCarousel
+						WallpaperGrid {
+							id: wallpaperGrid
 
 							visible: root.controller.effectiveMode === "wallpapers"
 							anchors.fill: parent
 							controller: root.controller
-							focus: root.controller.effectiveMode === "wallpapers"
 							onActivated: item => root.controller.activate(item)
 						}
 

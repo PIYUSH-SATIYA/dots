@@ -8,7 +8,7 @@ BarChunk {
 	id: root
 
 	text: Stats.wifiConnected ? "󰤨 " + Stats.wifiSsid : "󰤭"
-	color: Stats.wifiConnected ? Colors.color5 : Colors.muted
+	color: Stats.wifiConnected ? Qt.alpha(Colors.foreground, 0.72) : Colors.muted
 
 	MouseArea {
 		anchors.fill: parent

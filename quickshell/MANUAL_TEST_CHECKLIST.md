@@ -240,7 +240,7 @@ Run the first two items after a full logout/relogin or reboot, not only after
 - [x] Bar remains clickable after shell reload.
 - [x] Bar remains clickable after the launcher closes.
 - [x] Bar stays hoverable and clickable while the launcher is open.
-  - Verified: the launcher uses `WlrKeyboardFocus.OnDemand` instead of `Exclusive`. Hyprland's exclusive layer grab routes all pointer input to the launcher, which froze bar drawers; OnDemand keeps keyboard focus for typing and arrow keys while the bar keeps pointer focus. Hovering the volume icon opens the slider drawer and the wallpaper carousel still responds to arrow keys afterwards.
+  - Verified: the launcher uses `WlrKeyboardFocus.OnDemand` instead of `Exclusive`. Hyprland's exclusive layer grab routes all pointer input to the launcher, which froze bar drawers; OnDemand keeps keyboard focus for typing and arrow keys while the bar keeps pointer focus. Hovering the volume icon opens the slider drawer while wallpaper grid navigation remains available.
 
 ## Notification Center and Toasts
 
@@ -428,11 +428,13 @@ Run the first two items after a full logout/relogin or reboot, not only after
 - [x] Symbols mode shows a 4-column glyph grid instead of a single-column name list.
   - Verified: 64px cells, 28px glyphs, 4/arrow navigation, and click activation.
 - [x] Launcher panel dimensions adapt to the active mode.
-  - Verified: apps 660x500, clipboard 1040x680, symbols 500x560, keybinds 760x600, wallpapers 1180x542 (height matches the 16:9 image).
+  - Verified: apps 660x500, clipboard 1040x680, symbols 500x560, keybinds 760x600, themes 820x600, wallpapers 1180x760.
 - [x] The launcher draws over the current workspace, not over a wallpaper-only backdrop.
   - Removed the `quickshell-launcher` layer rule (`blur`, `xray`, `ignore_alpha`) and the fullscreen dim rectangle. Windows stay visible behind the panel; the launcher window is now just a transparent outside-click catcher plus the panel, with `OnDemand` keyboard focus.
-- [x] Wallpaper mode is image-only: no panel fill, border, or letterbox around the current item.
-  - The panel is transparent in wallpaper mode and sized to the 16:9 image; only the current image and peeking neighbour images are drawn.
+- [x] Theme mode shows wallpaper-led theme cards in a two-column gallery.
+  - User visually reviewed the gallery; selecting a card applies that theme.
+- [x] Wallpaper mode shows uncaptioned wallpaper thumbnails in a two-column grid.
+  - User visually reviewed the grid; Tab toggles current-theme and all-wallpaper scope.
 
 - [ ] `SUPER+E` opens symbols mode directly.
 - [ ] `SUPER+K` opens keybind mode directly.

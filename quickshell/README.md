@@ -50,7 +50,8 @@ quickshell/
 │   ├── views/
 │   │   ├── ResultList.qml
 │   │   ├── SymbolGrid.qml
-│   │   ├── WallpaperCarousel.qml
+│   │   ├── ThemeGallery.qml
+│   │   ├── WallpaperGrid.qml
 │   │   └── ClipboardPreview.qml
 │   └── data/
 │       ├── Utils.js           # pure normalize/score/URL helpers
@@ -120,8 +121,10 @@ goal is fewer boxes, not more:
   results.
 - **Clipboard**: borderless preview pane; text starts at the top, images fill
   the pane. No header bar.
-- **Wallpapers**: borderless carousel; the centered item is the selection.
-  No frame, caption, or panel border.
+- **Wallpapers**: uncaptioned two-column image grid; Tab switches between the
+  current theme and all wallpapers.
+- **Themes**: wallpaper samples make each theme recognizable at a glance;
+  browsing is read-only until a theme is selected.
 - **Power**: horizontal text-only actions, no icons or per-button borders.
   Hover or the arrow keys move the selection, Enter runs it, Escape closes.
   Logout uses `sh -c "hyprctl dispatch 'hl.dsp.exit()'"`, the same form that

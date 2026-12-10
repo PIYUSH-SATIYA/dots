@@ -7,8 +7,7 @@ Row {
 	BarChunk {
 		text: "󰂚"
 		color: NotificationHub.dnd ? Colors.muted : Colors.accent
-		fontSize: 14
-		divider: false
+		fontSize: 16
 
 		MouseArea {
 			anchors.fill: parent
@@ -19,10 +18,9 @@ Row {
 	}
 
 	BarChunk {
-		text: "QS"
+		text: "󰀻"
 		color: Colors.accent
-		fontSize: 14
-		divider: false
+		fontSize: 17
 		horizontalPadding: 10
 
 		MouseArea {

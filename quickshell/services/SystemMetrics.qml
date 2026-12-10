@@ -31,12 +31,37 @@ Row {
 		return ""
 	}
 
-	BarChunk {
+	Item {
 		id: coresChunk
 
-		text: Stats.cores
-		fontSize: 12
-		color: Colors.foreground
+		width: sparkRow.implicitWidth + 12
+		height: 28
+
+		Row {
+			id: sparkRow
+
+			anchors.centerIn: parent
+			spacing: 1
+
+			Repeater {
+				model: Stats.coreUsage
+
+				delegate: Item {
+					required property var modelData
+
+					width: 7
+					height: 20
+
+					Rectangle {
+						anchors.bottom: parent.bottom
+						width: parent.width
+						height: Math.max(3, 18 * Math.max(0, Math.min(100, modelData)) / 100)
+						radius: 3
+						color: modelData >= 90 ? Colors.color1 : (modelData >= 65 ? Colors.color11 : Qt.alpha(Colors.foreground, 0.62))
+					}
+				}
+			}
+		}
 
 		MouseArea {
 			anchors.fill: parent
@@ -66,10 +91,8 @@ Row {
 
 		Rectangle {
 			anchors.fill: parent
-			radius: 10
+			radius: 12
 			color: Qt.alpha(Colors.color0, 0.97)
-			border.width: 1
-			border.color: Colors.separator
 
 			HoverHandler {
 				onHoveredChanged: {
@@ -155,22 +178,26 @@ Row {
 
 	BarChunk {
 		text: "CPU " + Stats.cpu + "%"
-		color: Stats.cpu >= 90 ? Colors.color2 : (Stats.cpu >= 65 ? Colors.warning : Colors.foreground)
+		fontSize: 13
+		color: Stats.cpu >= 90 ? Colors.color1 : (Stats.cpu >= 65 ? Colors.color11 : Qt.alpha(Colors.foreground, 0.66))
 	}
 
 	BarChunk {
 		text: "MEM " + Stats.memUsed.toFixed(1) + "G"
-		color: Stats.memPct >= 90 ? Colors.color2 : (Stats.memPct >= 65 ? Colors.warning : Colors.foreground)
+		fontSize: 13
+		color: Stats.memPct >= 90 ? Colors.color1 : (Stats.memPct >= 65 ? Colors.color11 : Qt.alpha(Colors.foreground, 0.66))
 	}
 
 	BarChunk {
 		text: root.temperatureIcon(Stats.temp) + " " + Stats.temp + "°"
-		color: Stats.temp >= 80 ? Colors.color2 : (Stats.temp >= 65 ? Colors.warning : Colors.foreground)
+		fontSize: 13
+		color: Stats.temp >= 80 ? Colors.color1 : (Stats.temp >= 65 ? Colors.color11 : Qt.alpha(Colors.foreground, 0.66))
 	}
 
 	BarChunk {
 		text: Stats.load
-		color: Colors.foreground
+		fontSize: 13
+		color: Qt.alpha(Colors.foreground, 0.55)
 	}
 
 }

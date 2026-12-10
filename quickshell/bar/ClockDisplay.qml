@@ -50,7 +50,8 @@ BarChunk {
 
 	text: root.alternate ? Qt.formatDateTime(clock.date, "ddd dd MMM yyyy") : Qt.formatDateTime(clock.date, "HH:mm")
 	horizontalPadding: 15
-	divider: false
+	fontSize: 14
+	letterSpacing: 0.4
 
 	SystemClock {
 		id: clock
@@ -117,10 +118,8 @@ BarChunk {
 
 		Rectangle {
 			anchors.fill: parent
-			radius: 10
+			radius: 12
 			color: Qt.alpha(Colors.color0, 0.97)
-			border.width: 1
-			border.color: Colors.separator
 
 			HoverHandler {
 				onHoveredChanged: {

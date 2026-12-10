@@ -10,7 +10,7 @@ BarChunk {
 	readonly property int profile: PowerProfiles.profile
 
 	text: root.profile === PowerProfile.Performance ? "󰓅" : (root.profile === PowerProfile.PowerSaver ? "󰌪" : "󰾅")
-	color: root.profile === PowerProfile.Performance ? Colors.accent : (root.profile === PowerProfile.PowerSaver ? Colors.color5 : Colors.color2)
+	color: root.profile === PowerProfile.Performance ? Colors.accent : (root.profile === PowerProfile.PowerSaver ? Colors.muted : Qt.alpha(Colors.foreground, 0.72))
 
 	MouseArea {
 		anchors.fill: parent

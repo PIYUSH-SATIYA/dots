@@ -7,8 +7,7 @@ Item {
 
 	property string iconText: ""
 	property color iconColor: Colors.foreground
-	property int fontSize: 14
-	property bool divider: true
+	property int fontSize: 15
 	property real value: 0
 	property real from: 0
 	property real to: 100
@@ -94,7 +93,6 @@ Item {
 		text: root.iconText
 		color: root.iconColor
 		fontSize: root.fontSize
-		divider: false
 
 		MouseArea {
 			anchors.fill: parent
@@ -104,18 +102,6 @@ Item {
 			onClicked: (mouse) => root.iconClicked(mouse.button)
 			onWheel: (wheel) => root.handleWheel(wheel)
 		}
-	}
-
-	Rectangle {
-		anchors {
-			right: parent.right
-			verticalCenter: parent.verticalCenter
-		}
-
-		width: 1
-		height: 14
-		color: Colors.separator
-		visible: root.divider
 	}
 
 	Rectangle {
