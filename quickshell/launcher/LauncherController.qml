@@ -153,7 +153,7 @@ Item {
 		} else if (item.action === "runner") {
 			Quickshell.execDetached(["bash", "-lc", item.arg])
 		} else if (item.action === "window") {
-			Quickshell.execDetached(["hyprctl", "dispatch", "focuswindow", "address:" + item.arg])
+			HyprlandActions.focusWindow(item.arg)
 		}
 
 		root.close()

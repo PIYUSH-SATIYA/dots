@@ -68,13 +68,10 @@ Singleton {
 	}
 
 	function focusWindow(address) {
-		if (!address)
-			return
-
 		// Focus switches workspace and raises the window in one dispatcher, so
 		// a card click does not need a separate workspace hop.
-		root.dispatch("hl.dsp.focus({ window = \"address:" + address + "\" })")
-		root.close()
+		if (HyprlandActions.focusWindow(address))
+			root.close()
 	}
 
 	function dispatch(expression) {
