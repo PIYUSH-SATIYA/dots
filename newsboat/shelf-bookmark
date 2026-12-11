@@ -6,9 +6,9 @@ Newsboat calls this with four arguments:
     <url> <title> <description> <feed-title>
 
 The launcher opens a small floating kitty window that runs this same script
-with --tui.  The window asks for tags, shows a summary, and POSTs to Shelf
-only after you confirm.  Closing the window before confirming cancels the
-whole thing; nothing is sent.
+with --tui.  The window asks for tags, shows a summary, lets you edit the
+title, link, tags, and priority, and POSTs to Shelf only after you confirm.
+Closing the window before confirming cancels the whole thing; nothing is sent.
 
 Shelf's API has no auth.  Set SHELF_URL in the untracked
 ~/.config/newsboat/.env (or in the environment) to point at your backend.
@@ -140,6 +140,31 @@ def _prompt_tags(payload: dict) -> None:
         payload["tags"] = _parse_tags(raw)
 
 
+def _hint(value: str, limit: int = 64) -> str:
+    value = _clean(value).strip()
+    return value if len(value) <= limit else value[: limit - 1] + "…"
+
+
+def _prompt_title(payload: dict) -> None:
+    raw = _ask(f"  Title [{_hint(payload['title'])}]: ")
+    cleaned = _clean(raw).strip()
+    if cleaned:
+        payload["title"] = cleaned[:500]
+
+
+def _prompt_url(payload: dict) -> None:
+    while True:
+        raw = _ask(f"  Link [{_hint(payload['url'])}]: ").strip()
+        if not raw:
+            return
+        if _valid_url(raw):
+            if payload["title"] == payload["url"]:
+                payload["title"] = raw
+            payload["url"] = raw
+            return
+        print("  Only http(s) URLs can be saved.")
+
+
 def _make_payload(
     url: str,
     title: str,
@@ -175,7 +200,7 @@ def _show_summary(payload: dict) -> None:
     _field("Status", payload["status"])
     if payload.get("notes"):
         _field("Notes", payload["notes"])
-    print("\n  Enter save   t tags   p priority   q cancel")
+    print("\n  Enter save   t tags   p priority   e title   l link   q cancel")
 
 
 def _post(payload: dict) -> None:
@@ -314,7 +339,7 @@ def tui(argv: list[str]) -> int:
         if choice in ("q", "quit", "n", "no", "cancel"):
             return 0
 
-        if choice in ("t", "tag", "tags", "e", "edit"):
+        if choice in ("t", "tag", "tags"):
             try:
                 _prompt_tags(payload)
             except Cancelled:
@@ -335,6 +360,18 @@ def tui(argv: list[str]) -> int:
                     payload["priority"] = int(raw)
                     break
                 print(f"  Enter a number from {MIN_PRIORITY} to {MAX_PRIORITY}.")
+
+        elif choice in ("e", "edit", "title"):
+            try:
+                _prompt_title(payload)
+            except Cancelled:
+                return 130
+
+        elif choice in ("l", "link", "u", "url"):
+            try:
+                _prompt_url(payload)
+            except Cancelled:
+                return 130
 
     return _save(payload)
 
