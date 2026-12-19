@@ -6,8 +6,14 @@ import "../services"
 BarChunk {
 	id: root
 
-	property bool alternate: false
+	// 0 = time, 1 = date only, 2 = date + calendar
+	property int mode: 0
 	property bool calendarOpen: false
+	readonly property bool showDate: mode > 0
+
+	function cycleMode() {
+		root.mode = (root.mode + 1) % 3
+	}
 
 	function sameDay(left, right) {
 		return left.getFullYear() === right.getFullYear()
@@ -48,7 +54,7 @@ BarChunk {
 	readonly property var calendarMonths: root.buildYear(clock.date)
 	readonly property var weekdayLabels: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
 
-	text: root.alternate ? Qt.formatDateTime(clock.date, "ddd dd MMM yyyy") : Qt.formatDateTime(clock.date, "HH:mm")
+	text: root.showDate ? Qt.formatDateTime(clock.date, "ddd dd MMM yyyy") : Qt.formatDateTime(clock.date, "HH:mm")
 	horizontalPadding: 15
 	fontSize: 14
 	letterSpacing: 0.4
@@ -74,7 +80,7 @@ BarChunk {
 		acceptedButtons: Qt.LeftButton | Qt.RightButton
 		hoverEnabled: true
 		onEntered: {
-			if (!root.alternate)
+			if (root.mode !== 2)
 				return
 
 			calendarCloseTimer.stop()
@@ -83,23 +89,16 @@ BarChunk {
 		onExited: calendarCloseTimer.restart()
 		onClicked: (mouse) => {
 			if (mouse.button === Qt.LeftButton) {
-				root.alternate = !root.alternate
-				root.calendarOpen = root.alternate
-				if (root.alternate)
-					calendarCloseTimer.stop()
+				root.cycleMode()
 			} else {
 				Quickshell.execDetached(["kitty", "--class=peaclock", "-e", "peaclock"])
 			}
 		}
 	}
 
-	onAlternateChanged: {
-		if (root.alternate) {
-			calendarCloseTimer.stop()
-			root.calendarOpen = true
-		} else {
-			root.calendarOpen = false
-		}
+	onModeChanged: {
+		calendarCloseTimer.stop()
+		root.calendarOpen = root.mode === 2
 	}
 
 	PopupWindow {

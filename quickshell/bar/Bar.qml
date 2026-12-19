@@ -29,7 +29,7 @@ PanelWindow {
 		}
 
 		function toggleClock() {
-			clockDisplay.alternate = !clockDisplay.alternate
+			clockDisplay.cycleMode()
 		}
 	}
 

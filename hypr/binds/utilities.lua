@@ -57,12 +57,12 @@ hl.bind(
 	{ description = "Toggle top bar" }
 )
 
--- toggle bar clock between time and date
+-- cycle bar clock between time, date, and date with calendar
 
 hl.bind(
 	"SUPER + SHIFT + C",
 	hl.dsp.exec_cmd("qs ipc call bar toggleClock"),
-	{ description = "Toggle bar clock between time and date" }
+	{ description = "Cycle bar clock between time, date, and date with calendar" }
 )
 
 --## shell launcher menus

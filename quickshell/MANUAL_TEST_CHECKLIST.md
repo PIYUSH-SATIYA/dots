@@ -145,15 +145,13 @@ Run the first two items after a full logout/relogin or reboot, not only after
 
 ### Clock
 
-- [x] Clock shows `HH:mm`.
-- [x] Left-click toggles the date alternate format.
-- [x] Right-click opens `peaclock`.
-- [x] Clock updates at minute boundaries.
-- [x] Clock uses the expected timezone.
-- [x] Hovering the clock in time mode does not open the calendar.
-  - Verified visually: cursor over the clock while showing `HH:mm` leaves the popup closed.
-- [x] Hovering the clock in date/day alternate mode shows the full-year 4x3 calendar with all months and today highlighted.
-  - Verified by the user: alternate-mode calendar hover works correctly.
+- [ ] Clock shows `HH:mm`.
+- [ ] Left-click and `SUPER+SHIFT+C` cycle time -> date -> date with calendar -> time.
+- [ ] Right-click opens `peaclock`.
+- [ ] Clock updates at minute boundaries.
+- [ ] Clock uses the expected timezone.
+- [ ] Hovering the clock in time or date-only mode does not open the calendar.
+- [ ] Date with calendar mode shows the full-year 4x3 calendar with all months and today highlighted.
 
 ### System metrics
 
