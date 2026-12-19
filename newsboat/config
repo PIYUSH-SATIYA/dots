@@ -57,3 +57,5 @@ bookmark-autopilot yes
 # read articlelist off
 show-read-articles no
 
+## adding nvim as pager to select the links and text better.
+# pager "nvim -R -c 'set nonumber norelativenumber' -"

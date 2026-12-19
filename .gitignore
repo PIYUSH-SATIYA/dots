@@ -71,6 +71,9 @@ theme-system/mode
 theme-system/opencode-accent
 theme-system/generated/
 nvim/lua/current_theme.txt
+nvim/lazy-lock.json
+
+Kitware/
 
 
 astro/*
