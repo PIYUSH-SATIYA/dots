@@ -11,6 +11,9 @@ return {
         },
       },
     },
+    dashboard = {
+      enabled = false,
+    },
     scroll = {
       enabled = false,
     },

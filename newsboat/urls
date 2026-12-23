@@ -1,9 +1,4 @@
 # --- TLDR Full-Article Feeds (via bullrich.dev) ---
-https://bullrich.dev/tldr-rss/tech.rss      "~TLDR Tech & Startups"  "tldr" "tech"
-https://bullrich.dev/tldr-rss/founders.rss  "~TLDR Founders"         "tldr" "startup"
-https://bullrich.dev/tldr-rss/ai.rss        "~TLDR AI"               "tldr" "ai"
-https://bullrich.dev/tldr-rss/devops.rss    "~TLDR DevOps"           "tldr" "devops"
-https://bullrich.dev/tldr-rss/data.rss      "~TLDR Data"             "tldr" "data"
 
 # --- Engineering Newsletters ---
 https://pointerio.substack.com/feed         "~Pointer"               "engineering"
