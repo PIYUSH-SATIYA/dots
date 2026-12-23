@@ -56,6 +56,7 @@ Singleton {
 			low: entry.low,
 			actions: entry.actions,
 			expired: entry.expired,
+			receivedAt: entry.receivedAt,
 			watcher: entry.watcher,
 		}
 
@@ -210,6 +211,7 @@ Singleton {
 			low: notification.urgency === NotificationUrgency.Low,
 			actions: actions,
 			expired: false,
+			receivedAt: now,
 			watcher: null,
 		}
 		root.nextEntryId += 1
@@ -225,8 +227,8 @@ Singleton {
 			return
 
 		const next = root.toasts.slice()
-		next.unshift(entry)
-		root.toasts = next.slice(0, 5)
+		next.push(entry)
+		root.toasts = next.slice(-5)
 	}
 
 	function expireEntry(id) {

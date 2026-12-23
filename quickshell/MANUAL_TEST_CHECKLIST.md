@@ -256,7 +256,7 @@ Run the first two items after a full logout/relogin or reboot, not only after
 - [x] A normal notification appears top-right below the bar.
 - [x] A low-urgency notification uses the low timeout.
 - [x] A critical notification does not auto-expire.
-- [x] Toasts stack newest-first.
+- [x] Toasts stack oldest-first (FIFO); the newest five are kept.
 - [x] More than five toasts keeps only the newest five.
 - [x] The default action runs when the toast is clicked.
 - [x] Action buttons run the correct action.
@@ -276,7 +276,8 @@ Run the first two items after a full logout/relogin or reboot, not only after
 - [x] `SUPER+SHIFT+COMMA` toggles the center.
 - [x] Escape closes the center.
 - [x] The close button closes the center.
-- [x] The center lists notifications newest-first.
+- [x] The center lists notifications oldest-first.
+- [ ] Each notification in the center shows its arrival timestamp.
 - [x] Empty state shows `No Notifications`.
 - [x] The count reflects tracked notifications.
 - [x] Clear All removes active and expired notifications from the notification center.

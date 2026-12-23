@@ -17,6 +17,9 @@ Rectangle {
 	readonly property bool critical: root.live ? root.live.urgency === NotificationUrgency.Critical : (root.entry ? root.entry.critical : false)
 	readonly property bool low: root.live ? root.live.urgency === NotificationUrgency.Low : (root.entry ? root.entry.low : false)
 	readonly property var actions: root.live && root.live.actions ? root.live.actions : []
+	readonly property string receivedLabel: root.entry && root.entry.receivedAt
+		? Qt.formatDateTime(new Date(root.entry.receivedAt), "MMM d, HH:mm:ss")
+		: ""
 
 	implicitHeight: layout.implicitHeight + 20
 	// Toasts are transient banners: square corners keep them out of the way.
@@ -66,16 +69,44 @@ Rectangle {
 				width: parent.width - 30
 				spacing: 2
 
-				Text {
+				Item {
 					width: parent.width
-					text: root.appName
-					color: Colors.muted
-					elide: Text.ElideRight
-					textFormat: Text.PlainText
-					font.family: "CaskaydiaCove Nerd Font Propo"
-					font.pixelSize: 11
-					font.weight: Font.DemiBold
-					visible: text !== ""
+					height: Math.max(appNameLabel.implicitHeight, timestampLabel.visible ? timestampLabel.implicitHeight : 0)
+
+					Text {
+						id: appNameLabel
+
+						anchors {
+							left: parent.left
+							right: timestampLabel.visible ? timestampLabel.left : parent.right
+							rightMargin: timestampLabel.visible ? 8 : 0
+							verticalCenter: parent.verticalCenter
+						}
+						text: root.appName
+						color: Colors.muted
+						elide: Text.ElideRight
+						textFormat: Text.PlainText
+						font.family: "CaskaydiaCove Nerd Font Propo"
+						font.pixelSize: 11
+						font.weight: Font.DemiBold
+						visible: text !== ""
+					}
+
+					Text {
+						id: timestampLabel
+
+						anchors {
+							right: parent.right
+							verticalCenter: parent.verticalCenter
+						}
+						text: root.receivedLabel
+						color: Colors.muted
+						opacity: 0.8
+						textFormat: Text.PlainText
+						font.family: "CaskaydiaCove Nerd Font Propo"
+						font.pixelSize: 10
+						visible: !root.popup && text !== ""
+					}
 				}
 
 				Text {
