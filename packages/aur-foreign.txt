@@ -5,8 +5,6 @@ localsend-bin
 neovim-remote
 peaclock
 ps_mem
-python-haishoku
-python-pywal
 smem
 visual-studio-code-bin
 yay

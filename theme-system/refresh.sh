@@ -11,8 +11,7 @@ GTK_CSS="$STATE/generated/colors-gtk.css"
 # actually changed.
 gtk_before=$(sha256sum "$GTK_CSS" 2>/dev/null | cut -d' ' -f1 || true)
 
-. "$STATE/render.sh"
-render_theme || exit 1
+python3 "$STATE/render.py" || exit 1
 
 gtk_after=$(sha256sum "$GTK_CSS" 2>/dev/null | cut -d' ' -f1 || true)
 gtk_changed=0
@@ -28,12 +27,7 @@ read_state() {
   printf '%s' "$value"
 }
 
-mode=$(read_state "$STATE/mode")
-if [ "$mode" = "dynamic" ]; then
-  theme="pywal16"
-else
-  theme=$(read_state "$HOME/.config/nvim/lua/current_theme.txt")
-fi
+theme=$(read_state "$HOME/.config/nvim/lua/current_theme.txt")
 
 pkill -USR1 -x kitty >/dev/null 2>&1 &
 pkill -USR2 -x btop >/dev/null 2>&1 &

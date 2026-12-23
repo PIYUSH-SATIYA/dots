@@ -7,8 +7,8 @@ import Quickshell.Io
 Singleton {
 	id: root
 
-	readonly property var palette: wal.colors ? wal.colors : ({})
-	readonly property var specialColors: wal.special ? wal.special : ({})
+	readonly property var palette: themeData.colors ? themeData.colors : ({})
+	readonly property var specialColors: themeData.special ? themeData.special : ({})
 
 	// A short, change-triggered crossfade makes a theme switch feel cohesive.
 	// Behaviors do nothing while the watched palette is unchanged.
@@ -52,7 +52,7 @@ Singleton {
 	property color color15: root.palette.color15 ? root.palette.color15 : "#9eebb3"
 	Behavior on color15 { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
-	readonly property color accent: color6
+	readonly property color accent: root.specialColors.accent ? root.specialColors.accent : root.color4
 	readonly property color muted: color8
 	readonly property color warning: color3
 	readonly property color error: color1
@@ -63,15 +63,13 @@ Singleton {
 
 	FileView {
 		id: colorsFile
-		path: Quickshell.env("HOME") + "/.cache/wal/colors.json"
+		path: Quickshell.env("HOME") + "/.config/theme-system/generated/palette.json"
 		watchChanges: true
 		printErrors: false
 		onFileChanged: reload()
 
 		JsonAdapter {
-			id: wal
-			property string alpha: "100"
-			property string wallpaper: ""
+			id: themeData
 			property var colors: ({})
 			property var special: ({})
 		}

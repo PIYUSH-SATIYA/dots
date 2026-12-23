@@ -48,6 +48,4 @@ awww img "$FULL_PATH" \
   --transition-duration 1.2 \
   --transition-step 90
 
-"$STATE/apply-theme.sh"
-
 "$STATE/generate-lockscreen.sh" "$FULL_PATH"

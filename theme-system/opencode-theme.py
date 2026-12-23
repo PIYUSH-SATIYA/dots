@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Generate an OpenCode V2 theme that is colour-identical to the built-in
-"system" theme for the current pywal palette, except for the selected
+"system" theme for a static theme-system palette, except for the selected
 permission/question option.
 
 OpenCode derives its system theme from the terminal palette with this chain
@@ -17,13 +17,13 @@ fill-vs-surface contrast is never considered, so the selected option ends up
 the same colour as its row on many palettes (matte-black: #272727 on #272727).
 
 This script reimplements EW + De faithfully and overrides only:
-    background.action.primary.$focused -> raw pywal accent (slot 0-15)
+    background.action.primary.$focused -> theme accent (special.accent)
     text.action.primary.$focused       -> raw background (readable label)
 
-The accent slot is persisted in theme-system/opencode-accent so a later
-wallpaper change keeps the same choice; the default is 4.
+A theme JSON may set an optional top-level "opencode_accent" hex value to
+override special.accent for OpenCode only.
 
-Usage: opencode-theme.py [palette.sh] [output.json] [accent_index]
+Usage: opencode-theme.py [theme.json] [output.json]
        opencode-theme.py --self-test
 """
 
@@ -551,43 +551,50 @@ def build(pal, accent, bg):
     return {"base": base, "dark": dark}
 
 # --------------------------------------------------------------------- main
-def read_palette(path):
-    vals = {}
-    for line in open(path, encoding="utf-8", errors="replace"):
-        line = line.strip()
-        if "=" not in line:
-            continue
-        k, v = line.split("=", 1)
-        if k in ("background", "foreground") or (k.startswith("color") and k[5:].isdigit()):
-            vals[k] = v.strip().strip("'\"")
-    return {
-        "bg": vals.get("background", "#000000"),
-        "fg": vals.get("foreground", "#ffffff"),
-        "c": [vals.get("color%d" % i) for i in range(16)],
-    }
+def read_theme(path):
+    """Read themes/<name>/<name>.json into the V1 palette shape."""
+    with open(path, encoding="utf-8") as handle:
+        data = json.load(handle)
+    special = data.get("special") or {}
+    colors = data.get("colors") or {}
+    c = [colors.get("color%d" % i) for i in range(16)]
+    fg = special.get("foreground") or c[15] or "#ffffff"
+    bg = special.get("background") or c[0] or "#000000"
+    accent = data.get("opencode_accent") or special.get("accent") or c[4] or fg
+    return {"bg": bg, "fg": fg, "c": c, "accent": accent}
 
-def build_json(pal, accent_index=4):
-    accent = pal["c"][accent_index] or pal["fg"]
+def build_json(pal, accent=None):
+    if accent is None:
+        accent = pal.get("accent") or pal["c"][4] or pal["fg"]
     theme = build(pal, accent, pal["bg"])
     return theme, json.dumps(theme, indent=1) + "\n"
+
+def default_theme_path():
+    state = os.path.expanduser("~/.config/theme-system/current-theme")
+    try:
+        with open(state, encoding="utf-8") as handle:
+            name = handle.read().strip()
+    except OSError:
+        name = ""
+    name = name or "osaka-jade"
+    return os.path.expanduser("~/.config/themes/%s/%s.json" % (name, name))
 
 # ---------------------------------------------------------------- self-test
 def self_test(update=False):
     here = os.path.dirname(os.path.abspath(__file__))
-    fixture = os.path.join(here, "tests", "palette-fixture.sh")
+    fixture = os.path.join(here, "tests", "palette-fixture.json")
     golden = os.path.join(here, "tests", "opencode-theme.golden.sha256")
 
-    pal = read_palette(fixture)
+    pal = read_theme(fixture)
     theme, data = build_json(pal)
 
-    for idx in (0, 1, 4, 6, 15):
-        accent = pal["c"][idx] or pal["fg"]
-        chosen, _ = build_json(pal, idx)
+    for accent in (pal["c"][0], pal["c"][1], pal["accent"], pal["c"][6], pal["c"][15]):
+        chosen, _ = build_json(pal, accent)
         for mode in ("base", "dark"):
             selected = chosen[mode]["background"]["action"]["primary"]["$focused"]
             label = chosen[mode]["text"]["action"]["primary"]["$focused"]
             if selected != accent or label != pal["bg"]:
-                print(f"FAIL: {mode} accent {idx} override is wrong", file=sys.stderr)
+                print(f"FAIL: {mode} accent {accent} override is wrong", file=sys.stderr)
                 return 1
 
     digest = hashlib.sha256(data.encode("utf-8")).hexdigest()
@@ -617,18 +624,14 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1] in ("--self-test", "--update-golden"):
         return self_test(update=sys.argv[1] == "--update-golden")
 
-    pal_path = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/.cache/wal/colors.sh")
-    out_path = sys.argv[2] if len(sys.argv) > 2 else os.path.expanduser("~/.config/opencode/themes/pywal.json")
+    pal_path = sys.argv[1] if len(sys.argv) > 1 else default_theme_path()
+    out_path = sys.argv[2] if len(sys.argv) > 2 else os.path.expanduser("~/.config/opencode/themes/theme-system.json")
     try:
-        accent_index = int(sys.argv[3]) if len(sys.argv) > 3 else 4
-    except ValueError:
-        print("accent index must be an integer 0-15", file=sys.stderr)
+        pal = read_theme(pal_path)
+    except (OSError, ValueError) as exc:
+        print(f"opencode-theme: {exc}", file=sys.stderr)
         return 2
-    if not 0 <= accent_index <= 15:
-        print(f"accent index must be 0-15 (got {accent_index})", file=sys.stderr)
-        return 2
-    pal = read_palette(pal_path)
-    _, data = build_json(pal, accent_index)
+    _, data = build_json(pal)
     tmp = out_path + ".tmp"
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     with open(tmp, "w", encoding="utf-8") as f:

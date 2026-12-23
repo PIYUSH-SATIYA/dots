@@ -115,7 +115,7 @@ GridView {
 					id: status
 
 					anchors.centerIn: parent
-					text: tile.current ? "current" : (tile.modelData.action === "dynamic" ? "auto" : "sample")
+					text: tile.current ? "current" : "sample"
 					color: tile.current ? Colors.accent : Qt.alpha(Colors.foreground, 0.72)
 					font.family: Tui.font
 					font.pixelSize: 9

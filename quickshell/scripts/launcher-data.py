@@ -194,16 +194,6 @@ def current_theme():
         return ""
 
 
-def current_theme_mode():
-    path = os.path.join(home(), ".config/theme-system/mode")
-
-    try:
-        with open(path, encoding="utf-8") as handle:
-            return handle.read().strip()
-    except OSError:
-        return "static"
-
-
 def current_wallpaper():
     path = os.path.join(home(), ".config/theme-system/current-wallpaper")
 
@@ -236,7 +226,6 @@ def themes():
     entries = {}
     pattern = os.path.join(home(), ".config/themes/*/*.json")
     active_theme = current_theme()
-    dynamic = current_theme_mode() == "dynamic"
     active_wallpaper = current_wallpaper()
 
     for path in glob.glob(pattern):
@@ -248,25 +237,13 @@ def themes():
             "subtitle": "",
             "icon": "",
             "preview": theme_preview(name, active_wallpaper if name == active_theme else ""),
-            "current": not dynamic and name == active_theme,
+            "current": name == active_theme,
             "action": "theme",
             "arg": name,
             "search": name + " " + pretty,
         }
 
-    items = [entries[name] for name in sorted(entries, key=str.lower)]
-    items.append({
-        "kind": "theme",
-        "name": "Wallpaper Theme",
-        "subtitle": "colors adapt to current wallpaper",
-        "icon": "",
-        "preview": active_wallpaper if os.path.isfile(active_wallpaper) else "",
-        "current": dynamic,
-        "action": "dynamic",
-        "arg": "",
-        "search": "wallpaper theme dynamic",
-    })
-    return items
+    return [entries[name] for name in sorted(entries, key=str.lower)]
 
 
 def wallpapers():

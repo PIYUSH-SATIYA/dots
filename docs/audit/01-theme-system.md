@@ -1,5 +1,9 @@
 # 01 — Theme system: how it works and what is wrong
 
+> Historical audit (2026-12-07) of the pywal pipeline. Pywal and dynamic mode
+> have since been removed; see [`docs/theme-system.md`](../theme-system.md) for
+> the current static architecture.
+
 The theme system is a thin pipeline around **pywal**. pywal turns one colour
 source (a static theme JSON or a wallpaper) into a cache of colours; this repo
 then renders those colours into the formats each program expects, and asks

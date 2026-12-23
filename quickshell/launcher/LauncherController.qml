@@ -133,11 +133,6 @@ Item {
 				Quickshell.env("HOME") + "/.config/theme-system/set-theme.sh",
 				item.arg,
 			])
-		} else if (item.action === "dynamic") {
-			Quickshell.execDetached([
-				"bash",
-				Quickshell.env("HOME") + "/.config/theme-system/set-dynamic.sh",
-			])
 		} else if (item.action === "wallpaper") {
 			Quickshell.execDetached([
 				"bash",

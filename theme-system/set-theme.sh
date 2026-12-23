@@ -11,8 +11,8 @@ if [ -z "$THEME" ] || [ ! -f "$THEME_PATH" ]; then
   exit 1
 fi
 
-printf 'static\n' >"$STATE/mode"
 printf '%s\n' "$THEME" >"$STATE/current-theme"
+"$STATE/apply-theme.sh"
 
 # Not every theme needs a wallpaper directory. When one is missing (or empty)
 # still apply the theme's colours instead of aborting under `set -e`.
@@ -32,6 +32,4 @@ fi
 
 if [ -n "$FULL_PATH" ]; then
   "$STATE/set-wallpaper.sh" "$FULL_PATH"
-else
-  "$STATE/apply-theme.sh"
 fi

@@ -103,7 +103,6 @@ power-profiles-daemon
 powertop
 python
 python-bcc
-python-colorthief
 python-pip
 qt5-wayland
 qt5ct

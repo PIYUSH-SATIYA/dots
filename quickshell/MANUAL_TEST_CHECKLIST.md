@@ -114,7 +114,7 @@ Run the first two items after a full logout/relogin or reboot, not only after
 ### Layout and theme
 
 - [x] Bar height is 28px and reserves space.
-- [x] Bar background, separator, and text colors match the active pywal theme.
+- [x] Bar background, separator, and text colors match the active theme palette.
 - [x] Changing theme with `theme-system/refresh.sh` updates Quickshell colors.
 - [x] No stale legacy-shell visuals remain.
 - [x] Bar does not overlap the launcher, OSD, or notification center.
@@ -399,10 +399,10 @@ Run the first two items after a full logout/relogin or reboot, not only after
 - [ ] `/` does not block typing while `fd` runs.
 - [ ] `:` lists clipboard history and Enter copies the selected entry.
 - [ ] The copied clipboard item matches the selected entry.
-- [ ] `` ` `` lists static and dynamic themes and Enter applies the selected theme.
+- [ ] `` ` `` lists static themes and Enter applies the selected theme.
 - [ ] Theme selection updates the bar colors.
 - [ ] `!` lists wallpapers and Enter applies the selected wallpaper.
-- [ ] Wallpaper selection updates the desktop and theme colors.
+- [ ] Wallpaper selection updates the desktop and lockscreen; palette stays on the active theme.
 - [ ] `?` lists keybindings and Enter copies the selected keybind.
 - [ ] `.` lists symbols and Enter copies the selected glyph.
 - [ ] `=` evaluates an expression and Enter copies the result.
@@ -561,7 +561,7 @@ Add one block per failure.
 
 ### Visual observations
 
-- Theme/pywal inconsistencies:
+- Theme inconsistencies:
 - Bar alignment or spacing issues:
 - Launcher/OSD/notification-center overlap:
 - Text truncation or missing icons:
