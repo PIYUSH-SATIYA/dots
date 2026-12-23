@@ -379,6 +379,7 @@ Run the first two items after a full logout/relogin or reboot, not only after
 - [ ] Activating a result closes the launcher.
 - [ ] The launcher does not freeze while catalog data reloads.
 - [ ] Empty and failed queries show a useful message.
+- [ ] Enter on a non-empty query with no results opens a Google search in Chromium.
 - [ ] Stale results from a previous query do not replace newer results.
 
 ### Calculator regression
