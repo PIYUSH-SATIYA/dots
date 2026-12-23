@@ -44,7 +44,7 @@ PanelWindow {
 				required property var modelData
 
 				width: toastColumn.width
-				notification: modelData
+				entry: modelData
 				popup: true
 			}
 		}

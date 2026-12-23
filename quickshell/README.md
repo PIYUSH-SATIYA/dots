@@ -11,7 +11,7 @@ quickshell/
 │   ├── Stats.qml              # singleton, CPU/mem/temp/volume/brightness
 │   ├── Osd.qml                # singleton, OSD state + volume/brightness writes
 │   ├── LauncherHub.qml        # singleton, launcher open/mode/query
-│   ├── NotificationHub.qml    # singleton, tracked notifications/toasts/DND
+│   ├── NotificationHub.qml    # singleton, notification history/toasts/DND
 │   ├── Tui.qml                # singleton, TUI font/row tokens
 │   └── SystemMetrics.qml      # bar stats collection
 ├── common/                    # shared widgets
