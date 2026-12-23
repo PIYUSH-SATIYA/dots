@@ -335,7 +335,7 @@ Scope {
 
 					ListView {
 						anchors.fill: parent
-						model: NotificationHub.tracked.slice().reverse()
+						model: NotificationHub.history.slice()
 						spacing: 8
 						clip: true
 						boundsBehavior: Flickable.StopAtBounds
@@ -344,7 +344,7 @@ Scope {
 							required property var modelData
 
 							width: ListView.view.width
-							notification: modelData
+							entry: modelData
 						}
 					}
 

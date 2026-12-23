@@ -256,12 +256,12 @@ Run the first two items after a full logout/relogin or reboot, not only after
 - [x] A normal notification appears top-right below the bar.
 - [x] A low-urgency notification uses the low timeout.
 - [x] A critical notification does not auto-expire.
-- [x] Toasts stack newest-first.
+- [x] Toasts stack oldest-first (FIFO); the newest five are kept.
 - [x] More than five toasts keeps only the newest five.
 - [x] The default action runs when the toast is clicked.
 - [x] Action buttons run the correct action.
 - [x] The close button dismisses the toast.
-- [x] Expired notifications disappear from toasts and remain tracked as configured.
+- [x] Expired notifications disappear from toasts and remain stored in the notification center.
 - [x] Notification images render correctly.
 - [x] Long summary/body text wraps or elides correctly.
 - [x] Notifications are not shown while DND is enabled.
@@ -276,13 +276,16 @@ Run the first two items after a full logout/relogin or reboot, not only after
 - [x] `SUPER+SHIFT+COMMA` toggles the center.
 - [x] Escape closes the center.
 - [x] The close button closes the center.
-- [x] The center lists notifications newest-first.
+- [x] The center lists notifications oldest-first.
+- [ ] Each notification in the center shows its arrival timestamp.
 - [x] Empty state shows `No Notifications`.
 - [x] The count reflects tracked notifications.
-- [x] Clear All dismisses all tracked notifications.
+- [x] Clear All removes active and expired notifications from the notification center.
 - [x] DND button toggles state and updates the bell.
-- [x] `SUPER+CTRL+COMMA` closes the latest notification.
-- [x] `SUPER+SHIFT+CTRL+COMMA` clears all notifications.
+- [x] `SUPER+CTRL+COMMA` closes the oldest stored notification and removes it from the center.
+- [x] `SUPER+SHIFT+CTRL+COMMA` clears all notifications from the center.
+- [ ] A notification that times out remains visible in the center until explicitly closed.
+- [ ] Clicking the close button on a timed-out notification removes it from the center.
 - [x] `SUPER+ALT+COMMA` toggles DND.
 - [x] Center height fits on screen and scrolls when needed.
 - [x] The center does not steal focus unexpectedly.
