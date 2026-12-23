@@ -99,16 +99,6 @@ def load_theme(name):
     # different from title and main_fg.
     hi_fg = pick_highlight(palette, background, title, foreground)
 
-    unselected_bg = blend(background, foreground, 92)
-    unselected_fg = ensure_contrast(foreground, unselected_bg, 4.5)
-    gum = {
-        "prompt_fg": foreground,
-        "selected_fg": selection_foreground,
-        "selected_bg": selection_background,
-        "unselected_fg": unselected_fg,
-        "unselected_bg": unselected_bg,
-    }
-
     return {
         "path": path,
         "bg": background,
@@ -123,7 +113,6 @@ def load_theme(name):
         "muted": muted,
         "semantic": semantic,
         "hi_fg": hi_fg,
-        "gum": gum,
     }
 
 
@@ -276,7 +265,6 @@ def render_artifacts(theme):
     muted = theme["muted"]
     semantic = theme["semantic"]
     hi_fg = theme["hi_fg"]
-    gum = theme["gum"]
 
     gtk = [
         f"@define-color foreground {fg};",
@@ -303,13 +291,6 @@ def render_artifacts(theme):
         f'\tactive = "rgba({bg[1:]}ff)",\n'
         f'\tactive_alt = "rgba({accent[1:]}ff)",\n'
         f'\tinactive = "rgba({dim[1:]}aa)",\n'
-        "\tgum = {\n"
-        f'\t\tprompt_fg = "{gum["prompt_fg"]}",\n'
-        f'\t\tselected_fg = "{gum["selected_fg"]}",\n'
-        f'\t\tselected_bg = "{gum["selected_bg"]}",\n'
-        f'\t\tunselected_fg = "{gum["unselected_fg"]}",\n'
-        f'\t\tunselected_bg = "{gum["unselected_bg"]}",\n'
-        "\t},\n"
         "}\n"
     )
 

@@ -63,7 +63,7 @@ Semantic mapping:
 | --- | --- |
 | `special.background` / `foreground` / `cursor` | GTK, kitty, btop, Hyprland, hyprlock, Quickshell, OpenCode |
 | `special.accent` | Hyprland active gradient, btop title (clamped to 3:1 if needed), OpenCode selected option, Quickshell accent |
-| `special.selection_background` / `selection_foreground` | GTK selected rows, kitty selection, btop selected rows/banners, gum confirm, `palette.json` |
+| `special.selection_background` / `selection_foreground` | GTK selected rows, kitty selection, btop selected rows/banners, `palette.json` |
 | `colors.color0..color15` | ANSI palette for kitty/Hyprland/hyprlock/btop/GTK/Quickshell/OpenCode |
 
 ### Readability-derived tokens
@@ -95,10 +95,6 @@ set of contrast-checked tokens without altering the source JSON or the raw ANSI
   resolved to `color4`, so every shortcut hint was the same colour as its label.
 - `btop` process pause/follow/banner colours are emitted explicitly with the
   checked selection pair instead of falling back to btop's unrelated defaults.
-- `gum` confirm pairs: `hyprland.lua` exports prompt/selected/unselected
-  foreground and background hex values. `hypr/looknfeel.lua` passes them to
-  `GUM_CONFIRM_*` instead of hardcoded ANSI indices that rendered black-on-black
-  in themes where `color0` and `color8` collide.
 
 `colors-gtk.css` and `colors-kitty.conf` are rendered from these fields;
 `palette.json` keeps the `{ "special": {…}, "colors": {…} }` shape Quickshell's

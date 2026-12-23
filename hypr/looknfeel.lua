@@ -209,14 +209,3 @@ hl.config({
 		inactive_timeout = 1,
 	},
 })
-
--- Style Gum confirm from the generated theme colours. The old ANSI-slot
--- pairing (foreground 0 on background 8) became invisible in themes where
--- color0 and color8 collide, so render.py provides contrast-checked pairs.
-local gum = type(theme.gum) == "table" and theme.gum or {}
-
-hl.env("GUM_CONFIRM_PROMPT_FOREGROUND", gum.prompt_fg or 6)
-hl.env("GUM_CONFIRM_SELECTED_FOREGROUND", gum.selected_fg or 0)
-hl.env("GUM_CONFIRM_SELECTED_BACKGROUND", gum.selected_bg or 2)
-hl.env("GUM_CONFIRM_UNSELECTED_FOREGROUND", gum.unselected_fg or 0)
-hl.env("GUM_CONFIRM_UNSELECTED_BACKGROUND", gum.unselected_bg or 8)

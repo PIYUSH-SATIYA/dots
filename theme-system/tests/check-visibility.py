@@ -3,8 +3,8 @@
 
 Every theme is rendered in memory and checked for the contrast collisions that
 caused real UI problems: btop shortcut letters matching button labels, selected
-rows matching the background, unreadable selections/status colours, invisible
-muted text, and gum confirm buttons with foreground == background.
+rows matching the background, unreadable selections/status colours, and
+invisible muted text.
 
 Run: python3 theme-system/tests/check-visibility.py
 """
@@ -119,23 +119,6 @@ def check_theme(name):
     for key in ("warning", "error", "success"):
         ratio(derived[key], special["background"], 3.0, f"palette {key}")
 
-    # Hyprland gum confirm env pairings.
-    hyprland = art["hyprland.lua"]
-    gum = {}
-    for key in ("prompt_fg", "selected_fg", "selected_bg", "unselected_fg", "unselected_bg"):
-        match = re.search(rf'{key} = "([^"]+)"', hyprland)
-        if match:
-            gum[key] = match.group(1)
-        else:
-            failures.append(f"hyprland.lua missing gum.{key}")
-    if len(gum) == 5:
-        ratio(gum["prompt_fg"], special["background"], 4.5, "gum prompt text")
-        ratio(gum["selected_fg"], gum["selected_bg"], 4.5, "gum selected text")
-        ratio(gum["selected_bg"], special["background"], 1.5, "gum selected button")
-        ratio(gum["unselected_fg"], gum["unselected_bg"], 4.5, "gum unselected text")
-        ratio(gum["unselected_bg"], special["background"], 1.1, "gum unselected button")
-        distinct(gum["selected_bg"], gum["unselected_bg"], 35, "gum selected vs unselected")
-
     # hyprlock check/fail colours.
     hyprlock = art["hyprlock.conf"]
     lock_vars = {}
@@ -162,18 +145,6 @@ def check_wiring():
         failures.append("hypr/hyprlock.conf must use check_color = $success")
     if not re.search(r"^\s*fail_color\s*=\s*\$error\s*$", hyprlock, re.MULTILINE):
         failures.append("hypr/hyprlock.conf must use fail_color = $error")
-
-    looknfeel = (REPO / "hypr" / "looknfeel.lua").read_text(encoding="utf-8")
-    gum_keys = {
-        "GUM_CONFIRM_PROMPT_FOREGROUND": "prompt_fg",
-        "GUM_CONFIRM_SELECTED_FOREGROUND": "selected_fg",
-        "GUM_CONFIRM_SELECTED_BACKGROUND": "selected_bg",
-        "GUM_CONFIRM_UNSELECTED_FOREGROUND": "unselected_fg",
-        "GUM_CONFIRM_UNSELECTED_BACKGROUND": "unselected_bg",
-    }
-    for env, key in gum_keys.items():
-        if not re.search(rf'hl\.env\("{env}",\s*gum\.{key}\s+or\s+[^)]+\)', looknfeel):
-            failures.append(f"hypr/looknfeel.lua must pass gum.{key} to {env}")
 
     colors_qml = (REPO / "quickshell" / "services" / "Colors.qml").read_text(encoding="utf-8")
     if "property var derived: ({})" not in colors_qml:
