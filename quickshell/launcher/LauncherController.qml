@@ -88,7 +88,34 @@ Item {
 	}
 
 	function activateSelected() {
-		root.activate(root.results[root.selected])
+		const item = root.results[root.selected]
+
+		if (root.results.length > 0) {
+			root.activate(item)
+			return
+		}
+
+		const query = root.effectiveQuery.trim()
+
+		if (!query)
+			return
+
+		// Remote modes briefly have no results while fd/qalc is still running.
+		if (root.remoteMode && (root.queryBusy || root.queryPending || searchTimer.running))
+			return
+
+		// Local catalogs also start empty until launcher-data.py finishes.
+		if (!root.remoteMode && !root.specialMode && !root.catalogLoaded)
+			return
+
+		if (root.message)
+			return
+
+		Quickshell.execDetached([
+			"chromium",
+			"https://www.google.com/search?q=" + encodeURIComponent(query),
+		])
+		root.close()
 	}
 
 	function copyText(value) {
