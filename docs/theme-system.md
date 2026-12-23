@@ -62,13 +62,48 @@ Semantic mapping:
 | Source | Used for |
 | --- | --- |
 | `special.background` / `foreground` / `cursor` | GTK, kitty, btop, Hyprland, hyprlock, Quickshell, OpenCode |
-| `special.accent` | Hyprland active gradient, btop title, OpenCode selected option, Quickshell accent |
-| `special.selection_background` / `selection_foreground` | GTK selected rows, kitty selection, `palette.json` |
+| `special.accent` | Hyprland active gradient, btop title (clamped to 3:1 if needed), OpenCode selected option, Quickshell accent |
+| `special.selection_background` / `selection_foreground` | GTK selected rows, kitty selection, btop selected rows/banners, gum confirm, `palette.json` |
 | `colors.color0..color15` | ANSI palette for kitty/Hyprland/hyprlock/btop/GTK/Quickshell/OpenCode |
 
-`colors-gtk.css` and `colors-kitty.conf` are rendered from these fields directly;
+### Readability-derived tokens
+
+Some raw palette values are valid for syntax highlighting but hide controls in
+interactive UIs (for example, comment `color8` can be nearly identical to the
+background, or `selection_foreground` can be unreadable on
+`selection_background`). `render.py` therefore derives a small, deterministic
+set of contrast-checked tokens without altering the source JSON or the raw ANSI
+`color0..color15` values:
+
+- `title`: `special.accent`, nudged toward black/white only when it is below a
+  3:1 contrast ratio against `special.background`.
+- `selection_background` / `selection_foreground`: the selected row is kept at
+  least 1.5:1 above the page background and its text at least 4.5:1 against the
+  selection fill. This changes e.g. miasma and matte-black selections where the
+  declared pair was unreadable or invisible.
+- `dim`: `colors.color8` nudged to at least 2.2:1 against both `background` and
+  `color0`. Used for borders, btop boxes/inactive text, and low-emphasis marks.
+- `muted`: `colors.color8` nudged to at least 4.5:1 against `background` and
+  3.5:1 against `color0`. Used for secondary text in Quickshell.
+- `semantic.error` / `warning` / `success`: selected from the palette by hue,
+  saturation, and contrast instead of blindly trusting ANSI slots 1/3/2 (some
+  themes place yellow or grey in those slots). Used for GTK semantic colours,
+  Quickshell status colours, and hyprlock success/fail feedback.
+- `hi_fg` (btop only): a palette colour at least 4.5:1 against `main_bg` and
+  visibly distinct from both `title` and `main_fg`. btop draws keyboard shortcut
+  letters with `hi_fg` directly beside button labels in `title`; previously both
+  resolved to `color4`, so every shortcut hint was the same colour as its label.
+- `btop` process pause/follow/banner colours are emitted explicitly with the
+  checked selection pair instead of falling back to btop's unrelated defaults.
+- `gum` confirm pairs: `hyprland.lua` exports prompt/selected/unselected
+  foreground and background hex values. `hypr/looknfeel.lua` passes them to
+  `GUM_CONFIRM_*` instead of hardcoded ANSI indices that rendered black-on-black
+  in themes where `color0` and `color8` collide.
+
+`colors-gtk.css` and `colors-kitty.conf` are rendered from these fields;
 `palette.json` keeps the `{ "special": {…}, "colors": {…} }` shape Quickshell's
-`Colors.qml` already reads. Chromium keeps the existing 60/40 blend of
+`Colors.qml` already reads and adds a `derived` object (`muted`, `dim`,
+`error`, `warning`, `success`). Chromium keeps the existing 60/40 blend of
 `background` and `color8` for the browser toolbar.
 
 ## Files
@@ -110,16 +145,22 @@ plugin, watcher, highlight-relinking hook, or mode branch in Neovim.
 
 ```sh
 python3 theme-system/opencode-theme.py --self-test
+python3 theme-system/tests/check-visibility.py
 python3 -m py_compile theme-system/render.py theme-system/opencode-theme.py \
   quickshell/scripts/launcher-data.py
 bash -n theme-system/*.sh
+luac -p hypr/looknfeel.lua
+qmllint quickshell/services/Colors.qml
 bash theme-system/apply-theme.sh
 ```
 
 `render.py <theme>` is deterministic: running it twice for any theme produces
-byte-identical generated files. `render.py` warns when the installed `opencode`
-version differs from `theme-system/opencode-version`, or when
-`opencode/cli.json` does not select `theme-system`.
+byte-identical generated files. `check-visibility.py` renders every theme in
+memory, checks the consumer config wiring, and fails if any contrast/visibility
+guarantee above regresses. `render.py`
+warns when the installed `opencode` version differs from
+`theme-system/opencode-version`, or when `opencode/cli.json` does not select
+`theme-system`.
 
 ## Differences from Omarchy
 
@@ -166,3 +207,8 @@ colours. This repo deliberately keeps a smaller version:
     "Wallpaper Theme" tile, `set-dynamic.sh`, `python-pywal`,
     `python-haishoku`, and `python-colorthief` manifests were removed. Changing
     wallpapers only changes the wallpaper and lockscreen.
+11. **Readability over raw token fidelity**: Omarchy templates consume theme
+    tokens mostly verbatim; here `render.py` applies small contrast corrections
+    and semantic selection where a raw palette value would hide a control. The
+    theme JSON remains the source of truth, and raw ANSI palette values are
+    still emitted unchanged for terminals.

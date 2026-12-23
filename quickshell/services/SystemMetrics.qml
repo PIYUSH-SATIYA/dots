@@ -57,7 +57,7 @@ Row {
 						width: parent.width
 						height: Math.max(3, 18 * Math.max(0, Math.min(100, modelData)) / 100)
 						radius: 3
-						color: modelData >= 90 ? Colors.color1 : (modelData >= 65 ? Colors.color11 : Qt.alpha(Colors.foreground, 0.62))
+						color: modelData >= 90 ? Colors.error : (modelData >= 65 ? Colors.warning : Qt.alpha(Colors.foreground, 0.62))
 					}
 				}
 			}
@@ -156,7 +156,7 @@ Row {
 								width: coreBar.width * Math.max(0, Math.min(100, modelData)) / 100
 								height: parent.height
 								radius: parent.radius
-								color: modelData >= 90 ? Colors.color2 : (modelData >= 65 ? Colors.warning : Colors.accent)
+								color: modelData >= 90 ? Colors.error : (modelData >= 65 ? Colors.warning : Colors.accent)
 							}
 						}
 
@@ -179,19 +179,19 @@ Row {
 	BarChunk {
 		text: "CPU " + Stats.cpu + "%"
 		fontSize: 13
-		color: Stats.cpu >= 90 ? Colors.color1 : (Stats.cpu >= 65 ? Colors.color11 : Qt.alpha(Colors.foreground, 0.66))
+		color: Stats.cpu >= 90 ? Colors.error : (Stats.cpu >= 65 ? Colors.warning : Qt.alpha(Colors.foreground, 0.66))
 	}
 
 	BarChunk {
 		text: "MEM " + Stats.memUsed.toFixed(1) + "G"
 		fontSize: 13
-		color: Stats.memPct >= 90 ? Colors.color1 : (Stats.memPct >= 65 ? Colors.color11 : Qt.alpha(Colors.foreground, 0.66))
+		color: Stats.memPct >= 90 ? Colors.error : (Stats.memPct >= 65 ? Colors.warning : Qt.alpha(Colors.foreground, 0.66))
 	}
 
 	BarChunk {
 		text: root.temperatureIcon(Stats.temp) + " " + Stats.temp + "°"
 		fontSize: 13
-		color: Stats.temp >= 80 ? Colors.color1 : (Stats.temp >= 65 ? Colors.color11 : Qt.alpha(Colors.foreground, 0.66))
+		color: Stats.temp >= 80 ? Colors.error : (Stats.temp >= 65 ? Colors.warning : Qt.alpha(Colors.foreground, 0.66))
 	}
 
 	BarChunk {

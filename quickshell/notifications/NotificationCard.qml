@@ -26,7 +26,7 @@ Rectangle {
 
 		width: 3
 		radius: root.popup ? 0 : 1.5
-		color: root.critical ? Colors.color1 : (root.low ? Colors.muted : Colors.accent)
+		color: root.critical ? Colors.error : (root.low ? Colors.muted : Colors.accent)
 	}
 
 	MouseArea {
@@ -103,7 +103,7 @@ Rectangle {
 				Text {
 					anchors.centerIn: parent
 					text: "󰅖"
-					color: closeMouse.containsMouse ? Colors.color1 : Colors.muted
+					color: closeMouse.containsMouse ? Colors.error : Colors.muted
 					font.family: "CaskaydiaCove Nerd Font Propo"
 					font.pixelSize: 14
 				}

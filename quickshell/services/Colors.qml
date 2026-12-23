@@ -9,6 +9,7 @@ Singleton {
 
 	readonly property var palette: themeData.colors ? themeData.colors : ({})
 	readonly property var specialColors: themeData.special ? themeData.special : ({})
+	readonly property var derivedColors: themeData.derived ? themeData.derived : ({})
 
 	// A short, change-triggered crossfade makes a theme switch feel cohesive.
 	// Behaviors do nothing while the watched palette is unchanged.
@@ -53,10 +54,10 @@ Singleton {
 	Behavior on color15 { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
 	readonly property color accent: root.specialColors.accent ? root.specialColors.accent : root.color4
-	readonly property color muted: color8
-	readonly property color warning: color3
-	readonly property color error: color1
-	readonly property color success: color2
+	readonly property color muted: root.derivedColors.muted ? root.derivedColors.muted : color8
+	readonly property color warning: root.derivedColors.warning ? root.derivedColors.warning : color3
+	readonly property color error: root.derivedColors.error ? root.derivedColors.error : color1
+	readonly property color success: root.derivedColors.success ? root.derivedColors.success : color2
 	readonly property color blue: color4
 	readonly property color workspace: color7
 	readonly property color separator: Qt.alpha(muted, 0.35)
@@ -72,6 +73,7 @@ Singleton {
 			id: themeData
 			property var colors: ({})
 			property var special: ({})
+			property var derived: ({})
 		}
 	}
 }

@@ -164,7 +164,7 @@ Scope {
 						Text {
 							anchors.centerIn: parent
 							text: "󰅖"
-							color: closeMouse.containsMouse ? Colors.color1 : Colors.muted
+							color: closeMouse.containsMouse ? Colors.error : Colors.muted
 							font.family: "CaskaydiaCove Nerd Font Propo"
 							font.pixelSize: 16
 						}
@@ -392,14 +392,14 @@ Scope {
 						width: clearLabel.implicitWidth + 20
 						height: 28
 						radius: 6
-						color: clearMouse.containsMouse ? Qt.alpha(Colors.color1, 0.2) : Qt.alpha(Colors.foreground, 0.08)
+						color: clearMouse.containsMouse ? Qt.alpha(Colors.error, 0.2) : Qt.alpha(Colors.foreground, 0.08)
 
 						Text {
 							id: clearLabel
 
 							anchors.centerIn: parent
 							text: "Clear All"
-							color: clearMouse.containsMouse ? Colors.color1 : Colors.foreground
+							color: clearMouse.containsMouse ? Colors.error : Colors.foreground
 							font.family: "CaskaydiaCove Nerd Font Propo"
 							font.pixelSize: 11
 							font.weight: Font.DemiBold
