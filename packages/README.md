@@ -74,7 +74,15 @@ Run `pkg tui` or use the Hyprland keybind `SUPER + CTRL + P`, which opens
 in `hypr/binds/apps.lua`).
 
 Modes: `explicit` (default), `orphans` (`pacman -Qdtq` / `-Qdttq`), `experiments`,
-and `drift`. The TUI header always shows the key hints:
+and `drift`.
+
+Layout: a compact package-name list on top, search below the list, and the
+selected package’s details below the search line. Details show a concise
+`pacman -Qi` summary (version, source, reason, description, size, install date,
+dependencies, required-by, optional-for), experiment log status, reverse
+dependencies when relevant, removal preview, and manifest entry.
+
+Run `pkg tui -h` or press `Alt-h` inside the TUI to show these keybindings:
 
 | Key | Action |
 | --- | --- |
@@ -84,12 +92,10 @@ and `drift`. The TUI header always shows the key hints:
 | `Alt-k` | Keep/adopt selected package(s) as explicit |
 | `Alt-n` | Add/edit experiment note for highlighted package |
 | `Alt-s` | Sync manifests with live explicit package sets |
+| `Alt-h` | Show TUI help/keybindings |
 | `Ctrl-r` | Refresh the current list |
 | `Alt-1..4` | Switch modes: explicit / orphans / experiments / drift |
 | `Esc` | Quit TUI |
-
-The preview pane shows `pacman -Qi`, reverse dependencies (`pactree -r`), the
-removal closure (`pacman -Rsp --print`), and manifest/log details.
 
 ## Fresh machine
 

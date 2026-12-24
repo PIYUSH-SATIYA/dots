@@ -78,7 +78,7 @@ hl.window_rule({
 		class = "^(floating_pkg_tui)$",
 	},
 	float = true,
-	size = { 1100, 680 },
+	size = { 900, 560 },
 	center = true,
 })
 
