@@ -8,16 +8,8 @@
 
 hl.bind(
 	"Print",
-	hl.dsp.exec_cmd("grimblast copy area && notify-send 'Shot captured and copied'"),
-	{ description = "Capture selected screenshot and copy to clipboard" }
-)
-
-hl.bind(
-	"SHIFT + Print",
-	hl.dsp.exec_cmd(
-		"grimblast --freeze copysave area ~/Pictures/screenshots/$(date +%Y-%m-%d_%H-%M-%S).png && notify-send 'Shot captured and saved'"
-	),
-	{ description = "Capture selected screenshot and save to file" }
+	hl.dsp.exec_cmd("hyprscreenshot -o ~/Pictures/screenshots --notify"),
+	{ description = "Capture screenshot with hyprscreenshot (Ctrl+C copy, Ctrl+S save, Enter copy+save)" }
 )
 
 -- Screen record
