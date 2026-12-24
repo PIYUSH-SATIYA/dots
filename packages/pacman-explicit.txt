@@ -20,7 +20,6 @@ btop
 chromium
 cifs-utils
 cliphist
-cloudflared
 cmake
 cmatrix
 cowsay
@@ -30,6 +29,7 @@ docker-compose
 dosfstools
 dust
 efibootmgr
+exiv2
 eza
 fastfetch
 fd
@@ -41,6 +41,7 @@ gdb
 git
 git-delta
 gnome-calculator
+grim
 grub
 htop
 hypridle
@@ -54,6 +55,7 @@ intel-media-driver
 intel-ucode
 inter-font
 iwd
+jq
 kitty
 kvantum
 less
@@ -102,8 +104,8 @@ playerctl
 power-profiles-daemon
 powertop
 python
-python-bcc
 python-pip
+python-pipx
 qt5-wayland
 qt5ct
 qt6-wayland
@@ -111,8 +113,9 @@ qt6ct
 quickshell
 reflector
 ripgrep
-rsync
+rtkit
 rust
+slurp
 smbclient
 sof-firmware
 starship
@@ -120,12 +123,11 @@ steam
 stress
 sudo
 switcheroo-control
-tailscale
-tcpdump
-traceroute
+telegram-desktop
 tree
 ttf-cascadia-code-nerd
 ttf-dejavu
+ttf-nerd-fonts-symbols
 unrar
 unzip
 usbutils
@@ -187,7 +189,5 @@ xorg-xwd
 xorg-xwininfo
 xorg-xwud
 yazi
-zathura
-zathura-pdf-poppler
 zip
 zoxide

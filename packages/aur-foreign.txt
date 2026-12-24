@@ -1,5 +1,6 @@
 antigravity-ide
-grimblast-git
+hypriv
+hyprscreenshot
 libva-nvidia-driver-git
 localsend-bin
 neovim-remote
@@ -7,4 +8,5 @@ peaclock
 ps_mem
 smem
 visual-studio-code-bin
+wrk
 yay
