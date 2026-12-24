@@ -76,8 +76,9 @@ in `hypr/binds/apps.lua`).
 Modes: `explicit` (default), `orphans` (`pacman -Qdtq` / `-Qdttq`), `experiments`,
 and `drift`.
 
-Layout: a compact package-name list on top, search below the list, and the
-selected package’s details below the search line. Details show a concise
+Layout: a compact package-name list on top, search below the list, the
+selected package’s details below the search line, and a one-line shortcut strip
+along the bottom. Details show a concise
 `pacman -Qi` summary (version, source, reason, description, size, install date,
 dependencies, required-by, optional-for), experiment log status, reverse
 dependencies when relevant, removal preview, and manifest entry.

@@ -193,7 +193,7 @@ Keybindings:
 
 Layout:
   Package names on top, search below the list, details of the selected package
-  below the search line.
+  below the search line, and a one-line shortcut strip along the bottom.
 
 Notes:
   - Press Alt-h inside the TUI to redisplay these keybindings.
@@ -783,6 +783,10 @@ cmd_tui() {
 				--preview-window="down:55%:wrap:border-rounded" \
 				--preview-label=" details " \
 				--preview-label-pos=2 \
+				--footer=" Enter pick· Alt-r rm· Alt-d dep· Alt-k keep· Alt-n note· Alt-s sync· Alt-h help· Esc quit " \
+				--footer-border=rounded \
+				--footer-label=" keys " \
+				--footer-label-pos=2 \
 				--expect="alt-r,alt-d,alt-k,alt-n,alt-s,alt-h,alt-1,alt-2,alt-3,alt-4,ctrl-r" \
 				<"$rows"
 		)"
