@@ -1,0 +1,898 @@
+#!/usr/bin/env bash
+# Package manifest + cleanup helper for this Arch/Hyprland dotfiles repo.
+#
+# Maintains packages/pacman-explicit.txt and packages/aur-foreign.txt as the
+# live desired-state list of explicitly installed packages, keeps temporary
+# experiments out of those manifests via a local experiment log, and provides
+# an fzf audit/cleanup TUI.
+
+set -euo pipefail
+
+SELF="$(readlink -f -- "${BASH_SOURCE[0]}")"
+PACKAGES_DIR="$(dirname -- "$SELF")"
+REPO_DIR="$(dirname -- "$PACKAGES_DIR")"
+MANIFEST_NATIVE="$PACKAGES_DIR/pacman-explicit.txt"
+MANIFEST_FOREIGN="$PACKAGES_DIR/aur-foreign.txt"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/pkg"
+EXPERIMENTS="$STATE_DIR/experiments.tsv"
+
+PROTECTED_PACKAGES=(
+	base
+	base-devel
+	linux
+	linux-lts
+	linux-zen
+	linux-hardened
+	linux-firmware
+	systemd
+	pacman
+	glibc
+	filesystem
+	bash
+	coreutils
+	util-linux
+	sudo
+	polkit
+	hyprland
+	quickshell
+	wayland
+	xdg-desktop-portal-hyprland
+	networkmanager
+	pipewire
+	wireplumber
+)
+
+die() {
+	printf 'pkg: %s\n' "$*" >&2
+	exit 1
+}
+
+now_date() {
+	date +%F
+}
+
+future_date() {
+	local days="$1"
+	date -d "+${days} days" +%F
+}
+
+require_cmd() {
+	command -v "$1" >/dev/null 2>&1 || die "required command not found: $1"
+}
+
+as_root() {
+	if [[ -t 0 ]]; then
+		sudo "$@"
+	else
+		command -v pkexec >/dev/null 2>&1 || die "need sudo or pkexec for root operation"
+		pkexec "$@"
+	fi
+}
+
+ensure_state_dir() {
+	mkdir -p "$STATE_DIR"
+	if [[ ! -f "$EXPERIMENTS" ]]; then
+		printf '# installed_at\treview_after\tpackage\tnote\n' >"$EXPERIMENTS"
+	fi
+}
+
+is_installed() {
+	pacman -Qq "$1" >/dev/null 2>&1
+}
+
+is_explicit() {
+	pacman -Qe "$1" >/dev/null 2>&1
+}
+
+is_protected() {
+	local pkg="$1" p
+	for p in "${PROTECTED_PACKAGES[@]}"; do
+		[[ "$pkg" == "$p" ]] && return 0
+	done
+	return 1
+}
+
+check_protected() {
+	local pkg
+	for pkg in "$@"; do
+		if is_protected "$pkg"; then
+			die "refusing to modify protected package: $pkg"
+		fi
+	done
+}
+
+usage() {
+	cat <<'EOF'
+pkg — Arch package manifests, temp experiments, and cleanup helper
+
+Usage:
+  pkg <command> [options] [packages...]
+  pkg -h | --help
+
+Commands:
+  add <pkg>...                 Install permanently (official repo via pacman,
+                               foreign/AUR via yay), mark explicit, sync manifests
+  try [options] <pkg>...       Install as a temporary experiment (marked as an
+                               implicit dependency, excluded from manifests) and
+                               log a review date
+  keep <pkg>...                Adopt an experiment: mark explicit, remove log
+                               entries, sync manifests
+  asdep <pkg>...               Mark package(s) as dependency (cleanup candidate),
+                               removing them from explicit manifests
+  rm [options] <pkg>...        Preview removal closure with pacman -Rsp --print,
+                               confirm, remove with pacman -Rns, sync manifests
+  sync                         Reconcile both manifests with live explicit
+                               package sets (shows a diff before writing)
+  check                        Show drift between live explicit packages and
+                               manifests; exits 1 when drift exists
+  expire                       List experiment entries whose review date is due
+  note <pkg> <text...>         Add/update the note for an experiment entry
+  tui [mode]                   Open the fzf audit/cleanup interface
+                               Modes: explicit (default), orphans, experiments,
+                               drift
+  help, -h, --help             Show this help
+
+Options:
+  -h, --help                   Show help (also works after a command)
+  -y, --yes                    Skip confirmation prompt for "rm"
+  --days N                     Review interval for "try" (default: 14 days)
+  --note TEXT                  Note stored with "try" experiment entries
+
+Safety:
+  - "rm" never uses pacman -Rc (cascade) or -Rss (which can remove explicit
+    dependencies). It refuses protected core/session packages and aborts if
+    pacman reports that removal would break dependencies.
+  - Optional dependencies are not enforced by pacman. "rm" warns when a target
+    is listed as "Optional For" another installed package.
+  - "rm" uses -Rns, which removes package config files instead of saving them
+    as .pacsave. Check "pacman -Qi <pkg>" first if you need custom config.
+  - Manifests contain explicit top-level packages only; dependencies are
+    resolved by pacman on bootstrap.
+
+TUI keybindings (also shown in the TUI header):
+  Enter        Print selected package names and exit
+  Alt-r        Remove selected package(s) with preview + confirmation
+  Alt-d        Mark selected package(s) as dependency (cleanup candidate)
+  Alt-k        Keep/adopt selected package(s) as explicit
+  Alt-n        Add/edit experiment note for the highlighted package
+  Alt-s        Sync manifests with live explicit package sets
+  Ctrl-r       Refresh the current list
+  Alt-1..4     Switch modes: explicit / orphans / experiments / drift
+  Esc          Quit TUI
+
+Files:
+  packages/pacman-explicit.txt   Explicit native packages (pacman -Qqen)
+  packages/aur-foreign.txt       Explicit foreign/AUR packages (pacman -Qqem)
+  ~/.local/state/pkg/experiments.tsv
+                                 Machine-local temporary experiment log
+EOF
+}
+
+tui_usage() {
+	cat <<'EOF'
+pkg tui [mode]
+
+Modes:
+  explicit      Explicit native + foreign packages (default)
+  orphans       True orphans (pacman -Qdtq) and optional-only candidates
+  experiments   Active entries from ~/.local/state/pkg/experiments.tsv
+  drift         Installed vs manifest differences
+
+Keybindings:
+  Enter        Print selected package name(s) and exit
+  Alt-r        Remove selected package(s) (preview + confirmation)
+  Alt-d        Mark selected package(s) as dependency
+  Alt-k        Mark selected package(s) explicit / adopt
+  Alt-n        Edit experiment note for highlighted package
+  Alt-s        Sync manifests from live explicit package sets
+  Ctrl-r       Refresh list
+  Alt-1..4     Switch modes: explicit / orphans / experiments / drift
+  Esc          Quit
+
+Notes:
+  - The TUI header always shows the key hints.
+  - "Enter" prints package names so the TUI can also serve as an fzf picker.
+  - Experiment entries reaching their review date show status DUE.
+EOF
+}
+
+# ---------------------------------------------------------------------------
+# Experiment log helpers (TSV: installed_at, review_after, package, note)
+# ---------------------------------------------------------------------------
+
+log_remove_pkg() {
+	local pkg="$1" tmp
+	[[ -f "$EXPERIMENTS" ]] || return 0
+	tmp="$(mktemp "$STATE_DIR/exp.XXXXXX")"
+	awk -F '\t' -v pkg="$pkg" '
+		/^#/ { print; next }
+		NF >= 4 && $3 != pkg { print }
+	' "$EXPERIMENTS" >"$tmp" || true
+	mv "$tmp" "$EXPERIMENTS"
+}
+
+log_upsert() {
+	local pkg="$1" review="$2" note="$3" installed="${4:-$(now_date)}"
+	local tmp
+	ensure_state_dir
+	note="${note//$'\t'/ }"
+	note="${note//$'\n'/ }"
+	ensure_state_dir
+	tmp="$(mktemp "$STATE_DIR/exp.XXXXXX")"
+	awk -F '\t' -v pkg="$pkg" '
+		/^#/ { print; next }
+		NF >= 4 && $3 != pkg { print }
+	' "$EXPERIMENTS" >"$tmp" || true
+	printf '%s\t%s\t%s\t%s\n' "$installed" "$review" "$pkg" "$note" >>"$tmp"
+	mv "$tmp" "$EXPERIMENTS"
+}
+
+log_prune_missing() {
+	local tmp installed review pkg note
+	[[ -f "$EXPERIMENTS" ]] || return 0
+	tmp="$(mktemp "$STATE_DIR/exp.XXXXXX")"
+	while IFS=$'\t' read -r installed review pkg note; do
+		if [[ -z "${installed:-}" || "$installed" == \#* ]]; then
+			printf '%s\t%s\t%s\t%s\n' "$installed" "${review:-}" "${pkg:-}" "${note:-}"
+			continue
+		fi
+		[[ -n "${pkg:-}" ]] || continue
+		if is_installed "$pkg"; then
+			printf '%s\t%s\t%s\t%s\n' "$installed" "$review" "$pkg" "$note"
+		fi
+	done <"$EXPERIMENTS" >"$tmp"
+	mv "$tmp" "$EXPERIMENTS"
+}
+
+# ---------------------------------------------------------------------------
+# Manifest sync / drift
+# ---------------------------------------------------------------------------
+
+sync_one_manifest() {
+	local label="$1" manifest="$2" live_file="$3"
+	local tmp rel
+	tmp="$(mktemp "${manifest}.tmp.XXXXXX")"
+	LC_ALL=C sort "$live_file" >"$tmp"
+	if [[ -f "$manifest" ]] && cmp -s "$manifest" "$tmp"; then
+		rm -f "$tmp"
+		printf '%s manifest already up to date.\n' "$label"
+		return 0
+	fi
+	rel="packages/$(basename -- "$manifest")"
+	printf '%s manifest changed (%s):\n' "$label" "$rel"
+	if [[ -f "$manifest" ]]; then
+		diff -u --label "a/$rel" --label "b/$rel" "$manifest" "$tmp" || true
+	else
+		printf '  (new manifest)\n'
+	fi
+	chmod 644 "$tmp" 2>/dev/null || true
+	mv "$tmp" "$manifest"
+}
+
+sync_manifests() {
+	local tmp live_native live_foreign
+	tmp="$(mktemp -d)"
+	pacman -Qqen | LC_ALL=C sort >"$tmp/native"
+	pacman -Qqem | LC_ALL=C sort >"$tmp/foreign"
+	sync_one_manifest "Native" "$MANIFEST_NATIVE" "$tmp/native"
+	sync_one_manifest "Foreign" "$MANIFEST_FOREIGN" "$tmp/foreign"
+	rm -rf -- "$tmp"
+}
+
+check_one_drift() {
+	local label="$1" live_file="$2" manifest="$3"
+	local sorted_manifest untracked missing drift=0
+	sorted_manifest="$(mktemp)"
+	if [[ -f "$manifest" ]]; then
+		LC_ALL=C sort "$manifest" >"$sorted_manifest"
+	else
+		: >"$sorted_manifest"
+	fi
+	untracked="$(LC_ALL=C comm -23 "$live_file" "$sorted_manifest" || true)"
+	missing="$(LC_ALL=C comm -13 "$live_file" "$sorted_manifest" || true)"
+	if [[ -n "$untracked" ]]; then
+		printf '%s installed but not in %s:\n' "$label" "$(basename -- "$manifest")"
+		printf '%s\n' "$untracked" | sed 's/^/  + /'
+		drift=1
+	fi
+	if [[ -n "$missing" ]]; then
+		printf '%s in %s but not installed:\n' "$label" "$(basename -- "$manifest")"
+		printf '%s\n' "$missing" | sed 's/^/  - /'
+		drift=1
+	fi
+	rm -f "$sorted_manifest"
+	return "$drift"
+}
+
+print_drift() {
+	local tmp drift=0
+	tmp="$(mktemp -d)"
+	pacman -Qqen | LC_ALL=C sort >"$tmp/native"
+	pacman -Qqem | LC_ALL=C sort >"$tmp/foreign"
+	if ! check_one_drift "Native explicit" "$tmp/native" "$MANIFEST_NATIVE"; then
+		drift=1
+	fi
+	if ! check_one_drift "Foreign explicit" "$tmp/foreign" "$MANIFEST_FOREIGN"; then
+		drift=1
+	fi
+	rm -rf -- "$tmp"
+	if ((drift)); then
+		return 1
+	fi
+	printf 'Manifests match live explicit package sets.\n'
+	return 0
+}
+
+# ---------------------------------------------------------------------------
+# Package operations
+# ---------------------------------------------------------------------------
+
+install_specs() {
+	local spec
+	local -a native=() foreign=()
+	for spec in "$@"; do
+		case "$spec" in
+		-*) die "invalid package name: $spec" ;;
+		esac
+		if pacman -Si "$spec" >/dev/null 2>&1; then
+			native+=("$spec")
+		else
+			foreign+=("$spec")
+		fi
+	done
+	if ((${#native[@]})); then
+		as_root pacman -S --needed -- "${native[@]}"
+	fi
+	if ((${#foreign[@]})); then
+		require_cmd yay
+		yay -S --needed "${foreign[@]}"
+	fi
+}
+
+cmd_add() {
+	local -a pkgs=()
+	local arg
+	while (($#)); do
+		case "$1" in
+		-h | --help)
+			usage
+			exit 0
+			;;
+		--) shift; pkgs+=("$@"); break ;;
+		-*) die "unknown option for add: $1 (try pkg -h)" ;;
+		*) pkgs+=("$1"); shift ;;
+		esac
+	done
+	((${#pkgs[@]})) || die "add: package name required"
+	install_specs "${pkgs[@]}"
+	as_root pacman -D --asexplicit -- "${pkgs[@]}"
+	for arg in "${pkgs[@]}"; do
+		log_remove_pkg "$arg"
+	done
+	sync_manifests
+}
+
+cmd_try() {
+	local -a pkgs=()
+	local days=14 note="" arg pkg
+	while (($#)); do
+		case "$1" in
+		-h | --help)
+			usage
+			exit 0
+			;;
+		--days)
+			(($# >= 2)) || die "--days requires a number"
+			days="$2"
+			shift 2
+			;;
+		--note)
+			(($# >= 2)) || die "--note requires text"
+			note="$2"
+			shift 2
+			;;
+		--) shift; pkgs+=("$@"); break ;;
+		-*) die "unknown option for try: $1 (try pkg -h)" ;;
+		*) pkgs+=("$1"); shift ;;
+		esac
+	done
+	((${#pkgs[@]})) || die "try: package name required"
+	[[ "$days" =~ ^[0-9]+$ ]] && ((days > 0)) || die "--days must be a positive integer"
+	check_protected "${pkgs[@]}"
+	for pkg in "${pkgs[@]}"; do
+		case "$pkg" in -*) die "invalid package name: $pkg" ;; esac
+		if is_explicit "$pkg"; then
+			die "$pkg is already explicitly installed; use 'pkg keep $pkg' or remove it first"
+		fi
+	done
+	install_specs "${pkgs[@]}"
+	as_root pacman -D --asdeps -- "${pkgs[@]}"
+	arg="$(future_date "$days")"
+	for pkg in "${pkgs[@]}"; do
+		log_upsert "$pkg" "$arg" "$note"
+	done
+	sync_manifests
+	printf 'Experiment logged: review after %s\n' "$arg"
+}
+
+cmd_keep() {
+	local -a pkgs=()
+	local pkg
+	while (($#)); do
+		case "$1" in
+		-h | --help) usage; exit 0 ;;
+		--) shift; pkgs+=("$@"); break ;;
+		-*) die "unknown option for keep: $1 (try pkg -h)" ;;
+		*) pkgs+=("$1"); shift ;;
+		esac
+	done
+	((${#pkgs[@]})) || die "keep: package name required"
+	for pkg in "${pkgs[@]}"; do
+		is_installed "$pkg" || die "not installed: $pkg"
+	done
+	as_root pacman -D --asexplicit -- "${pkgs[@]}"
+	for pkg in "${pkgs[@]}"; do
+		log_remove_pkg "$pkg"
+	done
+	sync_manifests
+}
+
+cmd_asdep() {
+	local -a pkgs=()
+	local pkg
+	while (($#)); do
+		case "$1" in
+		-h | --help) usage; exit 0 ;;
+		--) shift; pkgs+=("$@"); break ;;
+		-*) die "unknown option for asdep: $1 (try pkg -h)" ;;
+		*) pkgs+=("$1"); shift ;;
+		esac
+	done
+	((${#pkgs[@]})) || die "asdep: package name required"
+	check_protected "${pkgs[@]}"
+	for pkg in "${pkgs[@]}"; do
+		is_installed "$pkg" || die "not installed: $pkg"
+	done
+	as_root pacman -D --asdeps -- "${pkgs[@]}"
+	sync_manifests
+}
+
+cmd_rm() {
+	local -a pkgs=()
+	local assume_yes=0 pkg optional preview remaining reply
+	while (($#)); do
+		case "$1" in
+		-h | --help) usage; exit 0 ;;
+		-y | --yes) assume_yes=1; shift ;;
+		--) shift; pkgs+=("$@"); break ;;
+		-*) die "unknown option for rm: $1 (try pkg -h)" ;;
+		*) pkgs+=("$1"); shift ;;
+		esac
+	done
+	((${#pkgs[@]})) || die "rm: package name required"
+	check_protected "${pkgs[@]}"
+	for pkg in "${pkgs[@]}"; do
+		is_installed "$pkg" || die "not installed: $pkg"
+	done
+	if ! preview="$(pacman -Rsp --print -- "${pkgs[@]}" 2>&1)"; then
+		printf '%s\n' "$preview" >&2
+		die "removal would break dependencies; aborted"
+	fi
+	printf 'Removal preview (pacman -Rsp --print):\n%s\n' "$preview"
+	for pkg in "${pkgs[@]}"; do
+		optional="$(pacman -Qi "$pkg" | awk -F': ' '/^Optional For/{print $2}')"
+		if [[ -n "$optional" && "$optional" != "None" ]]; then
+			printf 'Warning: %s is an optional dependency of: %s\n' "$pkg" "$optional"
+		fi
+	done
+	if ((!assume_yes)); then
+		read -r -p "Remove these packages and unneeded dependencies? [y/N] " reply || true
+		if [[ ! "$reply" =~ ^[Yy]$ ]]; then
+			printf 'Aborted.\n'
+			return 0
+		fi
+	fi
+	as_root pacman -Rns -- "${pkgs[@]}"
+	for pkg in "${pkgs[@]}"; do
+		log_remove_pkg "$pkg"
+	done
+	log_prune_missing
+	sync_manifests
+}
+
+cmd_sync() {
+	while (($#)); do
+		case "$1" in
+		-h | --help) usage; exit 0 ;;
+		*) die "unknown option for sync: $1 (try pkg -h)" ;;
+		esac
+	done
+	sync_manifests
+}
+
+cmd_check() {
+	while (($#)); do
+		case "$1" in
+		-h | --help) usage; exit 0 ;;
+		*) die "unknown option for check: $1 (try pkg -h)" ;;
+		esac
+	done
+	print_drift
+}
+
+cmd_expire() {
+	local installed review pkg note today due=0
+	while (($#)); do
+		case "$1" in
+		-h | --help) usage; exit 0 ;;
+		*) die "unknown option for expire: $1 (try pkg -h)" ;;
+		esac
+	done
+	ensure_state_dir
+	today="$(now_date)"
+	printf '%-28s %-12s %-12s %s\n' "PACKAGE" "REVIEW" "INSTALLED" "NOTE"
+	while IFS=$'\t' read -r installed review pkg note; do
+		if [[ -z "${installed:-}" || "$installed" == \#* || -z "${pkg:-}" ]]; then
+			continue
+		fi
+		if ! is_installed "$pkg"; then
+			printf '%-28s %-12s %-12s %s\n' "$pkg" "missing" "$installed" "(log stale; not installed)"
+			continue
+		fi
+		if [[ "$review" < "$today" || "$review" == "$today" ]]; then
+			printf '%-28s %-12s %-12s %s\n' "$pkg" "$review" "$installed" "${note:--}"
+			due=1
+		fi
+	done <"$EXPERIMENTS"
+	if ((!due)); then
+		printf 'No experiment packages due for review.\n'
+	fi
+}
+
+cmd_note() {
+	local pkg="${1:-}" text existing installed review tmp
+	shift || true
+	[[ -n "$pkg" ]] || die "note: package name required"
+	text="$*"
+	[[ -n "$text" ]] || die "note: note text required"
+	ensure_state_dir
+	existing="$(awk -F '\t' -v pkg="$pkg" 'NF >= 4 && $1 !~ /^#/ && $3 == pkg {print; exit}' "$EXPERIMENTS")"
+	if [[ -n "$existing" ]]; then
+		IFS=$'\t' read -r installed review _ _ <<<"$existing"
+	else
+		installed="$(now_date)"
+		review="$(future_date 14)"
+	fi
+	tmp="$(mktemp "$STATE_DIR/exp.XXXXXX")"
+	awk -F '\t' -v pkg="$pkg" '
+		/^#/ { print; next }
+		NF >= 4 && $3 != pkg { print }
+	' "$EXPERIMENTS" >"$tmp" || true
+	text="${text//$'\t'/ }"
+	text="${text//$'\n'/ }"
+	printf '%s\t%s\t%s\t%s\n' "$installed" "$review" "$pkg" "$text" >>"$tmp"
+	mv "$tmp" "$EXPERIMENTS"
+	printf 'Note updated for %s (review %s).\n' "$pkg" "$review"
+}
+
+# ---------------------------------------------------------------------------
+# TUI / fzf
+# ---------------------------------------------------------------------------
+
+build_qi_tsv() {
+	local out="$1"
+	pacman -Qi 2>/dev/null | awk '
+		function flush() {
+			if (name != "") {
+				print name "\t" idate "\t" isize "\t" reason "\t" desc
+			}
+			name = ""; idate = ""; isize = ""; reason = ""; desc = ""
+		}
+		/^Name[ ]*:/ { name = $0; sub(/^[^:]*:[ ]*/, "", name) }
+		/^Install Date[ ]*:/ { idate = $0; sub(/^[^:]*:[ ]*/, "", idate) }
+		/^Installed Size[ ]*:/ { isize = $0; sub(/^[^:]*:[ ]*/, "", isize) }
+		/^Install Reason[ ]*:/ { reason = $0; sub(/^[^:]*:[ ]*/, "", reason) }
+		/^Description[ ]*:/ { desc = $0; sub(/^[^:]*:[ ]*/, "", desc) }
+		/^$/ { flush() }
+		END { flush() }
+	' >"$out"
+}
+
+build_rows() {
+	local mode="$1" out="$2"
+	local tmp foreign explicit qi true_unreq kinds drift_raw
+	local pkg installed review note today
+	tmp="$(mktemp -d)"
+	qi="$tmp/qi.tsv"
+	foreign="$tmp/foreign"
+	explicit="$tmp/explicit"
+	true_unreq="$tmp/true"
+	kinds="$tmp/kinds"
+	drift_raw="$tmp/drift_raw"
+	build_qi_tsv "$qi"
+	(pacman -Qqem 2>/dev/null || true) | LC_ALL=C sort >"$foreign"
+	(pacman -Qqe 2>/dev/null || true) | LC_ALL=C sort >"$explicit"
+
+	case "$mode" in
+	explicit)
+		awk -F '\t' -v OFS='\t' '
+			FILENAME == ARGV[1] { foreign[$1] = 1; next }
+			FILENAME == ARGV[2] { explicit[$1] = 1; next }
+			($1 in explicit) {
+				src = ($1 in foreign) ? "foreign" : "native";
+				print $1, src, $2, $3, $5
+			}
+		' "$foreign" "$explicit" "$qi" | LC_ALL=C sort >"$out"
+		;;
+	orphans)
+		(pacman -Qdtq 2>/dev/null || true) | LC_ALL=C sort >"$true_unreq"
+		(pacman -Qdttq 2>/dev/null || true) | LC_ALL=C sort >"$kinds.unreq"
+		awk 'FILENAME == ARGV[1] { t[$1] = 1; next } { print $1 "\t" (($1 in t) ? "orphan" : "optional-only") }' \
+			"$true_unreq" "$kinds.unreq" >"$kinds"
+		awk -F '\t' -v OFS='\t' '
+			FILENAME == ARGV[1] { kind[$1] = $2; next }
+			FILENAME == ARGV[2] { foreign[$1] = 1; next }
+			($1 in kind) {
+				src = ($1 in foreign) ? "foreign" : "native";
+				print $1, kind[$1], src, $2, $3, $5
+			}
+		' "$kinds" "$foreign" "$qi" | LC_ALL=C sort >"$out"
+		;;
+	experiments)
+		ensure_state_dir
+		today="$(now_date)"
+		: >"$tmp/exp_rows"
+		while IFS=$'\t' read -r installed review pkg note; do
+			if [[ -z "${installed:-}" || "$installed" == \#* || -z "${pkg:-}" ]]; then
+				continue
+			fi
+			if is_installed "$pkg"; then
+				if [[ "$review" < "$today" || "$review" == "$today" ]]; then
+					printf '%s\t%s\t%s\t%s\t%s\n' "$pkg" "DUE" "$review" "$installed" "${note:--}" >>"$tmp/exp_rows"
+				else
+					printf '%s\t%s\t%s\t%s\t%s\n' "$pkg" "ok" "$review" "$installed" "${note:--}" >>"$tmp/exp_rows"
+				fi
+			else
+				printf '%s\t%s\t%s\t%s\t%s\n' "$pkg" "missing" "$review" "$installed" "${note:--}" >>"$tmp/exp_rows"
+			fi
+		done <"$EXPERIMENTS"
+		LC_ALL=C sort -o "$tmp/exp_sorted" "$tmp/exp_rows"
+		cat "$tmp/exp_sorted" >"$out"
+		;;
+	drift)
+		: >"$drift_raw"
+		(
+			(pacman -Qqen 2>/dev/null || true) | LC_ALL=C sort
+		) >"$tmp/live_native"
+		(
+			pacman -Qqem 2>/dev/null || true
+		) | LC_ALL=C sort >"$tmp/live_foreign"
+		LC_ALL=C sort "$MANIFEST_NATIVE" 2>/dev/null >"$tmp/man_native" || : >"$tmp/man_native"
+		LC_ALL=C sort "$MANIFEST_FOREIGN" 2>/dev/null >"$tmp/man_foreign" || : >"$tmp/man_foreign"
+		LC_ALL=C comm -23 "$tmp/live_native" "$tmp/man_native" | awk '{print $1 "\t+native"}' >>"$drift_raw" || true
+		LC_ALL=C comm -13 "$tmp/live_native" "$tmp/man_native" | awk '{print $1 "\t-native"}' >>"$drift_raw" || true
+		LC_ALL=C comm -23 "$tmp/live_foreign" "$tmp/man_foreign" | awk '{print $1 "\t+foreign"}' >>"$drift_raw" || true
+		LC_ALL=C comm -13 "$tmp/live_foreign" "$tmp/man_foreign" | awk '{print $1 "\t-foreign"}' >>"$drift_raw" || true
+		awk -F '\t' -v OFS='\t' '
+			FILENAME == ARGV[1] { desc[$1] = $5; next }
+			{ print $1, $2, (($1 in desc) ? desc[$1] : "not installed") }
+		' "$qi" "$drift_raw" | LC_ALL=C sort >"$out"
+		;;
+	*)
+		rm -rf -- "$tmp"
+		die "unknown TUI mode: $mode"
+		;;
+	esac
+	rm -rf -- "$tmp"
+}
+
+cmd_preview() {
+	local pkg="${1:-}" line installed review note
+	[[ -n "$pkg" ]] || exit 0
+	printf '=== %s ===\n' "$pkg"
+	if [[ -f "$EXPERIMENTS" ]]; then
+		line="$(awk -F '\t' -v pkg="$pkg" 'NF >= 4 && $1 !~ /^#/ && $3 == pkg {print; exit}' "$EXPERIMENTS")"
+		if [[ -n "$line" ]]; then
+			IFS=$'\t' read -r installed review _ note <<<"$line"
+			printf 'Experiment: installed=%s  review=%s\nNote: %s\n\n' "$installed" "$review" "${note:--}"
+		fi
+	fi
+	if ! is_installed "$pkg"; then
+		printf 'Status: NOT INSTALLED\n'
+		grep -HnFx -- "$pkg" "$MANIFEST_NATIVE" "$MANIFEST_FOREIGN" 2>/dev/null || true
+		printf '\n'
+	fi
+	printf '=== pacman -Qi ===\n'
+	pacman -Qi "$pkg" 2>&1 || true
+	printf '\n=== reverse dependencies (pactree -r) ===\n'
+	if is_installed "$pkg"; then
+		pactree -r "$pkg" 2>&1 | head -60 || true
+	else
+		printf 'not installed\n'
+	fi
+	printf '\n=== removal preview (pacman -Rsp --print) ===\n'
+	pacman -Rsp --print -- "$pkg" 2>&1 || true
+	printf '\n=== manifest entries ===\n'
+	grep -HnFx -- "$pkg" "$MANIFEST_NATIVE" "$MANIFEST_FOREIGN" 2>/dev/null || printf 'not listed in manifests\n'
+}
+
+pause_tui() {
+	if [[ -t 0 ]]; then
+		read -r -p "Press Enter to continue..." _ || true
+	fi
+}
+
+cmd_tui() {
+	local mode="explicit" output rc key line
+	local -a selected
+	require_cmd fzf
+	while (($#)); do
+		case "$1" in
+		-h | --help)
+			tui_usage
+			exit 0
+			;;
+		explicit | orphans | experiments | drift)
+			mode="$1"
+			shift
+			;;
+		*) die "unknown tui argument: $1 (try pkg tui --help)" ;;
+		esac
+	done
+
+	local self_q
+	printf -v self_q '%q' "$SELF"
+	local preview_cmd="$self_q _preview {1}"
+	local common_header=$'Keys: Enter=print/exit  Alt-r=remove  Alt-d=mark-dep  Alt-k=keep  Alt-n=note  Alt-s=sync  Ctrl-r=refresh\nModes: Alt-1=explicit  Alt-2=orphans  Alt-3=experiments  Alt-4=drift  Esc=quit'
+
+	while true; do
+		local tmpdir rows mode_note header
+		tmpdir="$(mktemp -d)"
+		rows="$tmpdir/rows.tsv"
+		build_rows "$mode" "$rows"
+		if [[ ! -s "$rows" ]]; then
+			printf 'No rows for TUI mode: %s\n' "$mode"
+			rm -rf -- "$tmpdir"
+			return 0
+		fi
+		case "$mode" in
+		explicit) mode_note="Explicit packages: native + foreign (from manifests)" ;;
+		orphans) mode_note="Cleanup candidates: orphan (nothing requires) or optional-only" ;;
+		experiments) mode_note="Temporary experiments (DUE = review date reached)" ;;
+		drift) mode_note="Manifest drift (+ installed untracked, - manifest missing)" ;;
+		esac
+		header="$mode_note"$'\n'"$common_header"
+
+		set +e
+		output="$(
+			fzf \
+				--multi \
+				--delimiter=$'\t' \
+				--tabstop=4 \
+				--prompt="pkg [$mode] > " \
+				--header="$header" \
+				--header-first \
+				--preview="$preview_cmd" \
+				--preview-window="right:58%:wrap" \
+				--expect="alt-r,alt-d,alt-k,alt-n,alt-s,alt-1,alt-2,alt-3,alt-4,ctrl-r" \
+				<"$rows"
+		)"
+		rc=$?
+		set -e
+		rm -rf -- "$tmpdir"
+		if ((rc != 0)); then
+			break
+		fi
+
+		local -a lines=()
+		mapfile -t lines <<<"$output"
+		key="${lines[0]:-}"
+		selected=()
+		local i
+		for ((i = 1; i < ${#lines[@]}; i++)); do
+			[[ -n "${lines[$i]}" ]] || continue
+			selected+=("$(printf '%s\n' "${lines[$i]}" | cut -f1)")
+		done
+
+		case "$key" in
+		alt-1) mode="explicit"; continue ;;
+		alt-2) mode="orphans"; continue ;;
+		alt-3) mode="experiments"; continue ;;
+		alt-4) mode="drift"; continue ;;
+		ctrl-r) continue ;;
+		alt-s)
+			cmd_sync || true
+			pause_tui
+			continue
+			;;
+		alt-r)
+			if ((${#selected[@]} == 0)); then
+				printf 'No package selected.\n' >&2
+				pause_tui
+				continue
+			fi
+			cmd_rm "${selected[@]}" || true
+			pause_tui
+			continue
+			;;
+		alt-d)
+			if ((${#selected[@]} == 0)); then
+				printf 'No package selected.\n' >&2
+				pause_tui
+				continue
+			fi
+			cmd_asdep "${selected[@]}" || true
+			pause_tui
+			continue
+			;;
+		alt-k)
+			if ((${#selected[@]} == 0)); then
+				printf 'No package selected.\n' >&2
+				pause_tui
+				continue
+			fi
+			cmd_keep "${selected[@]}" || true
+			pause_tui
+			continue
+			;;
+		alt-n)
+			if ((${#selected[@]} == 0)); then
+				printf 'No package selected.\n' >&2
+				pause_tui
+				continue
+			fi
+			read -r -p "Note for ${selected[0]}: " line || true
+			if [[ -n "${line:-}" ]]; then
+				cmd_note "${selected[0]}" "$line" || true
+			fi
+			pause_tui
+			continue
+			;;
+		"")
+			if ((${#selected[@]})); then
+				printf '%s\n' "${selected[@]}"
+			fi
+			break
+			;;
+		*) continue ;;
+		esac
+	done
+}
+
+main() {
+	(($#)) || {
+		usage >&2
+		exit 2
+	}
+	case "$1" in
+	-h | --help | help)
+		usage
+		exit 0
+		;;
+	esac
+	local cmd="$1"
+	shift
+	case "$cmd" in
+	add) cmd_add "$@" ;;
+	try) cmd_try "$@" ;;
+	keep) cmd_keep "$@" ;;
+	asdep) cmd_asdep "$@" ;;
+	rm) cmd_rm "$@" ;;
+	sync) cmd_sync "$@" ;;
+	check) cmd_check "$@" ;;
+	expire) cmd_expire "$@" ;;
+	note) cmd_note "$@" ;;
+	tui) cmd_tui "$@" ;;
+	_preview) cmd_preview "$@" ;;
+	_rows)
+		local mode="${1:-explicit}" tmpout
+		tmpout="$(mktemp)"
+		build_rows "$mode" "$tmpout"
+		cat "$tmpout"
+		rm -f -- "$tmpout"
+		;;
+	*) die "unknown command: $cmd (try pkg -h)" ;;
+	esac
+}
+
+main "$@"

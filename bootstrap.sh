@@ -125,6 +125,7 @@ link "$repo/bash/bash_profile" "$HOME/.bash_profile"
 link "$repo/git/config" "$HOME/.gitconfig"
 link "$repo/tools/capture-baseline.sh" "$HOME/.local/bin/capture-baseline"
 link "$repo/systemd/user/refresh-rate-switch.sh" "$HOME/.local/bin/refresh-rate-switch"
+link "$repo/packages/pkg" "$HOME/.local/bin/pkg"
 
 if command -v systemctl >/dev/null 2>&1; then
 	say "Enabling user units"

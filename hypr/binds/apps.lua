@@ -72,6 +72,14 @@ hl.bind(
 	{ description = "Open Bluetui Bluetooth manager" }
 )
 
+-- package manager TUI
+
+hl.bind(
+	"SUPER + CTRL + P",
+	hl.dsp.exec_cmd("kitty --class floating_pkg_tui -e ~/.local/bin/pkg tui"),
+	{ description = "Open package manager TUI" }
+)
+
 -- Notifications
 
 hl.bind(

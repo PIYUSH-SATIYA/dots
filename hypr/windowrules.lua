@@ -71,6 +71,17 @@ hl.window_rule({
 	center = true,
 })
 
+-- floating_pkg_tui
+hl.window_rule({
+	name = "floating_pkg_tui",
+	match = {
+		class = "^(floating_pkg_tui)$",
+	},
+	float = true,
+	size = { 1100, 680 },
+	center = true,
+})
+
 -- floating_btop
 hl.window_rule({
 	name = "floating_btop",

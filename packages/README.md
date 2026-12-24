@@ -1,27 +1,109 @@
 # Package manifests
 
-Cutoff: **2026-12-05**, refreshed **2026-12-06** after the approved package
-removals (`protobuf`, `bear`, and the 30-package audit set).
+These manifests are the live desired-state list of **explicitly installed**
+packages for this Arch + Hyprland setup:
 
-| File | Contents | Count |
-| --- | --- | --- |
-| `pacman-explicit.txt` | Explicit packages from the official repos (`pacman -Qqen`) | 194 |
-| `aur-foreign.txt` | Explicit foreign/AUR packages (`pacman -Qqem`) | 13 |
+| File | Contents |
+| --- | --- |
+| `pacman-explicit.txt` | Explicit packages from official repos (`pacman -Qqen`) |
+| `aur-foreign.txt` | Explicit foreign/AUR packages (`pacman -Qqem`) |
 
-These are frozen. They are **not** regenerated automatically, and installing a
-new package does not change them. Refresh them only when you deliberately want a
-new cutoff.
+Dependencies are intentionally **not** listed. Pacman resolves them when
+installing from these manifests on a fresh machine, which preserves the
+distinction between “I chose this package” and “this was pulled in as a
+dependency.”
+
+Manifests are managed by `packages/pkg` (linked to `~/.local/bin/pkg` by
+`bootstrap.sh`). `pkg add`, `pkg try`, `pkg keep`, `pkg asdep`, and `pkg rm`
+refresh the manifests automatically after successful operations. `pkg check`
+shows drift; `pkg sync` reconciles both files atomically.
+
+## Commands
+
+```bash
+pkg -h                    # full help, options, safety notes, TUI keybindings
+
+pkg add <pkg>...          # install permanently (repo via pacman, AUR via yay)
+pkg try [--days N] [--note TEXT] <pkg>...
+                          # temporary experiment: marked as a dependency,
+                          # excluded from manifests, logged with review date
+pkg keep <pkg>...         # adopt experiment: mark explicit, remove log entry
+pkg asdep <pkg>...        # mark as dependency / cleanup candidate
+pkg rm [-y] <pkg>...      # preview closure, confirm, pacman -Rns, sync
+pkg sync                  # reconcile manifests with live explicit sets
+pkg check                 # show drift (exit 1 if any)
+pkg expire                # list experiments whose review date is due
+pkg note <pkg> <text...>  # add/update note on an experiment entry
+pkg tui [mode]            # fzf audit/cleanup interface
+```
+
+### Experiments
+
+`pkg try` installs the target package, then marks it as an implicit dependency
+with `pacman -D --asdeps`. That keeps it out of `pacman -Qqe` and the manifests.
+It also writes an entry to `~/.local/state/pkg/experiments.tsv`:
+
+```tsv
+# installed_at	review_after	package	note
+2026-12-24	2027-01-07	example-tool	trying OCR thing
+```
+
+`pkg keep` flips the package to explicit and removes its experiment entry.
+`pkg rm` removes the package and prunes log entries for packages no longer
+installed. `pkg try` refuses to demote a package that is already explicitly
+installed; use `pkg asdep` if you intentionally want to do that.
+
+### Safety
+
+- `pkg rm` previews with `pacman -Rsp --print` and aborts if pacman reports a
+  broken dependency. It never uses `-Rc` (cascade) or `-Rss` (which can remove
+  explicitly installed dependencies).
+- `pkg rm` warns when a target is listed as `Optional For` another installed
+  package; pacman does not enforce optional dependencies.
+- `-Rns` removes modified config files instead of saving `.pacsave` backups.
+  Run `pacman -Qi <pkg>` first if you need to preserve custom configuration.
+- Core/session packages (base, kernel, systemd, Hyprland, portal, network,
+  audio, etc.) are protected from `rm`, `try`, and `asdep`.
+- Manifests track package names, not pinned versions or AUR build recipes.
+  This is simple replayable state, not a Nix-like reproducible build system.
+
+## TUI
+
+Run `pkg tui` or use the Hyprland keybind `SUPER + CTRL + P`, which opens
+`floating_pkg_tui` (floating Kitty window; rule in `hypr/windowrules.lua`, bind
+in `hypr/binds/apps.lua`).
+
+Modes: `explicit` (default), `orphans` (`pacman -Qdtq` / `-Qdttq`), `experiments`,
+and `drift`. The TUI header always shows the key hints:
+
+| Key | Action |
+| --- | --- |
+| `Enter` | Print selected package names and exit |
+| `Alt-r` | Remove selected package(s) (preview + confirmation) |
+| `Alt-d` | Mark selected package(s) as dependency |
+| `Alt-k` | Keep/adopt selected package(s) as explicit |
+| `Alt-n` | Add/edit experiment note for highlighted package |
+| `Alt-s` | Sync manifests with live explicit package sets |
+| `Ctrl-r` | Refresh the current list |
+| `Alt-1..4` | Switch modes: explicit / orphans / experiments / drift |
+| `Esc` | Quit TUI |
+
+The preview pane shows `pacman -Qi`, reverse dependencies (`pactree -r`), the
+removal closure (`pacman -Rsp --print`), and manifest/log details.
 
 ## Fresh machine
 
-Install the official-repo packages first:
+`./bootstrap.sh` installs the repo packages first, bootstraps `yay` (the
+foreign list includes `yay`), installs the foreign packages, and links
+`packages/pkg` to `~/.local/bin/pkg`.
+
+Install official-repo packages:
 
 ```bash
 sudo pacman -S --needed - < packages/pacman-explicit.txt
 ```
 
-Then bootstrap an AUR helper. `yay` itself is in the foreign list, so it cannot
-be installed by `yay` on a blank machine:
+Bootstrap `yay` on a blank machine (it cannot install itself from AUR):
 
 ```bash
 sudo pacman -S --needed base-devel git
@@ -40,19 +122,9 @@ install it from its upstream source; `pacman -Qi antigravity-ide` shows its
 homepage. The manifest alone cannot reproduce packages that were installed from
 a downloaded package file.
 
-## Manual refresh (only when unfreezing)
-
-After any `pacman`/`yay` install, if you want the manifests to include it:
+To check or reconcile the current machine at any time:
 
 ```bash
-pacman -Qqen | LC_ALL=C sort > packages/pacman-explicit.txt
-pacman -Qqem | LC_ALL=C sort > packages/aur-foreign.txt
-git add packages/*.txt
-git commit -m "chore(packages): refresh manifests"
+pkg check
+pkg sync
 ```
-
-`-Qqen` is "explicit, native repo" and `-Qqem` is "explicit, foreign". Do not use
-plain `pacman -Qqe` for both files, because it mixes the two groups.
-
-While the manifests are frozen, there is nothing to run after a normal package
-install. They intentionally stay at the 2026-12-05 cutoff.
