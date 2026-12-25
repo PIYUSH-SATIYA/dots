@@ -9,7 +9,6 @@ base
 base-devel
 bash-completion
 bat
-bcc
 bcc-libbpf-tools
 bind
 bluetui
