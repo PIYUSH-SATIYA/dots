@@ -47,7 +47,7 @@ Singleton {
 
 	function launchTui() {
 		root.drawerOpen = false
-		Quickshell.execDetached(["bash", root.floatScript, "drawer"])
+		Quickshell.execDetached(["bash", root.floatScript])
 		refreshTimer.restart()
 	}
 

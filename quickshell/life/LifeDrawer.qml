@@ -3,16 +3,39 @@ import Quickshell
 import Quickshell.Wayland
 import "../services"
 
-// Slide-down Life drawer. It hangs flush from the bottom edge of the 28px bar
-// as a full-width frosted sheet and slides out from behind the bar edge. A
-// full-screen transparent backdrop handles click-outside; the sheet itself is
+// Slide-down Life drawer. A compact frosted card hangs flush from the bottom
+// edge of the 28px bar, centered under the clock, with rounded bottom corners.
+// A full-screen transparent backdrop handles click-outside; the card itself is
 // blurred by the Hyprland layer rule for "quickshell-life-drawer".
 Scope {
 	id: root
 
-	readonly property int barHeight: 28
 	property real reveal: LifeHub.drawerOpen ? 1 : 0
-	readonly property int panelHeight: content.implicitHeight + 54
+
+	// Width follows the actual content (capped so long tasks elide).
+	readonly property real headerWidth: headerLeft.implicitWidth + 28 + headerHint.implicitWidth
+	readonly property real badgesWidth: badgesRow.implicitWidth
+	readonly property string widestTask: {
+		let widest = ""
+		for (const task of LifeHub.top3) {
+			const text = String(task)
+			if (text.length > widest.length)
+				widest = text
+		}
+		return widest
+	}
+	readonly property real taskTextWidth: widestTask.length > 0 ? taskMetrics.advanceWidth + 26 : 0
+	readonly property real contentWidth: Math.min(Math.max(340, headerWidth, badgesWidth, taskTextWidth), 620)
+	readonly property int panelHeight: Math.round(content.implicitHeight + 50)
+
+	TextMetrics {
+		id: taskMetrics
+
+		text: root.widestTask
+		font.family: "CaskaydiaCove Nerd Font Propo"
+		font.pixelSize: 16
+		font.weight: Font.Medium
+	}
 
 	Behavior on reveal {
 		NumberAnimation {
@@ -21,7 +44,7 @@ Scope {
 		}
 	}
 
-	// Click anywhere outside the sheet to retract.
+	// Click anywhere outside the card to retract.
 	PanelWindow {
 		id: backdrop
 
@@ -54,7 +77,9 @@ Scope {
 			left: true
 			right: true
 		}
-		implicitHeight: root.barHeight + root.panelHeight
+		// The top-anchored layer surface starts right below the bar's exclusive
+		// zone (y = 28), so the card itself begins at y = 0 in this window.
+		implicitHeight: root.panelHeight
 		exclusiveZone: 0
 		focusable: true
 		aboveWindows: true
@@ -87,25 +112,13 @@ Scope {
 			}
 		}
 
-		// Clicking the bar while the drawer covers it retracts the drawer.
-		MouseArea {
-			anchors {
-				top: parent.top
-				left: parent.left
-				right: parent.right
-			}
-			height: root.barHeight
-			onClicked: LifeHub.closeDrawer()
-		}
-
-		// The sheet is clipped below the bar edge so it appears to slide out
-		// from underneath the bar.
+		// Clipped to the layer surface so the card appears to slide down from
+		// underneath the bar, ending flush against the bar with no gap.
 		Item {
 			id: clipArea
 
 			anchors {
 				top: parent.top
-				topMargin: root.barHeight
 				left: parent.left
 				right: parent.right
 				bottom: parent.bottom
@@ -115,20 +128,27 @@ Scope {
 			Rectangle {
 				id: panel
 
-				width: parent.width
+				width: root.contentWidth + 56
 				height: root.panelHeight
-				y: -(root.panelHeight + 6) * (1 - root.reveal)
-				radius: 0
+				anchors.horizontalCenter: parent.horizontalCenter
+				y: -(root.panelHeight + 10) * (1 - root.reveal)
+				topLeftRadius: 0
+				topRightRadius: 0
+				bottomLeftRadius: 14
+				bottomRightRadius: 14
 				// Frosted-glass tint matching the bar family; Hyprland blurs
-				// the layer behind this translucent sheet.
+				// the layer behind this translucent card.
 				color: Qt.alpha(Colors.color0, 0.56)
 
-				// Soft bottom edge and drawer grabber.
+				// Soft bottom edge and drawer grabber, inset to stay inside
+				// the rounded bottom corners.
 				Rectangle {
 					anchors {
 						left: parent.left
 						right: parent.right
 						bottom: parent.bottom
+						leftMargin: 16
+						rightMargin: 16
 					}
 					height: 1
 					color: Qt.alpha(Colors.foreground, 0.14)
@@ -138,9 +158,9 @@ Scope {
 					anchors {
 						horizontalCenter: parent.horizontalCenter
 						bottom: parent.bottom
-						bottomMargin: 10
+						bottomMargin: 9
 					}
-					width: 42
+					width: 40
 					height: 4
 					radius: 2
 					color: Qt.alpha(Colors.foreground, 0.18)
@@ -156,18 +176,22 @@ Scope {
 
 					anchors {
 						top: parent.top
-						topMargin: 22
+						topMargin: 18
 						horizontalCenter: parent.horizontalCenter
 					}
-					width: Math.min(parent.width - 96, 1000)
-					spacing: 16
+					width: root.contentWidth
+					spacing: 14
 					opacity: root.reveal
 
 					Item {
+						id: headerRow
+
 						width: parent.width
 						height: 26
 
 						Row {
+							id: headerLeft
+
 							anchors {
 								left: parent.left
 								verticalCenter: parent.verticalCenter
@@ -200,6 +224,8 @@ Scope {
 						}
 
 						Text {
+							id: headerHint
+
 							anchors {
 								right: parent.right
 								verticalCenter: parent.verticalCenter
@@ -213,6 +239,8 @@ Scope {
 					}
 
 					Row {
+						id: badgesRow
+
 						spacing: 10
 
 						LifeBadge {
@@ -235,6 +263,8 @@ Scope {
 					}
 
 					Column {
+						id: tasksColumn
+
 						width: parent.width
 						spacing: 10
 
