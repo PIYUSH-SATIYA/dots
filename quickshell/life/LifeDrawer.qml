@@ -3,16 +3,16 @@ import Quickshell
 import Quickshell.Wayland
 import "../services"
 
-// Slide-down Life drawer. It hangs from the bottom edge of the 28px bar as a
-// centered sheet and slides out from behind the bar edge. A full-screen
-// transparent backdrop handles click-outside; the sheet itself is blurred by
-// the Hyprland layer rule for "quickshell-life-drawer".
+// Slide-down Life drawer. It hangs flush from the bottom edge of the 28px bar
+// as a full-width frosted sheet and slides out from behind the bar edge. A
+// full-screen transparent backdrop handles click-outside; the sheet itself is
+// blurred by the Hyprland layer rule for "quickshell-life-drawer".
 Scope {
 	id: root
 
 	readonly property int barHeight: 28
 	property real reveal: LifeHub.drawerOpen ? 1 : 0
-	readonly property int panelHeight: content.implicitHeight + 32
+	readonly property int panelHeight: content.implicitHeight + 54
 
 	Behavior on reveal {
 		NumberAnimation {
@@ -115,14 +115,36 @@ Scope {
 			Rectangle {
 				id: panel
 
-				anchors.horizontalCenter: parent.horizontalCenter
-				width: Math.min(parent.width - 48, 760)
+				width: parent.width
 				height: root.panelHeight
-				y: -(root.panelHeight + 4) * (1 - root.reveal)
-				radius: 14
-				topLeftRadius: 0
-				topRightRadius: 0
-				color: Qt.alpha(Colors.color0, 0.95)
+				y: -(root.panelHeight + 6) * (1 - root.reveal)
+				radius: 0
+				// Frosted-glass tint matching the bar family; Hyprland blurs
+				// the layer behind this translucent sheet.
+				color: Qt.alpha(Colors.color0, 0.56)
+
+				// Soft bottom edge and drawer grabber.
+				Rectangle {
+					anchors {
+						left: parent.left
+						right: parent.right
+						bottom: parent.bottom
+					}
+					height: 1
+					color: Qt.alpha(Colors.foreground, 0.14)
+				}
+
+				Rectangle {
+					anchors {
+						horizontalCenter: parent.horizontalCenter
+						bottom: parent.bottom
+						bottomMargin: 10
+					}
+					width: 42
+					height: 4
+					radius: 2
+					color: Qt.alpha(Colors.foreground, 0.18)
+				}
 
 				MouseArea {
 					anchors.fill: parent
@@ -134,38 +156,45 @@ Scope {
 
 					anchors {
 						top: parent.top
-						left: parent.left
-						right: parent.right
-						margins: 18
+						topMargin: 22
+						horizontalCenter: parent.horizontalCenter
 					}
-					spacing: 12
+					width: Math.min(parent.width - 96, 1000)
+					spacing: 16
 					opacity: root.reveal
 
 					Item {
 						width: parent.width
-						height: 20
+						height: 26
 
 						Row {
 							anchors {
 								left: parent.left
 								verticalCenter: parent.verticalCenter
 							}
-							spacing: 10
+							spacing: 12
 
 							Text {
 								text: "life"
 								color: Colors.accent
 								font.family: "CaskaydiaCove Nerd Font Propo"
-								font.pixelSize: 14
+								font.pixelSize: 20
 								font.weight: Font.DemiBold
-								font.letterSpacing: 0.4
+								font.letterSpacing: 0.6
+							}
+
+							Rectangle {
+								width: 1
+								height: 16
+								anchors.verticalCenter: parent.verticalCenter
+								color: Qt.alpha(Colors.foreground, 0.18)
 							}
 
 							Text {
 								text: Qt.formatDate(new Date(), "ddd dd MMM yyyy")
 								color: Colors.muted
 								font.family: "CaskaydiaCove Nerd Font Propo"
-								font.pixelSize: 11
+								font.pixelSize: 14
 								font.weight: Font.Medium
 							}
 						}
@@ -176,15 +205,15 @@ Scope {
 								verticalCenter: parent.verticalCenter
 							}
 							text: "⏎ open tui   esc close"
-							color: Qt.alpha(Colors.foreground, 0.45)
+							color: Qt.alpha(Colors.foreground, 0.55)
 							font.family: "CaskaydiaCove Nerd Font Propo"
-							font.pixelSize: 10
+							font.pixelSize: 12
 							font.weight: Font.Medium
 						}
 					}
 
 					Row {
-						spacing: 8
+						spacing: 10
 
 						LifeBadge {
 							label: "morning"
@@ -207,20 +236,20 @@ Scope {
 
 					Column {
 						width: parent.width
-						spacing: 6
+						spacing: 10
 
 						Text {
-							text: "today's top 3"
+							text: "TODAY'S TOP 3"
 							color: Colors.muted
 							font.family: "CaskaydiaCove Nerd Font Propo"
-							font.pixelSize: 10
+							font.pixelSize: 12
 							font.weight: Font.DemiBold
-							font.letterSpacing: 0.5
+							font.letterSpacing: 1.0
 						}
 
 						Column {
 							width: parent.width
-							spacing: 4
+							spacing: 6
 							visible: LifeHub.top3.length > 0
 
 							Repeater {
@@ -230,32 +259,32 @@ Scope {
 									required property var modelData
 
 									width: parent.width
-									height: 18
-									spacing: 8
+									height: 28
+									spacing: 10
 
 									Item {
-										width: 14
-										height: 18
+										width: 16
+										height: 28
 
 										Text {
 											anchors.centerIn: parent
 											text: "○"
 											color: Colors.accent
 											font.family: "CaskaydiaCove Nerd Font Propo"
-											font.pixelSize: 11
+											font.pixelSize: 14
 											font.weight: Font.DemiBold
 										}
 									}
 
 									Text {
-										width: parent.width - 22
-										height: 18
+										width: parent.width - 26
+										height: 28
 										text: modelData
 										elide: Text.ElideRight
 										verticalAlignment: Text.AlignVCenter
 										color: Colors.foreground
 										font.family: "CaskaydiaCove Nerd Font Propo"
-										font.pixelSize: 13
+										font.pixelSize: 16
 										font.weight: Font.Medium
 									}
 								}
@@ -264,10 +293,10 @@ Scope {
 
 						Text {
 							visible: LifeHub.top3.length === 0
-							text: "no unchecked tasks in now.md"
-							color: Qt.alpha(Colors.foreground, 0.5)
+							text: "No unchecked tasks in now.md"
+							color: Qt.alpha(Colors.foreground, 0.55)
 							font.family: "CaskaydiaCove Nerd Font Propo"
-							font.pixelSize: 12
+							font.pixelSize: 14
 							font.weight: Font.Medium
 						}
 					}
@@ -276,11 +305,15 @@ Scope {
 						id: openButton
 
 						width: parent.width
-						height: 36
-						radius: 8
+						height: 46
+						radius: 10
 						color: openMouse.containsMouse
-							? Qt.alpha(Colors.accent, 0.28)
+							? Qt.alpha(Colors.accent, 0.30)
 							: Qt.alpha(Colors.accent, 0.16)
+						border.width: 1
+						border.color: openMouse.containsMouse
+							? Qt.alpha(Colors.accent, 0.55)
+							: Qt.alpha(Colors.accent, 0.25)
 
 						Behavior on color {
 							ColorAnimation {
@@ -292,26 +325,26 @@ Scope {
 						Text {
 							anchors {
 								left: parent.left
-								leftMargin: 14
+								leftMargin: 18
 								verticalCenter: parent.verticalCenter
 							}
 							text: "open life tui"
 							color: Colors.foreground
 							font.family: "CaskaydiaCove Nerd Font Propo"
-							font.pixelSize: 13
+							font.pixelSize: 15
 							font.weight: Font.DemiBold
 						}
 
 						Text {
 							anchors {
 								right: parent.right
-								rightMargin: 14
+								rightMargin: 18
 								verticalCenter: parent.verticalCenter
 							}
 							text: "enter ⏎"
-							color: Qt.alpha(Colors.accent, 0.9)
+							color: Qt.alpha(Colors.accent, 0.95)
 							font.family: "CaskaydiaCove Nerd Font Propo"
-							font.pixelSize: 11
+							font.pixelSize: 13
 							font.weight: Font.DemiBold
 						}
 
