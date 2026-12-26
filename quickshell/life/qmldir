@@ -1,0 +1,3 @@
+module qs.life
+LifeBadge 1.0 LifeBadge.qml
+LifeDrawer 1.0 LifeDrawer.qml

@@ -128,3 +128,17 @@ hl.bind(
 	hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/toggle-idle.sh"),
 	{ description = "Toggle idle screen locking" }
 )
+
+-- Life OS
+
+hl.bind(
+	"SUPER + SHIFT + L",
+	hl.dsp.exec_cmd("~/.local/bin/life-tui-float"),
+	{ description = "Open or focus floating Life TUI" }
+)
+
+hl.bind(
+	"SUPER + CTRL + L",
+	hl.dsp.exec_cmd("qs ipc call bar toggleLife"),
+	{ description = "Toggle Life slide-down drawer" }
+)

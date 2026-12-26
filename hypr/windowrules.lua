@@ -143,3 +143,15 @@ hl.window_rule({
 	border_size = 0,
 	no_focus = true,
 })
+
+-- floating Life TUI (life-tui-float): centered, 65% x 70% of the monitor
+hl.window_rule({
+	name = "floating_life_tui",
+	match = {
+		class = "^(life-tui)$",
+	},
+	float = true,
+	size = { "monitor_w*0.65", "monitor_h*0.70" },
+	center = true,
+	pin = true,
+})

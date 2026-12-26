@@ -27,6 +27,8 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("awww-daemon")
 	hl.exec_cmd("hypridle")
 	hl.exec_cmd("bash ~/.config/hypr/scripts/start-shell.sh")
+	-- Open the Life TUI 3s after startup if today's morning check-in is pending.
+	hl.exec_cmd("~/.local/bin/life-boot-check")
 	hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent")
 	hl.exec_cmd("hyprctl setcursor Bibata-Modern-Ice 22")
 	-- Import the compositor environment, then start the graphical-session target.

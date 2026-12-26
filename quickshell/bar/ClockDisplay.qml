@@ -15,6 +15,10 @@ BarChunk {
 		root.mode = (root.mode + 1) % 3
 	}
 
+	function stepMode(direction) {
+		root.mode = (root.mode + (direction > 0 ? 1 : 2)) % 3
+	}
+
 	function sameDay(left, right) {
 		return left.getFullYear() === right.getFullYear()
 			&& left.getMonth() === right.getMonth()
@@ -89,16 +93,45 @@ BarChunk {
 		onExited: calendarCloseTimer.restart()
 		onClicked: (mouse) => {
 			if (mouse.button === Qt.LeftButton) {
-				root.cycleMode()
+				LifeHub.toggleDrawer()
 			} else {
 				Quickshell.execDetached(["kitty", "--class=peaclock", "-e", "peaclock"])
 			}
+		}
+		onWheel: (wheel) => {
+			if (wheel.angleDelta.y !== 0)
+				root.stepMode(wheel.angleDelta.y > 0 ? 1 : -1)
 		}
 	}
 
 	onModeChanged: {
 		calendarCloseTimer.stop()
 		root.calendarOpen = root.mode === 2
+	}
+
+	// Subtle Life-OS attention accent: a 2px line at the bar's bottom edge,
+	// fully hidden when nothing needs attention. Not a button — the clock
+	// itself remains the click target.
+	Rectangle {
+		id: lifeAccent
+
+		anchors {
+			bottom: parent.bottom
+			horizontalCenter: parent.horizontalCenter
+		}
+		width: 22
+		height: 2
+		radius: 1
+		color: Colors.accent
+		opacity: LifeHub.needsAttention ? 0.9 : 0
+		visible: opacity > 0
+
+		Behavior on opacity {
+			NumberAnimation {
+				duration: 180
+				easing.type: Easing.OutCubic
+			}
+		}
 	}
 
 	PopupWindow {

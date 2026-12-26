@@ -36,6 +36,11 @@ runcode() {
     time "./bin/${1%.c}"
 }
 
+# life inbox capture
+inb() {
+  echo "- [$(date '+%Y-%m-%d %H:%M')] $*" >> ~/life/00_inbox.md
+}
+
 # runcpp() {
 #     mkdir -p ./bin || return
 #     g++ "$1" -o "./bin/${1%.cpp}" || return

@@ -7,6 +7,7 @@ import "osd"
 import "launcher"
 import "power"
 import "overview"
+import "life"
 
 ShellRoot {
 	Bar {}
@@ -15,4 +16,5 @@ ShellRoot {
 	Launcher {}
 	PowerMenu {}
 	Overview {}
+	LifeDrawer {}
 }

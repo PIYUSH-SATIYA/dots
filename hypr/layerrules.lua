@@ -69,4 +69,15 @@ hl.layer_rule({
 	xray = true,
 })
 
+-- Quickshell Life slide-down drawer
+
+hl.layer_rule({
+	match = {
+		namespace = "^quickshell-life-drawer$",
+	},
+	blur = true,
+	ignore_alpha = 0.2,
+	xray = true,
+})
+
 -- Quickshell launcher uses no layer rule: it draws over the live workspace.

@@ -31,6 +31,18 @@ PanelWindow {
 		function toggleClock() {
 			clockDisplay.cycleMode()
 		}
+
+		function toggleLife() {
+			LifeHub.toggleDrawer()
+		}
+
+		function openLife() {
+			LifeHub.openDrawer()
+		}
+
+		function closeLife() {
+			LifeHub.closeDrawer()
+		}
 	}
 
 	anchors {
