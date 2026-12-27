@@ -40,9 +40,13 @@ gcc
 gdb
 git
 git-delta
+glow
 gnome-calculator
 grim
 grub
+gum
+hledger
+hledger-ui
 htop
 hypridle
 hyprland
