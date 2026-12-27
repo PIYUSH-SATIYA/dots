@@ -3,9 +3,10 @@ import Quickshell
 import Quickshell.Wayland
 import "../services"
 
-// Life drawer: the clock's attention underline stretches into a full-width
-// accent seam, then a frosted sheet pours down from it and melts into the
-// bar's glass tint. Content arrives in a short upward cascade.
+// Life shelf: a wide, low command strip that drops straight out of the bar.
+// The clock underline stretches across its full width, then the panel unrolls
+// beneath it like a blind. Three flat editorial columns cover the essentials
+// without nested cards or pills. A transparent backdrop closes on click.
 Scope {
 	id: root
 
@@ -13,10 +14,11 @@ Scope {
 	readonly property real lineWidth: 22
 	readonly property real lineHeight: 2
 	readonly property real lineY: root.barHeight - root.lineHeight
-	property real reveal: 0
 
-	// Width follows the content, with a slightly roomier minimum and padding.
-	readonly property real headerWidth: headerLeft.implicitWidth + 28 + headerHint.implicitWidth
+	readonly property int panelHeight: 208
+	readonly property int leftColumnWidth: 220
+	readonly property int rightColumnWidth: 208
+
 	readonly property string widestTask: {
 		let widest = ""
 		for (const task of LifeHub.top3) {
@@ -26,36 +28,38 @@ Scope {
 		}
 		return widest
 	}
-	readonly property real taskTextWidth: widestTask.length > 0 ? taskMetrics.advanceWidth + 48 : 0
-	readonly property real contentWidth: Math.min(Math.max(500, headerWidth, taskTextWidth), 700)
-	readonly property int panelHeight: Math.round(content.implicitHeight + 46)
-	readonly property real panelWidth: root.contentWidth + 72
+	readonly property real taskTextWidth: widestTask.length > 0 ? taskMetrics.advanceWidth : 0
+	// Left/right column padding plus the 01/02/03 index gutter.
+	readonly property real middleColumnWidth: Math.min(Math.max(380, taskTextWidth + 94), 660)
+	readonly property real panelWidth: root.leftColumnWidth + 1 + root.middleColumnWidth + 1 + root.rightColumnWidth
 
-	// Choreography: line stretches first, glass pours down, seam melts away,
-	// then content cascades in from top to bottom. The reveal itself eases out
-	// in both directions, so opening dashes in and closing snaps shut cleanly.
-	readonly property real lineProgress: root.smoothstep(root.clamp01(root.reveal / 0.55))
-	readonly property real lineFade: root.smoothstep(root.clamp01((root.reveal - 0.35) / 0.45))
-	readonly property real heightProgress: root.smoothstep(root.clamp01((root.reveal - 0.16) / 0.77))
-	readonly property real colorProgress: root.smoothstep(root.clamp01((root.reveal - 0.16) / 0.38))
-	readonly property real headerReveal: root.smoothstep(root.clamp01((root.reveal - 0.45) / 0.23))
-	readonly property real badgesReveal: root.smoothstep(root.clamp01((root.reveal - 0.52) / 0.23))
-	readonly property real tasksReveal: root.smoothstep(root.clamp01((root.reveal - 0.58) / 0.26))
-	readonly property real buttonReveal: root.smoothstep(root.clamp01((root.reveal - 0.66) / 0.27))
-	readonly property real cardRadius: Math.min(18, card.height / 2, 18 * root.heightProgress)
+	property real reveal: 0
+
+	// Line first, then the blind; content simply rides the unfolding edge.
+	readonly property real lineProgress: root.smoothstep(root.clamp01(root.reveal / 0.42))
+	readonly property real lineFade: root.smoothstep(root.clamp01((root.reveal - 0.52) / 0.34))
+	readonly property real heightProgress: root.smoothstep(root.clamp01((root.reveal - 0.34) / 0.58))
+	readonly property real surfaceReveal: root.smoothstep(root.clamp01((root.reveal - 0.38) / 0.34))
 
 	function clamp01(value) {
 		return Math.max(0, Math.min(1, value))
 	}
 
-	function easeOutCubic(value) {
-		const t = root.clamp01(value)
-		return 1 - Math.pow(1 - t, 3)
-	}
-
 	function smoothstep(value) {
 		const t = root.clamp01(value)
 		return t * t * (3 - 2 * t)
+	}
+
+	function dayNumber() {
+		return Qt.formatDate(new Date(), "dd")
+	}
+
+	function weekdayName() {
+		return Qt.formatDate(new Date(), "dddd")
+	}
+
+	function monthYear() {
+		return Qt.formatDate(new Date(), "MMMM yyyy")
 	}
 
 	TextMetrics {
@@ -72,7 +76,7 @@ Scope {
 
 		target: root
 		property: "reveal"
-		duration: 420
+		duration: 440
 		easing.type: Easing.OutCubic
 	}
 
@@ -83,13 +87,13 @@ Scope {
 			revealAnimation.stop()
 			revealAnimation.from = root.reveal
 			revealAnimation.to = LifeHub.drawerOpen ? 1 : 0
-			revealAnimation.duration = LifeHub.drawerOpen ? 420 : 300
+			revealAnimation.duration = LifeHub.drawerOpen ? 440 : 300
 			revealAnimation.easing.type = Easing.OutCubic
 			revealAnimation.start()
 		}
 	}
 
-	// Click anywhere outside the card to retract.
+	// Click anywhere outside the shelf to retract.
 	PanelWindow {
 		id: backdrop
 
@@ -122,8 +126,8 @@ Scope {
 			left: true
 			right: true
 		}
-		// Pull the overlay layer up over the bar so the underline seed and the
-		// card animate in the same coordinate space as the bar itself.
+		// Pull the overlay layer up over the bar so the underline and shelf
+		// animate in the bar's own coordinate space.
 		margins {
 			top: -root.barHeight
 		}
@@ -160,7 +164,7 @@ Scope {
 			}
 		}
 
-		// Clicking the bar while the drawer is open retracts it.
+		// Clicking the bar while the shelf is open retracts it.
 		MouseArea {
 			anchors {
 				top: parent.top
@@ -172,7 +176,8 @@ Scope {
 			onClicked: LifeHub.closeDrawer()
 		}
 
-		// The clock underline grows along the bar edge before melting away.
+		// The clock underline stretches along the bar edge, then feeds the
+		// blind that unrolls below it.
 		Rectangle {
 			id: accentLine
 
@@ -195,455 +200,483 @@ Scope {
 			y: root.barHeight
 			width: root.panelWidth
 			height: root.panelHeight * root.heightProgress
-			visible: root.reveal > 0
-			topLeftRadius: 0
-			topRightRadius: 0
-			bottomLeftRadius: root.cardRadius
-			bottomRightRadius: root.cardRadius
-			color: Colors.lifeGlass
+			visible: root.reveal > 0 && root.heightProgress > 0
+			color: Qt.alpha(Colors.color0, 0.56)
 			clip: true
 
-			// Seed color melts into the bar's glass tint.
-			Rectangle {
-				anchors.fill: parent
-				topLeftRadius: parent.topLeftRadius
-				topRightRadius: parent.topRightRadius
-				bottomLeftRadius: parent.bottomLeftRadius
-				bottomRightRadius: parent.bottomRightRadius
-				color: Colors.accent
-				opacity: 1 - root.colorProgress
-			}
+			// Fixed-height surface: the growing card clips this like a blind
+			// instead of reflowing its columns during the animation.
+			Item {
+				id: surface
 
-			// Depth falls off toward the rounded bottom; top stays identical to
-			// the bar glass so the seam disappears.
-			Rectangle {
-				anchors.fill: parent
-				topLeftRadius: parent.topLeftRadius
-				topRightRadius: parent.topRightRadius
-				bottomLeftRadius: parent.bottomLeftRadius
-				bottomRightRadius: parent.bottomRightRadius
-				gradient: Gradient {
-					GradientStop { position: 0.0; color: "transparent" }
-					GradientStop { position: 0.48; color: "transparent" }
-					GradientStop { position: 1.0; color: Qt.alpha("#000000", 0.14) }
-				}
-			}
-
-			// Hairline rim, with the top edge masked so it joins the bar.
-			Rectangle {
-				anchors.fill: parent
-				topLeftRadius: parent.topLeftRadius
-				topRightRadius: parent.topRightRadius
-				bottomLeftRadius: parent.bottomLeftRadius
-				bottomRightRadius: parent.bottomRightRadius
-				color: "transparent"
-				border.width: 1
-				border.color: Qt.alpha(Colors.foreground, 0.09)
-			}
-
-			Rectangle {
-				anchors {
-					top: parent.top
-					left: parent.left
-					right: parent.right
-				}
-				height: 1
-				color: Colors.lifeGlass
-			}
-
-			Column {
-				id: content
-
-				anchors {
-					top: parent.top
-					topMargin: 18
-					horizontalCenter: parent.horizontalCenter
-				}
-				width: root.contentWidth
-				spacing: 13
-
-				Item {
-					id: headerRow
-
-					width: parent.width
-					height: 28
-					opacity: root.headerReveal
-					transform: Translate { y: (1 - root.headerReveal) * 8 }
-
-					Row {
-						id: headerLeft
-
-						anchors {
-							left: parent.left
-							verticalCenter: parent.verticalCenter
-						}
-						spacing: 10
-
-						Text {
-							text: "life"
-							color: Colors.accent
-							font.family: "CaskaydiaCove Nerd Font Propo"
-							font.pixelSize: 19
-							font.weight: Font.DemiBold
-							font.letterSpacing: 0.4
-						}
-
-						Rectangle {
-							width: 1
-							height: 14
-							anchors.verticalCenter: parent.verticalCenter
-							color: Qt.alpha(Colors.foreground, 0.16)
-						}
-
-						Text {
-							text: Qt.formatDate(new Date(), "ddd dd MMM yyyy")
-							color: Qt.alpha(Colors.foreground, 0.58)
-							font.family: "CaskaydiaCove Nerd Font Propo"
-							font.pixelSize: 13
-							font.weight: Font.Medium
-							font.letterSpacing: 0.2
-						}
-					}
-
-					Row {
-						id: headerHint
-
-						anchors {
-							right: parent.right
-							verticalCenter: parent.verticalCenter
-						}
-						spacing: 12
-
-						Row {
-							spacing: 5
-
-							Rectangle {
-								width: 22
-								height: 20
-								radius: 5
-								color: Qt.alpha(Colors.foreground, 0.05)
-								border.width: 1
-								border.color: Qt.alpha(Colors.foreground, 0.10)
-
-								Text {
-									anchors.centerIn: parent
-									text: "⏎"
-									color: Colors.accent
-									font.family: "CaskaydiaCove Nerd Font Propo"
-									font.pixelSize: 11
-									font.weight: Font.DemiBold
-								}
-							}
-
-							Text {
-								height: 20
-								verticalAlignment: Text.AlignVCenter
-								text: "open"
-								color: Qt.alpha(Colors.foreground, 0.55)
-								font.family: "CaskaydiaCove Nerd Font Propo"
-								font.pixelSize: 11
-								font.weight: Font.Medium
-							}
-						}
-
-						Row {
-							spacing: 5
-
-							Rectangle {
-								width: 28
-								height: 20
-								radius: 5
-								color: Qt.alpha(Colors.foreground, 0.05)
-								border.width: 1
-								border.color: Qt.alpha(Colors.foreground, 0.10)
-
-								Text {
-									anchors.centerIn: parent
-									text: "esc"
-									color: Qt.alpha(Colors.foreground, 0.72)
-									font.family: "CaskaydiaCove Nerd Font Propo"
-									font.pixelSize: 10
-									font.weight: Font.DemiBold
-								}
-							}
-
-							Text {
-								height: 20
-								verticalAlignment: Text.AlignVCenter
-								text: "close"
-								color: Qt.alpha(Colors.foreground, 0.55)
-								font.family: "CaskaydiaCove Nerd Font Propo"
-								font.pixelSize: 11
-								font.weight: Font.Medium
-							}
-						}
-					}
-				}
+				width: parent.width
+				height: root.panelHeight
+				opacity: root.surfaceReveal
 
 				Row {
-					id: badgesRow
+					anchors.fill: parent
 
-					width: parent.width
-					spacing: 10
-					opacity: root.badgesReveal
-					transform: Translate { y: (1 - root.badgesReveal) * 8 }
-
-					LifeBadge {
-						width: (badgesRow.width - 20) / 3
-						label: "morning"
-						value: LifeHub.morningDone ? "done" : "pending"
-						done: LifeHub.morningDone
-					}
-
-					LifeBadge {
-						width: (badgesRow.width - 20) / 3
-						label: "evening"
-						value: LifeHub.eveningDone ? "done" : "pending"
-						done: LifeHub.eveningDone
-					}
-
-					LifeBadge {
-						width: (badgesRow.width - 20) / 3
-						label: "inbox"
-						value: LifeHub.inboxCount + (LifeHub.inboxCount === 1 ? " item" : " items")
-						done: LifeHub.inboxCount === 0
-						highlight: LifeHub.inboxCount > 0
-						symbol: LifeHub.inboxCount > 0 ? "!" : "✓"
-					}
-				}
-
-				Column {
-					id: tasksColumn
-
-					width: parent.width
-					spacing: 10
-					opacity: root.tasksReveal
-					transform: Translate { y: (1 - root.tasksReveal) * 8 }
-
+					// ── Column 1: date + check-ins ──────────────────────────
 					Item {
-						width: parent.width
-						height: 16
-
-						Text {
-							id: taskHeading
-
-							anchors.verticalCenter: parent.verticalCenter
-							text: "TODAY'S TOP 3"
-							color: Qt.alpha(Colors.foreground, 0.52)
-							font.family: "CaskaydiaCove Nerd Font Propo"
-							font.pixelSize: 11
-							font.weight: Font.DemiBold
-							font.letterSpacing: 1.1
-						}
+						width: root.leftColumnWidth
+						height: parent.height
 
 						Rectangle {
-							anchors {
-								left: taskHeading.right
-								leftMargin: 12
-								right: parent.right
-								verticalCenter: parent.verticalCenter
-							}
-							height: 1
-							color: Qt.alpha(Colors.foreground, 0.09)
+							id: brandMark
+
+							x: 26
+							y: 28
+							width: 6
+							height: 6
+							color: Colors.accent
 						}
-					}
 
-					Column {
-						id: taskList
+						Text {
+							anchors {
+								left: brandMark.right
+								leftMargin: 8
+								verticalCenter: brandMark.verticalCenter
+							}
+							text: "LIFE"
+							color: Colors.accent
+							font.family: "CaskaydiaCove Nerd Font Mono"
+							font.pixelSize: 11
+							font.weight: Font.DemiBold
+							font.letterSpacing: 2.2
+						}
 
-						width: parent.width
-						spacing: 4
-						visible: LifeHub.top3.length > 0
+						Item {
+							x: 26
+							y: 54
+							width: 174
+							height: 54
 
-						Repeater {
-							model: LifeHub.top3
-
-							delegate: Row {
-								required property var modelData
-								required property int index
-
-								width: taskList.width
-								height: 30
+							Row {
+								anchors.verticalCenter: parent.verticalCenter
 								spacing: 12
 
 								Text {
-									width: 22
-									height: parent.height
+									height: 54
 									verticalAlignment: Text.AlignVCenter
-									text: String(index + 1).padStart(2, "0")
-									color: Qt.alpha(Colors.accent, 0.85)
-									font.family: "CaskaydiaCove Nerd Font Propo"
-									font.pixelSize: 11
-									font.weight: Font.DemiBold
-									font.letterSpacing: 0.6
-								}
-
-								Text {
-									width: parent.width - 34
-									height: parent.height
-									verticalAlignment: Text.AlignVCenter
-									text: modelData
-									elide: Text.ElideRight
+									text: root.dayNumber()
 									color: Colors.foreground
 									font.family: "CaskaydiaCove Nerd Font Propo"
-									font.pixelSize: 15
-									font.weight: Font.Medium
+									font.pixelSize: 44
+									font.weight: Font.Bold
+								}
+
+								Item {
+									width: 102
+									height: 54
+
+									Column {
+										anchors.verticalCenter: parent.verticalCenter
+										spacing: 2
+
+										Text {
+											text: root.weekdayName()
+											color: Colors.foreground
+											font.family: "CaskaydiaCove Nerd Font Propo"
+											font.pixelSize: 15
+											font.weight: Font.DemiBold
+										}
+
+										Text {
+											text: root.monthYear()
+											color: Qt.alpha(Colors.foreground, 0.55)
+											font.family: "CaskaydiaCove Nerd Font Propo"
+											font.pixelSize: 12
+											font.weight: Font.Medium
+										}
+									}
 								}
 							}
 						}
-					}
 
-					Text {
-						visible: LifeHub.top3.length === 0
-						text: "No unchecked tasks in now.md"
-						color: Qt.alpha(Colors.foreground, 0.55)
-						font.family: "CaskaydiaCove Nerd Font Propo"
-						font.pixelSize: 14
-						font.weight: Font.Medium
-					}
-				}
-
-				Rectangle {
-					id: openButton
-
-					width: parent.width
-					height: 52
-					radius: 14
-					color: openMouse.containsMouse
-						? Qt.alpha(Colors.accent, 0.22)
-						: Qt.alpha(Colors.accent, 0.12)
-					border.width: 1
-					border.color: openMouse.containsMouse
-						? Qt.alpha(Colors.accent, 0.48)
-						: Qt.alpha(Colors.accent, 0.24)
-					opacity: root.buttonReveal
-					transform: Translate { y: (1 - root.buttonReveal) * 8 }
-
-					Behavior on color {
-						ColorAnimation {
-							duration: 140
-							easing.type: Easing.OutCubic
+						Rectangle {
+							x: 26
+							y: 124
+							width: 174
+							height: 1
+							color: Qt.alpha(Colors.foreground, 0.10)
 						}
-					}
 
-					Behavior on border.color {
-						ColorAnimation {
-							duration: 140
-							easing.type: Easing.OutCubic
+						Column {
+							x: 26
+							y: 138
+							width: 174
+							spacing: 8
+
+							Item {
+								width: parent.width
+								height: 18
+
+								Text {
+									id: morningMark
+
+									anchors.verticalCenter: parent.verticalCenter
+									text: LifeHub.morningDone ? "✓" : "○"
+									color: LifeHub.morningDone ? Colors.accent : Qt.alpha(Colors.foreground, 0.45)
+									font.family: "CaskaydiaCove Nerd Font Mono"
+									font.pixelSize: 12
+									font.weight: Font.DemiBold
+								}
+
+								Text {
+									anchors {
+										left: morningMark.right
+										leftMargin: 10
+										verticalCenter: parent.verticalCenter
+									}
+									text: "Morning"
+									color: LifeHub.morningDone
+										? Colors.foreground
+										: Qt.alpha(Colors.foreground, 0.72)
+									font.family: "CaskaydiaCove Nerd Font Propo"
+									font.pixelSize: 13
+									font.weight: Font.Medium
+								}
+
+								Text {
+									anchors {
+										right: parent.right
+										verticalCenter: parent.verticalCenter
+									}
+									text: LifeHub.morningDone ? "done" : "pending"
+									color: LifeHub.morningDone
+										? Qt.alpha(Colors.foreground, 0.42)
+										: Colors.warning
+									font.family: "CaskaydiaCove Nerd Font Mono"
+									font.pixelSize: 10
+									font.weight: Font.DemiBold
+									font.letterSpacing: 0.4
+								}
+							}
+
+							Item {
+								width: parent.width
+								height: 18
+
+								Text {
+									id: eveningMark
+
+									anchors.verticalCenter: parent.verticalCenter
+									text: LifeHub.eveningDone ? "✓" : "○"
+									color: LifeHub.eveningDone ? Colors.accent : Qt.alpha(Colors.foreground, 0.45)
+									font.family: "CaskaydiaCove Nerd Font Mono"
+									font.pixelSize: 12
+									font.weight: Font.DemiBold
+								}
+
+								Text {
+									anchors {
+										left: eveningMark.right
+										leftMargin: 10
+										verticalCenter: parent.verticalCenter
+									}
+									text: "Evening"
+									color: LifeHub.eveningDone
+										? Colors.foreground
+										: Qt.alpha(Colors.foreground, 0.72)
+									font.family: "CaskaydiaCove Nerd Font Propo"
+									font.pixelSize: 13
+									font.weight: Font.Medium
+								}
+
+								Text {
+									anchors {
+										right: parent.right
+										verticalCenter: parent.verticalCenter
+									}
+									text: LifeHub.eveningDone ? "done" : "pending"
+									color: LifeHub.eveningDone
+										? Qt.alpha(Colors.foreground, 0.42)
+										: Colors.warning
+									font.family: "CaskaydiaCove Nerd Font Mono"
+									font.pixelSize: 10
+									font.weight: Font.DemiBold
+									font.letterSpacing: 0.4
+								}
+							}
 						}
 					}
 
 					Rectangle {
-						id: launchIcon
-
-						width: 28
-						height: 28
-						radius: 9
-						anchors {
-							left: parent.left
-							leftMargin: 14
-							verticalCenter: parent.verticalCenter
-						}
-						color: Qt.alpha(Colors.accent, 0.18)
-						border.width: 1
-						border.color: Qt.alpha(Colors.accent, 0.30)
-
-						Text {
-							anchors.centerIn: parent
-							text: "›_"
-							color: Colors.accent
-							font.family: "CaskaydiaCove Nerd Font Propo"
-							font.pixelSize: 12
-							font.weight: Font.Bold
-						}
+						width: 1
+						height: parent.height
+						color: Qt.alpha(Colors.foreground, 0.10)
 					}
 
-					Column {
-						anchors {
-							left: launchIcon.right
-							leftMargin: 12
-							verticalCenter: parent.verticalCenter
-						}
-						spacing: 0
+					// ── Column 2: today's top three ─────────────────────────
+					Item {
+						width: root.middleColumnWidth
+						height: parent.height
 
-						Text {
-							text: "Open Life TUI"
-							color: Colors.foreground
-							font.family: "CaskaydiaCove Nerd Font Propo"
-							font.pixelSize: 14
-							font.weight: Font.DemiBold
-						}
+						Item {
+							x: 24
+							y: 24
+							width: parent.width - 48
+							height: 14
 
-						Text {
-							text: "capture · plan · review"
-							color: Qt.alpha(Colors.foreground, 0.48)
-							font.family: "CaskaydiaCove Nerd Font Propo"
-							font.pixelSize: 11
-							font.weight: Font.Medium
-							font.letterSpacing: 0.2
-						}
-					}
-
-					Row {
-						anchors {
-							right: parent.right
-							rightMargin: 14
-							verticalCenter: parent.verticalCenter
-						}
-						spacing: 6
-
-						Text {
-							height: 22
-							verticalAlignment: Text.AlignVCenter
-							text: "enter"
-							color: Qt.alpha(Colors.foreground, 0.50)
-							font.family: "CaskaydiaCove Nerd Font Propo"
-							font.pixelSize: 11
-							font.weight: Font.Medium
+							Text {
+								anchors.verticalCenter: parent.verticalCenter
+								text: "TODAY / TOP 3"
+								color: Qt.alpha(Colors.foreground, 0.52)
+								font.family: "CaskaydiaCove Nerd Font Mono"
+								font.pixelSize: 10
+								font.weight: Font.DemiBold
+								font.letterSpacing: 1.8
+							}
 						}
 
 						Rectangle {
-							width: 26
-							height: 22
-							radius: 6
-							color: Qt.alpha(Colors.foreground, 0.05)
-							border.width: 1
-							border.color: Qt.alpha(Colors.foreground, 0.12)
+							x: 24
+							y: 48
+							width: parent.width - 48
+							height: 1
+							color: Qt.alpha(Colors.foreground, 0.10)
+						}
 
-							Text {
-								anchors.centerIn: parent
-								text: "⏎"
-								color: Colors.accent
-								font.family: "CaskaydiaCove Nerd Font Propo"
-								font.pixelSize: 12
-								font.weight: Font.DemiBold
+						Column {
+							id: taskList
+
+							x: 24
+							y: 58
+							width: parent.width - 48
+							spacing: 0
+							visible: LifeHub.top3.length > 0
+
+							Repeater {
+								model: LifeHub.top3
+
+								delegate: Item {
+									required property var modelData
+									required property int index
+
+									width: taskList.width
+									height: 40
+
+									Text {
+										width: 22
+										height: parent.height
+										verticalAlignment: Text.AlignVCenter
+										text: String(index + 1).padStart(2, "0")
+										color: Qt.alpha(Colors.accent, 0.85)
+										font.family: "CaskaydiaCove Nerd Font Mono"
+										font.pixelSize: 10
+										font.weight: Font.DemiBold
+										font.letterSpacing: 0.4
+									}
+
+									Text {
+										x: 32
+										width: parent.width - 32
+										height: parent.height
+										verticalAlignment: Text.AlignVCenter
+										text: modelData
+										elide: Text.ElideRight
+										color: Colors.foreground
+										font.family: "CaskaydiaCove Nerd Font Propo"
+										font.pixelSize: 15
+										font.weight: Font.Medium
+									}
+
+									Rectangle {
+										anchors.bottom: parent.bottom
+										width: parent.width
+										height: 1
+										color: Qt.alpha(Colors.foreground, 0.07)
+										visible: index < LifeHub.top3.length - 1
+									}
+								}
 							}
+						}
+
+						Text {
+							x: 24
+							y: 64
+							visible: LifeHub.top3.length === 0
+							text: "No unchecked tasks in now.md"
+							color: Qt.alpha(Colors.foreground, 0.55)
+							font.family: "CaskaydiaCove Nerd Font Propo"
+							font.pixelSize: 14
+							font.weight: Font.Medium
 						}
 					}
 
-					MouseArea {
-						id: openMouse
+					Rectangle {
+						width: 1
+						height: parent.height
+						color: Qt.alpha(Colors.foreground, 0.10)
+					}
 
-						anchors.fill: parent
-						cursorShape: Qt.PointingHandCursor
-						hoverEnabled: true
-						onClicked: LifeHub.launchTui()
+					// ── Column 3: inbox + launch ────────────────────────────
+					Item {
+						width: root.rightColumnWidth
+						height: parent.height
+
+						Item {
+							x: 24
+							y: 24
+							width: parent.width - 48
+							height: 14
+
+							Text {
+								anchors.verticalCenter: parent.verticalCenter
+								text: "INBOX"
+								color: LifeHub.inboxCount > 0
+									? Colors.warning
+									: Qt.alpha(Colors.foreground, 0.52)
+								font.family: "CaskaydiaCove Nerd Font Mono"
+								font.pixelSize: 10
+								font.weight: Font.DemiBold
+								font.letterSpacing: 1.8
+							}
+
+							Text {
+								anchors {
+									right: parent.right
+									verticalCenter: parent.verticalCenter
+								}
+								text: "ESC"
+								color: Qt.alpha(Colors.foreground, 0.32)
+								font.family: "CaskaydiaCove Nerd Font Mono"
+								font.pixelSize: 9
+								font.weight: Font.DemiBold
+								font.letterSpacing: 1.0
+							}
+						}
+
+						Rectangle {
+							x: 24
+							y: 48
+							width: parent.width - 48
+							height: 1
+							color: Qt.alpha(Colors.foreground, 0.10)
+						}
+
+						Item {
+							x: 24
+							y: 58
+							width: parent.width - 48
+							height: 54
+
+							Text {
+								id: inboxNumber
+
+								anchors.verticalCenter: parent.verticalCenter
+								text: String(LifeHub.inboxCount)
+								color: LifeHub.inboxCount > 0
+									? Colors.warning
+									: Colors.foreground
+								font.family: "CaskaydiaCove Nerd Font Propo"
+								font.pixelSize: 44
+								font.weight: Font.Bold
+							}
+
+							Column {
+								anchors {
+									left: inboxNumber.right
+									leftMargin: 10
+									verticalCenter: parent.verticalCenter
+								}
+								spacing: 1
+
+								Text {
+									text: "items"
+									color: LifeHub.inboxCount > 0
+										? Colors.foreground
+										: Qt.alpha(Colors.foreground, 0.55)
+									font.family: "CaskaydiaCove Nerd Font Propo"
+									font.pixelSize: 13
+									font.weight: Font.Medium
+								}
+
+								Text {
+									text: LifeHub.inboxCount > 0 ? "waiting" : "clear"
+									color: Qt.alpha(Colors.foreground, 0.45)
+									font.family: "CaskaydiaCove Nerd Font Mono"
+									font.pixelSize: 10
+									font.weight: Font.DemiBold
+									font.letterSpacing: 0.4
+								}
+							}
+						}
+
+						Rectangle {
+							id: openButton
+
+							x: 24
+							width: parent.width - 48
+							height: 44
+							anchors.bottom: parent.bottom
+							anchors.bottomMargin: 22
+							radius: 2
+							color: openMouse.containsMouse
+								? Colors.accent
+								: Qt.alpha(Colors.accent, 0.14)
+							border.width: 1
+							border.color: openMouse.containsMouse
+								? Colors.accent
+								: Qt.alpha(Colors.accent, 0.55)
+
+							Behavior on color {
+								ColorAnimation {
+									duration: 130
+									easing.type: Easing.OutCubic
+								}
+							}
+
+							Text {
+								anchors {
+									left: parent.left
+									leftMargin: 12
+									verticalCenter: parent.verticalCenter
+								}
+								text: "OPEN LIFE TUI"
+								color: openMouse.containsMouse
+									? Colors.background
+									: Colors.foreground
+								font.family: "CaskaydiaCove Nerd Font Mono"
+								font.pixelSize: 10
+								font.weight: Font.DemiBold
+								font.letterSpacing: 0.8
+							}
+
+							Text {
+								anchors {
+									right: parent.right
+									rightMargin: 12
+									verticalCenter: parent.verticalCenter
+								}
+								text: "⏎"
+								color: openMouse.containsMouse
+									? Colors.background
+									: Colors.accent
+								font.family: "CaskaydiaCove Nerd Font Mono"
+								font.pixelSize: 13
+								font.weight: Font.DemiBold
+							}
+
+							MouseArea {
+								id: openMouse
+
+								anchors.fill: parent
+								cursorShape: Qt.PointingHandCursor
+								hoverEnabled: true
+								onClicked: LifeHub.launchTui()
+							}
+						}
 					}
 				}
 			}
 
-			// Bottom grabber follows the card edge while it unfolds.
+			// Crisp bottom edge that travels with the unrolling blind.
 			Rectangle {
-				anchors {
-					horizontalCenter: parent.horizontalCenter
-					bottom: parent.bottom
-					bottomMargin: 9
-				}
-				width: 40
-				height: 4
-				radius: 2
+				anchors.bottom: parent.bottom
+				width: parent.width
+				height: 1
 				color: Qt.alpha(Colors.foreground, 0.16)
-				opacity: root.buttonReveal
 			}
 		}
 	}
