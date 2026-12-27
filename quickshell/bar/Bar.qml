@@ -53,7 +53,16 @@ PanelWindow {
 
 	Rectangle {
 		anchors.fill: parent
-		color: Qt.alpha(Colors.color0, 0.45)
+		// While the Life drawer is open the bar deepens to the drawer's glass
+		// tint, so the card reads as the bar itself extending downward.
+		color: LifeHub.drawerOpen ? Qt.alpha(Colors.color0, 0.56) : Qt.alpha(Colors.color0, 0.45)
+
+		Behavior on color {
+			ColorAnimation {
+				duration: 280
+				easing.type: Easing.OutCubic
+			}
+		}
 
 		Row {
 			anchors {

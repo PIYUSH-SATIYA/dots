@@ -3,13 +3,18 @@ import Quickshell
 import Quickshell.Wayland
 import "../services"
 
-// Slide-down Life drawer. A compact frosted card hangs flush from the bottom
-// edge of the 28px bar, centered under the clock, with rounded bottom corners.
-// A full-screen transparent backdrop handles click-outside; the card itself is
-// blurred by the Hyprland layer rule for "quickshell-life-drawer".
+// Slide-down Life drawer. The card grows out of the clock's bottom underline:
+// the 22x2 accent line stretches along the bar edge, then blooms downward into
+// a frosted card that shares the bar's tint and blur so it reads as the bar
+// itself extending. A full-screen transparent backdrop handles click-outside;
+// the card is blurred by the Hyprland layer rule for "quickshell-life-drawer".
 Scope {
 	id: root
 
+	readonly property int barHeight: 28
+	readonly property real lineWidth: 22
+	readonly property real lineHeight: 2
+	readonly property real lineY: root.barHeight - root.lineHeight
 	property real reveal: LifeHub.drawerOpen ? 1 : 0
 
 	// Width follows the actual content (capped so long tasks elide).
@@ -27,6 +32,13 @@ Scope {
 	readonly property real taskTextWidth: widestTask.length > 0 ? taskMetrics.advanceWidth + 26 : 0
 	readonly property real contentWidth: Math.min(Math.max(340, headerWidth, badgesWidth, taskTextWidth), 620)
 	readonly property int panelHeight: Math.round(content.implicitHeight + 50)
+	readonly property real panelWidth: root.contentWidth + 56
+	readonly property real widthProgress: Math.min(1, root.reveal / 0.52)
+	readonly property real dropProgress: Math.min(1, root.reveal / 0.16)
+	readonly property real heightProgress: Math.max(0, Math.min(1, (root.reveal - 0.14) / 0.86))
+	readonly property real colorProgress: Math.max(0, Math.min(1, (root.reveal - 0.10) / 0.45))
+	readonly property real contentReveal: Math.max(0, Math.min(1, (root.reveal - 0.56) / 0.44))
+	readonly property color glassColor: Qt.alpha(Colors.color0, 0.56)
 
 	TextMetrics {
 		id: taskMetrics
@@ -39,7 +51,7 @@ Scope {
 
 	Behavior on reveal {
 		NumberAnimation {
-			duration: 220
+			duration: 280
 			easing.type: Easing.OutCubic
 		}
 	}
@@ -77,9 +89,12 @@ Scope {
 			left: true
 			right: true
 		}
-		// The top-anchored layer surface starts right below the bar's exclusive
-		// zone (y = 28), so the card itself begins at y = 0 in this window.
-		implicitHeight: root.panelHeight
+		// Pull the overlay layer up over the bar so the underline seed and the
+		// card can animate in the same coordinate space as the bar itself.
+		margins {
+			top: -root.barHeight
+		}
+		implicitHeight: root.barHeight + root.panelHeight
 		exclusiveZone: 0
 		focusable: true
 		aboveWindows: true
@@ -112,33 +127,54 @@ Scope {
 			}
 		}
 
-		// Clipped to the layer surface so the card appears to slide down from
-		// underneath the bar, ending flush against the bar with no gap.
-		Item {
-			id: clipArea
-
+		// Clicking the bar while the drawer is open retracts it.
+		MouseArea {
 			anchors {
 				top: parent.top
 				left: parent.left
 				right: parent.right
-				bottom: parent.bottom
 			}
+			height: root.barHeight
+			enabled: LifeHub.drawerOpen
+			onClicked: LifeHub.closeDrawer()
+		}
+
+		Rectangle {
+			id: morph
+
+			anchors.horizontalCenter: parent.horizontalCenter
+			width: root.lineWidth + (root.panelWidth - root.lineWidth) * root.widthProgress
+			height: root.lineHeight + (root.panelHeight - root.lineHeight) * root.heightProgress
+			y: root.lineY + (root.barHeight - root.lineY) * root.dropProgress
+			topLeftRadius: 1 - root.heightProgress
+			topRightRadius: 1 - root.heightProgress
+			bottomLeftRadius: Math.min(14, height / 2, 1 + 13 * root.heightProgress)
+			bottomRightRadius: Math.min(14, height / 2, 1 + 13 * root.heightProgress)
+			color: Qt.alpha(Colors.color0, 0.56)
 			clip: true
 
+			// The underline's accent color fades away as the card blooms into
+			// the same frosted glass as the bar.
 			Rectangle {
-				id: panel
+				anchors.fill: parent
+				topLeftRadius: parent.topLeftRadius
+				topRightRadius: parent.topRightRadius
+				bottomLeftRadius: parent.bottomLeftRadius
+				bottomRightRadius: parent.bottomRightRadius
+				color: Colors.accent
+				opacity: 1 - root.colorProgress
+			}
 
-				width: root.contentWidth + 56
-				height: root.panelHeight
-				anchors.horizontalCenter: parent.horizontalCenter
-				y: -(root.panelHeight + 10) * (1 - root.reveal)
-				topLeftRadius: 0
-				topRightRadius: 0
-				bottomLeftRadius: 14
-				bottomRightRadius: 14
-				// Frosted-glass tint matching the bar family; Hyprland blurs
-				// the layer behind this translucent card.
-				color: Qt.alpha(Colors.color0, 0.56)
+			Item {
+				id: contentLayer
+
+				anchors.fill: parent
+				opacity: root.contentReveal
+
+				MouseArea {
+					anchors.fill: parent
+					onClicked: (mouse) => mouse.accepted = true
+				}
 
 				// Soft bottom edge and drawer grabber, inset to stay inside
 				// the rounded bottom corners.
@@ -166,11 +202,6 @@ Scope {
 					color: Qt.alpha(Colors.foreground, 0.18)
 				}
 
-				MouseArea {
-					anchors.fill: parent
-					onClicked: (mouse) => mouse.accepted = true
-				}
-
 				Column {
 					id: content
 
@@ -181,7 +212,6 @@ Scope {
 					}
 					width: root.contentWidth
 					spacing: 14
-					opacity: root.reveal
 
 					Item {
 						id: headerRow

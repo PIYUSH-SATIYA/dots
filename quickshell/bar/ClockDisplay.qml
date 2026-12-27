@@ -123,7 +123,9 @@ BarChunk {
 		height: 2
 		radius: 1
 		color: Colors.accent
-		opacity: LifeHub.needsAttention ? 0.9 : 0
+		// The drawer morphs directly out of this line; while the drawer overlay
+		// owns that spot, let the morphing seed stand in for it.
+		opacity: !LifeHub.drawerOpen && LifeHub.needsAttention ? 0.9 : 0
 		visible: opacity > 0
 
 		Behavior on opacity {
