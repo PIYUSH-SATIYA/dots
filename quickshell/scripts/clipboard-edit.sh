@@ -16,7 +16,7 @@ if ! cliphist decode "$identifier" >"$tmp"; then
 fi
 
 before="$(sha256sum "$tmp" | cut -d' ' -f1)"
-"${TERMINAL:-kitty}" --class floating_editor -e "${EDITOR:-nvim}" "$tmp"
+foot --app-id floating_editor "${EDITOR:-nvim}" "$tmp"
 after="$(sha256sum "$tmp" | cut -d' ' -f1)"
 
 if [ "$before" = "$after" ]; then

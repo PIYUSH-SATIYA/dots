@@ -177,7 +177,7 @@ Run the first two items after a full logout/relogin or reboot, not only after
 - [x] Disabled/off/no-controller state shows the correct icon.
 - [x] Enabled state shows the correct icon.
 - [x] Connected device name appears.
-- [x] Clicking opens Bluetui in Kitty.
+- [x] Clicking opens Bluetui in foot.
 - [x] Bluetooth state updates after adapter/device changes.
 - [x] Disconnecting and reconnecting a device updates the bar.
 
@@ -432,7 +432,7 @@ Run the first two items after a full logout/relogin or reboot, not only after
   - Manually verified by the user in clipboard mode; uses `cliphist delete` and refreshes the list.
 - [x] `Ctrl+Shift+D` clears all clipboard entries after a second confirming press.
   - Manually verified by the user; uses `cliphist wipe` with the confirmation notice.
-- [x] `Ctrl+E` opens the selected text entry in `$EDITOR`/`nvim` through `kitty --class floating_editor`.
+- [x] `Ctrl+E` opens the selected text entry in `$EDITOR`/`nvim` through `foot --app-id floating_editor`.
   - Manually verified by the user; edited text is copied back and the old entry is deleted.
 - [x] The `floating_editor` window rule opens the editor as a centered floating window.
   - Manually verified by the user.

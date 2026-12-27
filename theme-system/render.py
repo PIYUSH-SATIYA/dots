@@ -370,6 +370,18 @@ def render_artifacts(theme):
     ]
     kitty += [f"color{i:<16} {cols[i]}" for i in range(16)]
 
+    foot = [
+        "[colors-dark]",
+        f"background={bg.lstrip('#')}",
+        f"foreground={fg.lstrip('#')}",
+        f"cursor={bg.lstrip('#')} {cursor.lstrip('#')}",
+        f"selection-foreground={selection_fg.lstrip('#')}",
+        f"selection-background={selection_bg.lstrip('#')}",
+        "",
+    ]
+    foot += [f"regular{i}={cols[i].lstrip('#')}" for i in range(8)]
+    foot += [f"bright{i}={cols[i + 8].lstrip('#')}" for i in range(8)]
+
     palette = {
         "special": {
             "background": bg,
@@ -396,6 +408,7 @@ def render_artifacts(theme):
         "btop.theme": "\n".join(btop) + "\n",
         "chromium.json": json.dumps(chromium, indent=2) + "\n",
         "colors-kitty.conf": "\n".join(kitty) + "\n",
+        "colors-foot.ini": "\n".join(foot) + "\n",
         "palette.json": json.dumps(palette, indent=2) + "\n",
     }
 

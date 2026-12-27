@@ -61,10 +61,10 @@ Semantic mapping:
 
 | Source | Used for |
 | --- | --- |
-| `special.background` / `foreground` / `cursor` | GTK, kitty, btop, Hyprland, hyprlock, Quickshell, OpenCode |
+| `special.background` / `foreground` / `cursor` | GTK, kitty, foot, btop, Hyprland, hyprlock, Quickshell, OpenCode |
 | `special.accent` | Hyprland active gradient, btop title (clamped to 3:1 if needed), OpenCode selected option, Quickshell accent |
-| `special.selection_background` / `selection_foreground` | GTK selected rows, kitty selection, btop selected rows/banners, `palette.json` |
-| `colors.color0..color15` | ANSI palette for kitty/Hyprland/hyprlock/btop/GTK/Quickshell/OpenCode |
+| `special.selection_background` / `selection_foreground` | GTK selected rows, kitty/foot selection, btop selected rows/banners, `palette.json` |
+| `colors.color0..color15` | ANSI palette for kitty/foot/Hyprland/hyprlock/btop/GTK/Quickshell/OpenCode |
 
 ### Readability-derived tokens
 
@@ -96,7 +96,8 @@ set of contrast-checked tokens without altering the source JSON or the raw ANSI
 - `btop` process pause/follow/banner colours are emitted explicitly with the
   checked selection pair instead of falling back to btop's unrelated defaults.
 
-`colors-gtk.css` and `colors-kitty.conf` are rendered from these fields;
+`colors-gtk.css`, `colors-kitty.conf`, and `colors-foot.ini` are rendered from
+these fields;
 `palette.json` keeps the `{ "special": {…}, "colors": {…} }` shape Quickshell's
 `Colors.qml` already reads and adds a `derived` object (`muted`, `dim`,
 `error`, `warning`, `success`). Chromium keeps the existing 60/40 blend of
@@ -126,6 +127,7 @@ entry points.
 | Hyprland | `generated/hyprland.lua` via `hypr/looknfeel.lua` | `hyprctl reload` |
 | hyprlock | `generated/hyprlock.conf` via `source` | next lock |
 | kitty | `generated/colors-kitty.conf` via `include` | `SIGUSR1` |
+| foot | `generated/colors-foot.ini` via `include` | next launch |
 | Quickshell | `generated/palette.json` (file watcher) | automatic on file change |
 | btop | `generated/btop.theme` via `btop/themes/current.theme` | `SIGUSR2` |
 | Neovim | `nvim/lua/current_theme.txt` → `colorscheme` via `themes/<name>/nvim.txt` | `--remote-expr` on running servers |

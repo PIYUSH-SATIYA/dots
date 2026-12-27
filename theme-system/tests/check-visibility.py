@@ -52,6 +52,15 @@ def parse_kitty(text):
     return values
 
 
+def parse_foot(text):
+    values = {}
+    for line in text.splitlines():
+        if "=" in line:
+            key, value = line.split("=", 1)
+            values.setdefault(key.strip(), value.strip())
+    return values
+
+
 def rgba_hex(value):
     match = re.match(r"rgba\(([0-9a-fA-F]{6})[0-9a-fA-F]{2}\)", value)
     return "#" + match.group(1).lower() if match else None
@@ -63,6 +72,7 @@ def check_theme(name):
     btop = parse_btop(art["btop.theme"])
     gtk = parse_gtk(art["colors-gtk.css"])
     kitty = parse_kitty(art["colors-kitty.conf"])
+    foot = parse_foot(art["colors-foot.ini"])
     palette = json.loads(art["palette.json"])
     failures = []
 
@@ -101,11 +111,15 @@ def check_theme(name):
     for a, b in (("error_color", "warning_color"), ("warning_color", "success_color"), ("error_color", "success_color")):
         distinct(gtk[a], gtk[b], 40, f"GTK {a} vs {b}")
 
-    # kitty selection.
+    # kitty and foot selection/terminal text.
     kitty_bg = "#" + theme["bg"].lstrip("#")
     ratio(kitty["selection_foreground"], kitty["selection_background"], 4.5, "kitty selected text")
     ratio(kitty["selection_background"], kitty_bg, 1.5, "kitty selected background")
     ratio(kitty["foreground"], kitty["background"], 4.5, "kitty main text")
+    foot_bg = "#" + foot["background"]
+    ratio("#" + foot["selection-foreground"], "#" + foot["selection-background"], 4.5, "foot selected text")
+    ratio("#" + foot["selection-background"], foot_bg, 1.5, "foot selected background")
+    ratio("#" + foot["foreground"], foot_bg, 4.5, "foot main text")
 
     # Quickshell palette: derived colours keep secondary text and status readable.
     special = palette["special"]

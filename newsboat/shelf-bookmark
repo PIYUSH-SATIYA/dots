@@ -5,7 +5,7 @@ Newsboat calls this with four arguments:
 
     <url> <title> <description> <feed-title>
 
-The launcher opens a small floating kitty window that runs this same script
+The launcher opens a small floating foot window that runs this same script
 with --tui.  The window asks for tags, shows a summary, lets you edit the
 title, link, tags, and priority, and POSTs to Shelf only after you confirm.
 Closing the window before confirming cancels the whole thing; nothing is sent.
@@ -412,25 +412,19 @@ def _launch(argv: list[str]) -> int:
     script = os.path.realpath(__file__)
     inner = [sys.executable, script, "--tui", url, title, description, feed]
 
-    kitty = shutil.which("kitty")
-    if not kitty:
-        print("shelf-bookmark: kitty is not installed")
+    foot = shutil.which("foot")
+    if not foot:
+        print("shelf-bookmark: foot is not installed")
         return 1
 
     command = [
-        kitty,
-        "--class",
+        foot,
+        "--app-id",
         WINDOW_CLASS,
-        "-o",
-        "single_instance=no",
-        "-o",
-        "remember_window_size=no",
-        "-o",
-        "initial_window_width=940",
-        "-o",
-        "initial_window_height=520",
-        "-T",
+        "--title",
         WINDOW_TITLE,
+        "--window-size-pixels",
+        "940x520",
         *inner,
     ]
 
@@ -466,7 +460,7 @@ def _launch(argv: list[str]) -> int:
         )
         return 0
     except Exception as exc:
-        print(f"shelf-bookmark: could not open kitty: {exc}")
+        print(f"shelf-bookmark: could not open foot: {exc}")
         return 1
 
 

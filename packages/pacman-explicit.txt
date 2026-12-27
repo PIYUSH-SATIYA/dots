@@ -34,6 +34,7 @@ fastfetch
 fd
 firefox
 fnm
+foot
 fzf
 gcc
 gdb

@@ -192,7 +192,7 @@ Scope {
 						height: quickRow.height
 						icon: "󰤨"
 						active: Stats.wifiConnected
-						onClicked: Quickshell.execDetached(["kitty", "--class", "floating_impala", "impala"])
+						onClicked: Quickshell.execDetached(["foot", "--app-id", "floating_impala", "impala"])
 					}
 
 					ControlButton {
@@ -200,7 +200,7 @@ Scope {
 						height: quickRow.height
 						icon: "󰂯"
 						active: Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled
-						onClicked: Quickshell.execDetached(["kitty", "--class", "floating_bluetui", "bluetui"])
+						onClicked: Quickshell.execDetached(["foot", "--app-id", "floating_bluetui", "bluetui"])
 					}
 
 					ControlButton {

@@ -24,7 +24,7 @@ BarChunk {
 	MouseArea {
 		anchors.fill: parent
 		cursorShape: Qt.PointingHandCursor
-		onClicked: Quickshell.execDetached(["kitty", "--class", "floating_bluetui", "bluetui"])
+		onClicked: Quickshell.execDetached(["foot", "--app-id", "floating_bluetui", "bluetui"])
 	}
 
 }

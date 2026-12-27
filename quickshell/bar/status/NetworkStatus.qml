@@ -16,7 +16,7 @@ BarChunk {
 		acceptedButtons: Qt.LeftButton | Qt.RightButton
 		onClicked: (mouse) => {
 			if (mouse.button === Qt.LeftButton)
-				Quickshell.execDetached(["kitty", "--class", "floating_impala", "impala"])
+				Quickshell.execDetached(["foot", "--app-id", "floating_impala", "impala"])
 			else
 				Quickshell.execDetached(["iwctl", "station", "wlan0", "scan"])
 		}

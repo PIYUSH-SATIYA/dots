@@ -95,7 +95,7 @@ BarChunk {
 			if (mouse.button === Qt.LeftButton) {
 				LifeHub.toggleDrawer()
 			} else {
-				Quickshell.execDetached(["kitty", "--class=peaclock", "-e", "peaclock"])
+				Quickshell.execDetached(["foot", "--app-id=peaclock", "peaclock"])
 			}
 		}
 		onWheel: (wheel) => {

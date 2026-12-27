@@ -30,17 +30,17 @@ hl.bind(
 
 -- File manager
 
-hl.bind("SUPER + SHIFT + F", hl.dsp.exec_cmd("kitty -e yazi"), { description = "Open Yazi file manager" })
+hl.bind("SUPER + SHIFT + F", hl.dsp.exec_cmd("foot yazi"), { description = "Open Yazi file manager" })
 
 -- Editor
 
-hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("kitty nvim"), { description = "Open VS Code" })
+hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("foot nvim"), { description = "Open VS Code" })
 
 -- Resource monitor
 
 hl.bind(
 	"SUPER + CTRL + T",
-	hl.dsp.exec_cmd("kitty --class floating_btop btop"),
+	hl.dsp.exec_cmd("foot --app-id floating_btop btop"),
 	{ description = "Open Btop system monitor" }
 )
 
@@ -60,7 +60,7 @@ hl.bind(
 
 hl.bind(
 	"SUPER + CTRL + W",
-	hl.dsp.exec_cmd("kitty --class floating_impala impala"),
+	hl.dsp.exec_cmd("foot --app-id floating_impala impala"),
 	{ description = "Open Impala WiFi manager" }
 )
 
@@ -68,7 +68,7 @@ hl.bind(
 
 hl.bind(
 	"SUPER + CTRL + B",
-	hl.dsp.exec_cmd("kitty --class floating_bluetui bluetui"),
+	hl.dsp.exec_cmd("foot --app-id floating_bluetui bluetui"),
 	{ description = "Open Bluetui Bluetooth manager" }
 )
 
@@ -76,7 +76,7 @@ hl.bind(
 
 hl.bind(
 	"SUPER + CTRL + P",
-	hl.dsp.exec_cmd("kitty --class floating_pkg_tui -e ~/.local/bin/pkg tui"),
+	hl.dsp.exec_cmd("foot --app-id floating_pkg_tui ~/.local/bin/pkg tui"),
 	{ description = "Open package manager TUI" }
 )
 
