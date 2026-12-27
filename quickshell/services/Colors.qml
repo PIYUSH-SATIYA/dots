@@ -62,10 +62,6 @@ Singleton {
 	readonly property color workspace: color7
 	readonly property color separator: Qt.alpha(muted, 0.35)
 
-	// Shared frosted-glass tints so the bar and Life drawer always match.
-	readonly property color barGlass: Qt.alpha(root.color0, 0.45)
-	readonly property color lifeGlass: Qt.alpha(root.color0, 0.58)
-
 	FileView {
 		id: colorsFile
 		path: Quickshell.env("HOME") + "/.config/theme-system/generated/palette.json"
