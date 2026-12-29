@@ -204,7 +204,7 @@ Scope {
 			width: root.panelWidth
 			height: root.panelHeight * root.heightProgress
 			visible: root.reveal > 0 && root.heightProgress > 0
-			color: UiPrefs.surfaceDense
+			color: Qt.alpha(Colors.color0, 0.72)
 			bottomLeftRadius: UiPrefs.radiusSheet
 			bottomRightRadius: UiPrefs.radiusSheet
 			clip: true
