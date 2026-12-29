@@ -1,6 +1,8 @@
 import QtQuick
 import "../services"
 
+// Hairline editorial slider: 2px track, accent fill, and a sharp rectangular
+// thumb. Shared by the control sidecar and the bar hover slider drawers.
 Item {
 	id: root
 
@@ -30,9 +32,8 @@ Item {
 			right: parent.right
 			verticalCenter: parent.verticalCenter
 		}
-		height: 6
-		radius: 3
-		color: Qt.alpha(Colors.foreground, 0.22)
+		height: 2
+		color: Qt.alpha(Colors.foreground, 0.18)
 	}
 
 	Rectangle {
@@ -41,18 +42,23 @@ Item {
 			verticalCenter: parent.verticalCenter
 		}
 		width: parent.width * root.ratio
-		height: 6
-		radius: 3
-		color: Colors.foreground
+		height: 2
+		color: Colors.accent
 	}
 
 	Rectangle {
-		x: (parent.width - width) * root.ratio
+		x: Math.max(0, Math.min(parent.width - width, parent.width * root.ratio - width / 2))
 		anchors.verticalCenter: parent.verticalCenter
-		width: root.dragging ? 14 : 12
-		height: root.dragging ? 14 : 12
-		radius: width / 2
+		width: root.dragging ? 6 : 4
+		height: root.dragging ? 14 : 10
 		color: Colors.foreground
+
+		Behavior on height {
+			NumberAnimation {
+				duration: 90
+				easing.type: Easing.OutCubic
+			}
+		}
 	}
 
 	MouseArea {

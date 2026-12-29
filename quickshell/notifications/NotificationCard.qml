@@ -2,14 +2,15 @@ import QtQuick
 import Quickshell.Services.Notifications
 import "../services"
 
+// Editorial notification entry: inside the sidecar it renders as a flat
+// hairline row with a 2px left urgency rail; as a toast popup it adds a frosted
+// surface and crisp outer hairline.
 Rectangle {
 	id: root
 
 	property var entry
 	property bool popup: false
 
-	// Live notifications keep their properties reactive (replaces_id updates).
-	// Once a notification times out, the stored snapshot is rendered instead.
 	readonly property var live: root.entry && !root.entry.expired ? root.entry.notification : null
 	readonly property string appName: root.live ? (root.live.appName || "") : (root.entry ? root.entry.appName : "")
 	readonly property string summary: root.live ? (root.live.summary || "") : (root.entry ? root.entry.summary : "")
@@ -18,14 +19,17 @@ Rectangle {
 	readonly property bool low: root.live ? root.live.urgency === NotificationUrgency.Low : (root.entry ? root.entry.low : false)
 	readonly property var actions: root.live && root.live.actions ? root.live.actions : []
 	readonly property string receivedLabel: root.entry && root.entry.receivedAt
-		? Qt.formatDateTime(new Date(root.entry.receivedAt), "MMM d, HH:mm:ss")
+		? Qt.formatDateTime(new Date(root.entry.receivedAt), "HH:mm")
 		: ""
+	readonly property color railColor: root.critical ? Colors.error : (root.low ? Colors.muted : Colors.accent)
 
-	implicitHeight: layout.implicitHeight + 20
-	// Toasts are transient banners: square corners keep them out of the way.
-	// Cards inside the notification centre stay rounded.
-	radius: root.popup ? 0 : 12
-	color: Qt.alpha(Colors.color0, 0.94)
+	implicitHeight: layout.implicitHeight + 28
+	radius: 0
+	color: root.popup
+		? Qt.alpha(Colors.color0, 0.72)
+		: (cardMouse.containsMouse ? Qt.alpha(Colors.foreground, 0.04) : "transparent")
+	border.width: root.popup ? 1 : 0
+	border.color: Qt.alpha(Colors.foreground, 0.14)
 
 	Rectangle {
 		anchors {
@@ -33,14 +37,26 @@ Rectangle {
 			top: parent.top
 			bottom: parent.bottom
 		}
+		width: 2
+		color: root.railColor
+	}
 
-		width: 3
-		radius: root.popup ? 0 : 1.5
-		color: root.critical ? Colors.error : (root.low ? Colors.muted : Colors.accent)
+	Rectangle {
+		visible: !root.popup
+		anchors {
+			left: parent.left
+			right: parent.right
+			bottom: parent.bottom
+		}
+		height: 1
+		color: Qt.alpha(Colors.foreground, 0.08)
 	}
 
 	MouseArea {
+		id: cardMouse
+
 		anchors.fill: parent
+		hoverEnabled: true
 		cursorShape: Qt.PointingHandCursor
 		onClicked: {
 			if (root.entry)
@@ -55,19 +71,19 @@ Rectangle {
 			left: parent.left
 			right: parent.right
 			top: parent.top
-			margins: 12
-			leftMargin: 16
+			topMargin: 14
+			leftMargin: 22
+			rightMargin: 18
 		}
-
-		spacing: 8
+		spacing: 6
 
 		Row {
 			width: parent.width
 			spacing: 10
 
 			Column {
-				width: parent.width - 30
-				spacing: 2
+				width: parent.width - 28
+				spacing: 3
 
 				Item {
 					width: parent.width
@@ -82,13 +98,14 @@ Rectangle {
 							rightMargin: timestampLabel.visible ? 8 : 0
 							verticalCenter: parent.verticalCenter
 						}
-						text: root.appName
-						color: Colors.muted
+						text: root.appName.toUpperCase()
+						color: root.critical ? Colors.error : Qt.alpha(Colors.foreground, 0.44)
 						elide: Text.ElideRight
 						textFormat: Text.PlainText
-						font.family: "CaskaydiaCove Nerd Font Propo"
-						font.pixelSize: 11
+						font.family: "CaskaydiaCove Nerd Font Mono"
+						font.pixelSize: 9
 						font.weight: Font.DemiBold
+						font.letterSpacing: 1.2
 						visible: text !== ""
 					}
 
@@ -100,11 +117,10 @@ Rectangle {
 							verticalCenter: parent.verticalCenter
 						}
 						text: root.receivedLabel
-						color: Colors.muted
-						opacity: 0.8
+						color: Qt.alpha(Colors.foreground, 0.34)
 						textFormat: Text.PlainText
-						font.family: "CaskaydiaCove Nerd Font Propo"
-						font.pixelSize: 10
+						font.family: "CaskaydiaCove Nerd Font Mono"
+						font.pixelSize: 9
 						visible: !root.popup && text !== ""
 					}
 				}
@@ -125,8 +141,7 @@ Rectangle {
 				Text {
 					width: parent.width
 					text: root.body
-					color: Colors.foreground
-					opacity: 0.75
+					color: Qt.alpha(Colors.foreground, 0.64)
 					elide: Text.ElideRight
 					maximumLineCount: 3
 					wrapMode: Text.Wrap
@@ -138,14 +153,14 @@ Rectangle {
 			}
 
 			Item {
-				width: 20
-				height: 20
+				width: 18
+				height: 18
 
 				Text {
 					anchors.centerIn: parent
-					text: "󰅖"
-					color: closeMouse.containsMouse ? Colors.error : Colors.muted
-					font.family: "CaskaydiaCove Nerd Font Propo"
+					text: "×"
+					color: closeMouse.containsMouse ? Colors.error : Qt.alpha(Colors.foreground, 0.38)
+					font.family: "CaskaydiaCove Nerd Font Mono"
 					font.pixelSize: 14
 				}
 
@@ -165,7 +180,7 @@ Rectangle {
 
 		Flow {
 			width: parent.width
-			spacing: 6
+			spacing: 8
 			visible: root.live !== null && root.actions.length > 0
 
 			Repeater {
@@ -178,20 +193,22 @@ Rectangle {
 					required property int index
 
 					width: actionLabel.implicitWidth + 16
-					height: 24
-					radius: 6
-					color: actionMouse.containsMouse ? Qt.alpha(Colors.accent, 0.2) : Qt.alpha(Colors.foreground, 0.08)
+					height: 22
+					color: actionMouse.containsMouse ? Qt.alpha(Colors.accent, 0.16) : "transparent"
+					border.width: 1
+					border.color: actionMouse.containsMouse ? Colors.accent : Qt.alpha(Colors.foreground, 0.18)
 
 					Text {
 						id: actionLabel
 
 						anchors.centerIn: parent
-						text: actionButton.modelData.text
-						color: Colors.foreground
+						text: String(actionButton.modelData.text || "").toUpperCase()
+						color: actionMouse.containsMouse ? Colors.accent : Colors.foreground
 						textFormat: Text.PlainText
-						font.family: "CaskaydiaCove Nerd Font Propo"
-						font.pixelSize: 11
+						font.family: "CaskaydiaCove Nerd Font Mono"
+						font.pixelSize: 9
 						font.weight: Font.DemiBold
+						font.letterSpacing: 0.8
 					}
 
 					MouseArea {

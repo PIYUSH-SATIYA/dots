@@ -2,9 +2,9 @@ import QtQuick
 import Quickshell
 import "../services"
 
-// Search bar for the launcher: the query in monospace with a muted placeholder.
-// Owns the text input and all keyboard navigation.
-Rectangle {
+// Editorial search bar for the launcher: clean accent prompt chevron and large
+// proportional input text without box borders. Owns all keyboard navigation.
+Item {
 	id: field
 
 	property var controller: null
@@ -23,54 +23,67 @@ Rectangle {
 		input.focus = false
 	}
 
-	height: 40
-	color: "transparent"
+	height: 54
+
+	Text {
+		id: promptMark
+
+		x: 24
+		anchors.verticalCenter: parent.verticalCenter
+		text: "❯"
+		color: Colors.accent
+		font.family: "CaskaydiaCove Nerd Font Mono"
+		font.pixelSize: 16
+		font.weight: Font.DemiBold
+	}
 
 	Text {
 		anchors {
-			left: parent.left
-			verticalCenter: parent.verticalCenter
+			left: promptMark.right
 			leftMargin: 12
+			verticalCenter: parent.verticalCenter
 		}
 		text: field.placeholder
 		visible: input.text.length === 0
-		color: Colors.muted
-		font.family: Tui.font
-		font.pixelSize: 13
+		color: Qt.alpha(Colors.foreground, 0.36)
+		font.family: "CaskaydiaCove Nerd Font Propo"
+		font.pixelSize: 17
+		font.weight: Font.Medium
 	}
 
 	Text {
 		anchors {
 			right: parent.right
 			verticalCenter: parent.verticalCenter
-			rightMargin: 12
+			rightMargin: 24
 		}
 		text: field.rightHint
 		visible: text !== ""
-		color: Colors.muted
-		font.family: Tui.font
+		color: Qt.alpha(Colors.foreground, 0.45)
+		font.family: "CaskaydiaCove Nerd Font Mono"
 		font.pixelSize: 10
-		font.letterSpacing: 0.3
+		font.letterSpacing: 0.4
 	}
 
 	TextInput {
 		id: input
 
 		anchors {
-			left: parent.left
+			left: promptMark.right
 			right: parent.right
 			verticalCenter: parent.verticalCenter
 			leftMargin: 12
-			rightMargin: field.rightHint === "" ? 12 : 190
+			rightMargin: field.rightHint === "" ? 24 : 180
 		}
-		height: 24
+		height: 30
 		verticalAlignment: TextInput.AlignVCenter
 		text: ""
 		color: Colors.foreground
-		selectionColor: Qt.alpha(Colors.accent, 0.4)
+		selectionColor: Qt.alpha(Colors.accent, 0.32)
 		selectedTextColor: Colors.foreground
-		font.family: Tui.font
-		font.pixelSize: 13
+		font.family: "CaskaydiaCove Nerd Font Propo"
+		font.pixelSize: 17
+		font.weight: Font.Medium
 		selectByMouse: true
 		clip: true
 		onTextEdited: {

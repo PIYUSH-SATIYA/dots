@@ -4,14 +4,18 @@ import Quickshell.Wayland
 import "../services"
 import "views"
 
-// The launcher panel. Purely visual: reads LauncherController state, forwards
-// activations/navigation back to it, and owns focus and scrolling. Styled as a
-// terminal window: square corners, hairline border, monospace rows, inverse
-// selection, and a status line with key hints.
+// Editorial command sheet anchored flush beneath the top bar — sibling to the
+// Life shelf. Single-layer frosted surface with a thin accent rail, hairline
+// dividers, mono micro-header, and a blind-style unroll reveal.
 PanelWindow {
 	id: root
 
 	property var controller: null
+	property real reveal: 0
+
+	readonly property int barHeight: 28
+	readonly property real heightProgress: Math.max(0, Math.min(1, root.reveal / 0.85))
+	readonly property real contentOpacity: Math.max(0, Math.min(1, (root.reveal - 0.18) / 0.62))
 
 	function focusSearch() {
 		if (!root.controller)
@@ -21,53 +25,59 @@ PanelWindow {
 
 	function panelWidth(mode) {
 		if (mode === "clipboard")
-			return 1040
-
+			return 1080
 		if (mode === "wallpapers")
 			return 1180
-
 		if (mode === "themes")
-			return 820
-
+			return 860
 		if (mode === "files" || mode === "keybinds")
-			return 760
-
+			return 820
 		if (mode === "symbols")
-			return 500
-
-		return 660
+			return 540
+		return 700
 	}
 
 	function panelHeight(mode) {
 		if (mode === "clipboard")
-			return 680
-
+			return 640
 		if (mode === "wallpapers")
-			return 760
-
+			return 720
 		if (mode === "themes")
-			return 600
-
+			return 580
 		if (mode === "keybinds")
-			return 600
-
+			return 580
 		if (mode === "files" || mode === "symbols")
-			return 560
-
-		return 500
+			return 540
+		// Exact fit: 38 header + 54 search + 1 rule + 12 padding + 9×40 rows.
+		return 466
 	}
 
-	// Only the clipboard mode keeps a footer: it is the one mode with extra
-	// actions (delete/clear/edit) that are not obvious from the list.
-	readonly property string clipboardHints: "↑↓ move   ⏎ copy   ^d delete   ^⇧d clear   ^e edit"
+	function modeTitle(mode) {
+		if (mode === "clipboard") return "CLIPBOARD"
+		if (mode === "wallpapers") return "WALLPAPERS"
+		if (mode === "themes") return "THEMES"
+		if (mode === "files") return "FILES"
+		if (mode === "keybinds") return "KEYBINDS"
+		if (mode === "symbols") return "SYMBOLS"
+		if (mode === "calc") return "CALCULATE"
+		if (mode === "windows") return "WINDOWS"
+		if (mode === "commands") return "COMMANDS"
+		return "APPS"
+	}
 
 	function statusRight() {
-		const position = root.controller.results.length > 0 ? (root.controller.selected + 1) : 0
-
-		return position + "/" + root.controller.results.length
+		const len = root.controller ? root.controller.results.length : 0
+		const pos = len > 0 ? (root.controller.selected + 1) : 0
+		return String(pos).padStart(2, "0") + "/" + String(len).padStart(2, "0")
 	}
 
-	visible: LauncherHub.open
+	readonly property string clipboardHints: "↑↓ move   ⏎ copy   ^d delete   ^⇧d clear   ^e edit"
+
+	readonly property string activeMode: root.controller ? root.controller.effectiveMode : "apps"
+	readonly property real targetWidth: Math.min(root.panelWidth(root.activeMode), width - 64)
+	readonly property real targetHeight: Math.min(root.panelHeight(root.activeMode), height - root.barHeight - 48)
+
+	visible: LauncherHub.open || root.reveal > 0
 	anchors {
 		top: true
 		bottom: true
@@ -80,12 +90,21 @@ PanelWindow {
 	color: "transparent"
 	WlrLayershell.namespace: "quickshell-launcher"
 	WlrLayershell.layer: WlrLayer.Overlay
-	WlrLayershell.keyboardFocus: LauncherHub.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+	WlrLayershell.keyboardFocus: LauncherHub.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+	NumberAnimation {
+		id: revealAnim
+
+		target: root
+		property: "reveal"
+		duration: 240
+		easing.type: Easing.OutCubic
+	}
 
 	onVisibleChanged: {
-		if (visible)
+		if (LauncherHub.open)
 			Qt.callLater(root.focusSearch)
-		else
+		else if (!visible)
 			searchField.unfocus()
 	}
 
@@ -93,8 +112,15 @@ PanelWindow {
 		target: LauncherHub
 
 		function onOpenChanged() {
+			revealAnim.stop()
+			revealAnim.from = root.reveal
+			revealAnim.to = LauncherHub.open ? 1 : 0
+			revealAnim.duration = LauncherHub.open ? 250 : 160
+			revealAnim.start()
+
 			if (!LauncherHub.open) {
 				searchField.text = ""
+				searchField.unfocus()
 				return
 			}
 
@@ -124,7 +150,6 @@ PanelWindow {
 				return
 
 			const selected = root.controller.selected
-
 			if (selected < 0 || selected >= root.controller.results.length)
 				return
 
@@ -149,6 +174,7 @@ PanelWindow {
 		onActivated: root.controller.close()
 	}
 
+	// Click anywhere outside the sheet to dismiss.
 	Rectangle {
 		anchors.fill: parent
 		color: "transparent"
@@ -159,167 +185,308 @@ PanelWindow {
 		}
 	}
 
+	// Top-attached frosted sheet descending cleanly beneath the bar.
 	Rectangle {
 		id: panel
 
-		anchors.centerIn: parent
-		anchors.verticalCenterOffset: -14
-		width: Math.min(root.panelWidth(root.controller.effectiveMode), parent.width - 80)
-		height: Math.min(root.panelHeight(root.controller.effectiveMode), parent.height - 100)
-		radius: 0
-		color: Colors.background
-		border.width: 1
-		border.color: Qt.alpha(Colors.foreground, 0.22)
+		anchors.horizontalCenter: parent.horizontalCenter
+		y: root.barHeight
+		width: root.targetWidth
+		height: root.targetHeight * root.heightProgress
+		color: Qt.alpha(Colors.color0, 0.70)
+		clip: true
 
+		Behavior on width {
+			NumberAnimation {
+				duration: 180
+				easing.type: Easing.OutCubic
+			}
+		}
+
+		// Swallow clicks inside the sheet.
 		MouseArea {
 			anchors.fill: parent
 		}
 
-		Column {
-			anchors.fill: parent
-			spacing: 0
+		// Left hairline.
+		Rectangle {
+			anchors.left: parent.left
+			anchors.top: parent.top
+			anchors.bottom: parent.bottom
+			width: 1
+			color: Qt.alpha(Colors.foreground, 0.12)
+		}
 
-			SearchField {
-				id: searchField
+		// Right hairline.
+		Rectangle {
+			anchors.right: parent.right
+			anchors.top: parent.top
+			anchors.bottom: parent.bottom
+			width: 1
+			color: Qt.alpha(Colors.foreground, 0.12)
+		}
 
-				visible: true
-				width: parent.width
-				controller: root.controller
-				placeholder: root.controller.placeholderText
-				rightHint: root.controller.effectiveMode === "wallpapers"
-					? (root.controller.wallpaperScope === "all" ? "ALL WALLPAPERS" : (root.controller.wallpaperTheme ? root.controller.wallpaperTheme.toUpperCase() : "CURRENT THEME")) + "   TAB ↔"
-					: ""
-			}
+		// Fixed-height inner surface clipped by the unrolling sheet.
+		Item {
+			width: parent.width
+			height: root.targetHeight
+			opacity: root.contentOpacity
 
-			Item {
-				id: body
+			Column {
+				anchors.fill: parent
+				spacing: 0
 
-				width: parent.width
-				height: Math.max(0, parent.height - searchField.height - (statusBar.visible ? statusBar.height : 0))
+				// ── Micro-header ────────────────────────────────────────────
+				Item {
+					id: metaHeader
 
-				Row {
-					id: contentRow
+					width: parent.width
+					height: 38
 
-					readonly property real previewWidth: root.controller.effectiveMode === "clipboard" ? Math.round(width * 0.58) : 0
+					Rectangle {
+						id: brandMark
 
-					anchors.fill: parent
-					anchors.margins: 8
-					spacing: 8
+						x: 24
+						anchors.verticalCenter: parent.verticalCenter
+						width: 6
+						height: 6
+						color: Colors.accent
+					}
 
-					Item {
-						id: listArea
-
-						width: root.controller.effectiveMode === "clipboard"
-							? Math.max(0, contentRow.width - contentRow.previewWidth - contentRow.spacing)
-							: contentRow.width
-						height: parent.height
-
-						ResultList {
-							id: launcherList
-
-							visible: root.controller.effectiveMode !== "symbols" && root.controller.effectiveMode !== "wallpapers" && root.controller.effectiveMode !== "themes"
-							anchors.fill: parent
-							controller: root.controller
-							onActivated: item => root.controller.activate(item)
+					Text {
+						anchors {
+							left: brandMark.right
+							leftMargin: 8
+							verticalCenter: brandMark.verticalCenter
 						}
+						text: root.modeTitle(root.activeMode)
+						color: Colors.accent
+						font.family: "CaskaydiaCove Nerd Font Mono"
+						font.pixelSize: 10
+						font.weight: Font.DemiBold
+						font.letterSpacing: 2.2
+					}
 
-						ThemeGallery {
-							id: themeGallery
-
-							visible: root.controller.effectiveMode === "themes"
-							anchors.fill: parent
-							controller: root.controller
-							onActivated: item => root.controller.activate(item)
+					Row {
+						anchors {
+							right: parent.right
+							rightMargin: 24
+							verticalCenter: parent.verticalCenter
 						}
+						spacing: 16
 
-						SymbolGrid {
-							id: symbolGrid
-
-							visible: root.controller.effectiveMode === "symbols"
-							anchors.fill: parent
-							controller: root.controller
-							onActivated: item => root.controller.activate(item)
-						}
-
-						WallpaperGrid {
-							id: wallpaperGrid
-
-							visible: root.controller.effectiveMode === "wallpapers"
-							anchors.fill: parent
-							controller: root.controller
-							onActivated: item => root.controller.activate(item)
+						Text {
+							visible: root.activeMode === "wallpapers"
+							text: (root.controller && root.controller.wallpaperScope === "all"
+								? "ALL"
+								: (root.controller && root.controller.wallpaperTheme
+									? root.controller.wallpaperTheme.toUpperCase()
+									: "THEME")) + "   TAB ↔"
+							color: Colors.accent
+							font.family: "CaskaydiaCove Nerd Font Mono"
+							font.pixelSize: 10
+							font.weight: Font.DemiBold
+							font.letterSpacing: 1.0
 						}
 
 						Text {
-							anchors.centerIn: parent
-							width: parent.width - 40
-							visible: root.controller.results.length === 0
-							text: root.controller.emptyText()
-							color: Colors.muted
-							horizontalAlignment: Text.AlignHCenter
-							wrapMode: Text.Wrap
-							textFormat: Text.PlainText
-							font.family: Tui.font
-							font.pixelSize: 12
+							text: root.statusRight()
+							color: Qt.alpha(Colors.foreground, 0.48)
+							font.family: "CaskaydiaCove Nerd Font Mono"
+							font.pixelSize: 10
+							font.weight: Font.DemiBold
+							font.letterSpacing: 0.6
+						}
+
+						Text {
+							text: "ESC"
+							color: Qt.alpha(Colors.foreground, 0.30)
+							font.family: "CaskaydiaCove Nerd Font Mono"
+							font.pixelSize: 9
+							font.weight: Font.DemiBold
+							font.letterSpacing: 1.0
 						}
 					}
 
-					ClipboardPreview {
-						id: previewPane
-
-						visible: root.controller.effectiveMode === "clipboard"
-						width: contentRow.previewWidth
-						height: parent.height
-						item: root.controller.selectedItem
-						previewText: root.controller.clipboardPreview
-						imageSource: root.controller.clipboardImageSource
-						notice: root.controller.clipboardNotice
+					Rectangle {
+						anchors.bottom: parent.bottom
+						anchors.left: parent.left
+						anchors.right: parent.right
+						height: 1
+						color: Qt.alpha(Colors.foreground, 0.08)
 					}
 				}
-			}
 
-			Rectangle {
-				id: statusBar
+				// ── Search input ────────────────────────────────────────────
+				SearchField {
+					id: searchField
 
-				visible: root.controller.effectiveMode === "clipboard"
-				width: parent.width
-				height: 28
-				color: Qt.alpha(Colors.foreground, 0.045)
+					width: parent.width
+					controller: root.controller
+					placeholder: root.controller ? root.controller.placeholderText : ""
+					rightHint: ""
+				}
 
 				Rectangle {
-					anchors {
-						left: parent.left
-						right: parent.right
-						top: parent.top
-					}
+					width: parent.width
 					height: 1
 					color: Qt.alpha(Colors.foreground, 0.12)
 				}
 
-				Text {
-					anchors {
-						left: parent.left
-						verticalCenter: parent.verticalCenter
-						leftMargin: 10
+				// ── Body ────────────────────────────────────────────────────
+				Item {
+					id: body
+
+					width: parent.width
+					height: Math.max(0, parent.height - metaHeader.height - searchField.height - 1 - (statusBar.visible ? statusBar.height : 0))
+
+					Row {
+						id: contentRow
+
+						readonly property real previewWidth: root.activeMode === "clipboard" ? Math.round(width * 0.56) : 0
+
+						anchors.fill: parent
+						spacing: 0
+
+						Item {
+							id: listArea
+
+							width: root.activeMode === "clipboard"
+								? Math.max(0, contentRow.width - contentRow.previewWidth - 1)
+								: contentRow.width
+							height: parent.height
+
+							ResultList {
+								id: launcherList
+
+								visible: root.activeMode !== "symbols" && root.activeMode !== "wallpapers" && root.activeMode !== "themes"
+								anchors.fill: parent
+								anchors.topMargin: 6
+								anchors.bottomMargin: 6
+								controller: root.controller
+								onActivated: item => root.controller.activate(item)
+							}
+
+							ThemeGallery {
+								id: themeGallery
+
+								visible: root.activeMode === "themes"
+								anchors.fill: parent
+								anchors.margins: 16
+								controller: root.controller
+								onActivated: item => root.controller.activate(item)
+							}
+
+							SymbolGrid {
+								id: symbolGrid
+
+								visible: root.activeMode === "symbols"
+								anchors.fill: parent
+								anchors.margins: 16
+								controller: root.controller
+								onActivated: item => root.controller.activate(item)
+							}
+
+							WallpaperGrid {
+								id: wallpaperGrid
+
+								visible: root.activeMode === "wallpapers"
+								anchors.fill: parent
+								anchors.margins: 16
+								controller: root.controller
+								onActivated: item => root.controller.activate(item)
+							}
+
+							Text {
+								anchors.centerIn: parent
+								width: parent.width - 48
+								visible: root.controller && root.controller.results.length === 0
+								text: root.controller ? root.controller.emptyText() : ""
+								color: Qt.alpha(Colors.foreground, 0.50)
+								horizontalAlignment: Text.AlignHCenter
+								wrapMode: Text.Wrap
+								textFormat: Text.PlainText
+								font.family: "CaskaydiaCove Nerd Font Propo"
+								font.pixelSize: 14
+							}
+						}
+
+						// Vertical divider for clipboard split.
+						Rectangle {
+							visible: root.activeMode === "clipboard"
+							width: 1
+							height: parent.height
+							color: Qt.alpha(Colors.foreground, 0.10)
+						}
+
+						ClipboardPreview {
+							id: previewPane
+
+							visible: root.activeMode === "clipboard"
+							width: contentRow.previewWidth
+							height: parent.height
+							item: root.controller ? root.controller.selectedItem : null
+							previewText: root.controller ? root.controller.clipboardPreview : ""
+							imageSource: root.controller ? root.controller.clipboardImageSource : ""
+							notice: root.controller ? root.controller.clipboardNotice : ""
+						}
 					}
-					text: root.clipboardHints
-					color: Colors.muted
-					font.family: Tui.font
-					font.pixelSize: 12
 				}
 
-				Text {
-					anchors {
-						right: parent.right
-						verticalCenter: parent.verticalCenter
-						rightMargin: 10
+				// ── Clipboard footer ────────────────────────────────────────
+				Item {
+					id: statusBar
+
+					visible: root.activeMode === "clipboard"
+					width: parent.width
+					height: 32
+
+					Rectangle {
+						anchors {
+							left: parent.left
+							right: parent.right
+							top: parent.top
+						}
+						height: 1
+						color: Qt.alpha(Colors.foreground, 0.10)
 					}
-					text: root.statusRight()
-					color: Colors.muted
-					font.family: Tui.font
-					font.pixelSize: 12
+
+					Text {
+						anchors {
+							left: parent.left
+							verticalCenter: parent.verticalCenter
+							leftMargin: 24
+						}
+						text: root.clipboardHints
+						color: Qt.alpha(Colors.foreground, 0.44)
+						font.family: "CaskaydiaCove Nerd Font Mono"
+						font.pixelSize: 10
+						font.weight: Font.Medium
+						font.letterSpacing: 0.4
+					}
+
+					Text {
+						anchors {
+							right: parent.right
+							verticalCenter: parent.verticalCenter
+							rightMargin: 24
+						}
+						text: root.statusRight()
+						color: Qt.alpha(Colors.foreground, 0.44)
+						font.family: "CaskaydiaCove Nerd Font Mono"
+						font.pixelSize: 10
+						font.weight: Font.DemiBold
+					}
 				}
 			}
+		}
+
+		// Crisp bottom edge traveling with the unrolling sheet.
+		Rectangle {
+			anchors.bottom: parent.bottom
+			width: parent.width
+			height: 1
+			color: Qt.alpha(Colors.foreground, 0.16)
 		}
 	}
 }

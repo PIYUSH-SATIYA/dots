@@ -1,10 +1,8 @@
 import QtQuick
 import "../../services"
 
-// One row per launcher result. The controller owns results and selection, and
-// the selected row is inverse video. No gutter, kind tag, or cell border: the
-// active mode is already shown once in the prompt, so rows only need the name
-// and the muted detail.
+// Editorial launcher rows: quiet hairline dividers, a thin 2px left accent rail
+// and soft tint on the selected row — no harsh inverse white blocks.
 ListView {
 	id: list
 
@@ -17,7 +15,7 @@ ListView {
 	clip: true
 	boundsBehavior: Flickable.StopAtBounds
 
-	delegate: Rectangle {
+	delegate: Item {
 		id: row
 
 		required property var modelData
@@ -25,48 +23,83 @@ ListView {
 
 		readonly property bool selected: list.controller !== null && index === list.controller.selected
 		readonly property bool hovered: rowMouse.containsMouse
-		readonly property real contentWidth: list.width - 20
-		readonly property real nameWidth: row.modelData.subtitle
-			? Math.round(row.contentWidth * 0.45)
-			: row.contentWidth
+		readonly property bool hasSubtitle: !!(row.modelData && row.modelData.subtitle)
 
 		width: list.width
-		height: Tui.rowHeight
-		radius: 0
-		color: row.selected
-			? Colors.foreground
-			: (row.hovered ? Qt.alpha(Colors.foreground, 0.06) : "transparent")
+		height: 40
+
+		Rectangle {
+			anchors.fill: parent
+			color: row.selected
+				? Qt.alpha(Colors.accent, 0.11)
+				: (row.hovered ? Qt.alpha(Colors.foreground, 0.05) : "transparent")
+
+			Behavior on color {
+				ColorAnimation {
+					duration: 90
+					easing.type: Easing.OutCubic
+				}
+			}
+		}
+
+		// Crisp left accent rail for selection.
+		Rectangle {
+			anchors {
+				left: parent.left
+				top: parent.top
+				bottom: parent.bottom
+			}
+			width: 2
+			color: Colors.accent
+			opacity: row.selected ? 1 : 0
+		}
 
 		Row {
-			anchors.fill: parent
-			anchors.leftMargin: 10
-			anchors.rightMargin: 10
-			spacing: 10
+			anchors {
+				fill: parent
+				leftMargin: 24
+				rightMargin: 24
+			}
+			spacing: 16
 
 			Text {
-				width: row.nameWidth
+				width: row.hasSubtitle ? Math.round(parent.width * 0.48) : parent.width
 				height: parent.height
 				text: row.modelData.name || ""
-				color: row.selected ? Colors.background : Colors.foreground
+				color: row.selected ? Colors.foreground : Qt.alpha(Colors.foreground, 0.84)
 				verticalAlignment: Text.AlignVCenter
 				elide: Text.ElideRight
 				textFormat: Text.PlainText
-				font.family: Tui.font
+				font.family: "CaskaydiaCove Nerd Font Propo"
 				font.pixelSize: 14
+				font.weight: row.selected ? Font.DemiBold : Font.Medium
 			}
 
 			Text {
-				width: Math.max(0, parent.width - row.nameWidth - 10)
+				visible: row.hasSubtitle
+				width: Math.max(0, parent.width - Math.round(parent.width * 0.48) - 16)
 				height: parent.height
 				text: row.modelData.subtitle || ""
-				color: row.selected ? Colors.background : Colors.muted
-				opacity: row.selected ? 0.85 : 0.6
+				color: row.selected ? Qt.alpha(Colors.foreground, 0.72) : Qt.alpha(Colors.foreground, 0.50)
+				horizontalAlignment: Text.AlignRight
 				verticalAlignment: Text.AlignVCenter
 				elide: Text.ElideRight
 				textFormat: Text.PlainText
-				font.family: Tui.font
-				font.pixelSize: 12
+				font.family: "CaskaydiaCove Nerd Font Mono"
+				font.pixelSize: 11
 			}
+		}
+
+		Rectangle {
+			anchors {
+				left: parent.left
+				right: parent.right
+				bottom: parent.bottom
+				leftMargin: 24
+				rightMargin: 24
+			}
+			height: 1
+			color: Qt.alpha(Colors.foreground, 0.06)
 		}
 
 		MouseArea {

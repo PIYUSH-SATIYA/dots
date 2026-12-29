@@ -80,4 +80,13 @@ hl.layer_rule({
 	xray = true,
 })
 
--- Quickshell launcher uses no layer rule: it draws over the live workspace.
+-- Quickshell launcher (frosted editorial command sheet)
+
+hl.layer_rule({
+	match = {
+		namespace = "^quickshell-launcher$",
+	},
+	blur = true,
+	ignore_alpha = 0.2,
+	xray = true,
+})

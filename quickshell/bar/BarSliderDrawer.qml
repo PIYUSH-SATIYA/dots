@@ -115,7 +115,7 @@ Item {
 
 		width: root.drawerWidth
 		height: 16
-		radius: 4
+		radius: 0
 		color: Qt.alpha(Colors.foreground, 0.06)
 
 		Row {

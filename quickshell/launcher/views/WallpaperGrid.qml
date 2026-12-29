@@ -1,8 +1,8 @@
 import QtQuick
 import "../../services"
 
-// Full wallpapers as a two-column grid. Keep the art uncaptioned; selection
-// is shown with the same thin accent mark used by the theme gallery.
+// Wallpaper gallery: crisp uncaptioned two-column grid with thin accent bottom
+// rail on selection and generous hairline spacing.
 GridView {
 	id: grid
 
@@ -13,15 +13,17 @@ GridView {
 		? grid.controller.results
 		: []
 	cellWidth: width / 2
-	cellHeight: Math.round(cellWidth * 9 / 16) + 8
+	cellHeight: Math.round(cellWidth * 9 / 16) + 10
 	clip: true
 	interactive: true
 	boundsBehavior: Flickable.StopAtBounds
 
 	delegate: Item {
 		id: tile
+
 		required property var modelData
 		required property int index
+
 		readonly property bool selected: grid.controller !== null && index === grid.controller.selected
 		readonly property bool hovered: tileMouse.containsMouse
 
@@ -30,7 +32,7 @@ GridView {
 
 		Item {
 			anchors.fill: parent
-			anchors.margins: 4
+			anchors.margins: 6
 			clip: true
 
 			Image {
@@ -40,11 +42,11 @@ GridView {
 				asynchronous: true
 				sourceSize.width: 600
 				sourceSize.height: 338
-				scale: tile.hovered ? 1.025 : 1
+				opacity: tile.selected || tile.hovered ? 1 : 0.82
 
-				Behavior on scale {
+				Behavior on opacity {
 					NumberAnimation {
-						duration: 140
+						duration: 120
 						easing.type: Easing.OutCubic
 					}
 				}
@@ -52,7 +54,11 @@ GridView {
 
 			Rectangle {
 				anchors.fill: parent
-				color: Qt.alpha("black", tile.selected ? 0.10 : 0)
+				color: "transparent"
+				border.width: 1
+				border.color: tile.selected
+					? Colors.accent
+					: Qt.alpha(Colors.foreground, tile.hovered ? 0.25 : 0.10)
 			}
 
 			Rectangle {
@@ -66,6 +72,7 @@ GridView {
 
 		MouseArea {
 			id: tileMouse
+
 			anchors.fill: parent
 			hoverEnabled: true
 			cursorShape: Qt.PointingHandCursor

@@ -143,17 +143,19 @@ BarChunk {
 		anchor.item: root
 		anchor.edges: Edges.Bottom
 		anchor.gravity: Edges.Bottom
-		anchor.margins.top: 4
+		anchor.margins.top: 0
 		anchor.adjustment: PopupAdjustment.Slide
-		implicitWidth: 664
-		implicitHeight: 452
+		implicitWidth: 688
+		implicitHeight: 472
 		color: "transparent"
 		grabFocus: false
 
 		Rectangle {
 			anchors.fill: parent
-			radius: 12
-			color: Qt.alpha(Colors.color0, 0.97)
+			radius: 0
+			color: Qt.alpha(Colors.color0, 0.72)
+			border.width: 1
+			border.color: Qt.alpha(Colors.foreground, 0.14)
 
 			HoverHandler {
 				onHoveredChanged: {
@@ -167,26 +169,66 @@ BarChunk {
 			Column {
 				anchors {
 					fill: parent
-					margins: 14
+					margins: 20
+					topMargin: 16
 				}
-				spacing: 10
+				spacing: 12
 
-				Text {
+				Item {
 					width: parent.width
-					text: clock.date.getFullYear()
-					color: Colors.accent
-					horizontalAlignment: Text.AlignHCenter
-					font.family: "CaskaydiaCove Nerd Font Propo"
-					font.pixelSize: 12
-					font.weight: Font.DemiBold
+					height: 28
+
+					Rectangle {
+						id: calMark
+
+						anchors.left: parent.left
+						anchors.verticalCenter: parent.verticalCenter
+						width: 6
+						height: 6
+						color: Colors.accent
+					}
+
+					Text {
+						anchors {
+							left: calMark.right
+							leftMargin: 8
+							verticalCenter: calMark.verticalCenter
+						}
+						text: "CALENDAR"
+						color: Colors.accent
+						font.family: "CaskaydiaCove Nerd Font Mono"
+						font.pixelSize: 10
+						font.weight: Font.DemiBold
+						font.letterSpacing: 2.2
+					}
+
+					Text {
+						anchors {
+							right: parent.right
+							verticalCenter: parent.verticalCenter
+						}
+						text: String(clock.date.getFullYear())
+						color: Colors.foreground
+						font.family: "CaskaydiaCove Nerd Font Propo"
+						font.pixelSize: 20
+						font.weight: Font.Bold
+					}
+
+					Rectangle {
+						anchors.bottom: parent.bottom
+						anchors.left: parent.left
+						anchors.right: parent.right
+						height: 1
+						color: Qt.alpha(Colors.foreground, 0.10)
+					}
 				}
 
 				Grid {
 					width: parent.width
 					columns: 4
 					rows: 3
-					columnSpacing: 12
-					rowSpacing: 10
+					columnSpacing: 16
+					rowSpacing: 12
 
 					Repeater {
 						model: root.calendarMonths
@@ -195,16 +237,16 @@ BarChunk {
 							required property var modelData
 
 							width: 150
-							spacing: 2
+							spacing: 3
 
 							Text {
 								width: parent.width
-								text: modelData.name
-								color: Colors.foreground
-								horizontalAlignment: Text.AlignHCenter
-								font.family: "CaskaydiaCove Nerd Font Propo"
-								font.pixelSize: 10
+								text: String(modelData.name).toUpperCase()
+								color: Qt.alpha(Colors.foreground, 0.72)
+								font.family: "CaskaydiaCove Nerd Font Mono"
+								font.pixelSize: 9
 								font.weight: Font.DemiBold
+								font.letterSpacing: 1.4
 							}
 
 							Row {
@@ -219,9 +261,9 @@ BarChunk {
 
 										width: parent.width / 7
 										text: modelData
-										color: Colors.muted
+										color: Qt.alpha(Colors.foreground, 0.34)
 										horizontalAlignment: Text.AlignHCenter
-										font.family: "CaskaydiaCove Nerd Font Propo"
+										font.family: "CaskaydiaCove Nerd Font Mono"
 										font.pixelSize: 7
 										font.weight: Font.DemiBold
 									}
@@ -243,16 +285,16 @@ BarChunk {
 
 										width: parent.width / 7
 										height: 15
-										radius: 3
-										color: modelData.today ? Qt.alpha(Colors.accent, 0.24) : "transparent"
+										radius: 0
+										color: modelData.today ? Colors.accent : "transparent"
 
 										Text {
 											anchors.centerIn: parent
 											text: modelData.day > 0 ? modelData.day : ""
-											color: modelData.today ? Colors.accent : Colors.foreground
-											font.family: "CaskaydiaCove Nerd Font Propo"
+											color: modelData.today ? Colors.background : Qt.alpha(Colors.foreground, 0.82)
+											font.family: "CaskaydiaCove Nerd Font Mono"
 											font.pixelSize: 9
-											font.weight: modelData.today ? Font.Bold : Font.DemiBold
+											font.weight: modelData.today ? Font.Bold : Font.Medium
 										}
 									}
 								}

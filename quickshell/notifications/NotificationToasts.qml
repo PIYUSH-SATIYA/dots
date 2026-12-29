@@ -3,9 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import "../services"
 
-// Top-right stack of transient banners. Lives next to NotificationCenter but
-// in its own file so the center panel and the toast surface can be read and
-// changed independently.
+// Sharp flat frosted notification banners stacked top-right beneath the bar.
 PanelWindow {
 	id: window
 
@@ -15,11 +13,11 @@ PanelWindow {
 		right: true
 	}
 	margins {
-		top: 36
-		right: 8
+		top: 38
+		right: 12
 	}
-	implicitWidth: 400
-	implicitHeight: toastColumn.implicitHeight + 16
+	implicitWidth: 384
+	implicitHeight: toastColumn.implicitHeight + 8
 	exclusiveZone: 0
 	focusable: false
 	color: "transparent"
@@ -35,7 +33,7 @@ PanelWindow {
 			right: parent.right
 			top: parent.top
 		}
-		spacing: 8
+		spacing: 6
 
 		Repeater {
 			model: NotificationHub.toasts

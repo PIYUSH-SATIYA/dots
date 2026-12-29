@@ -1,10 +1,9 @@
 import QtQuick
 import "../../services"
 
-// Clipboard detail pane for the launcher: decoded text or image preview plus
-// transient notices (delete/clear feedback). No frame or header, so the pane
-// spends its space on the content.
-Rectangle {
+// Editorial clipboard preview pane: quiet micro-label above decoded text or
+// image preview, plus an inline notice line.
+Item {
 	id: pane
 
 	property var item: null
@@ -14,16 +13,31 @@ Rectangle {
 
 	readonly property bool imageSelected: item !== null && item.image === true
 
-	radius: 0
-	color: "transparent"
+	Text {
+		id: label
+
+		x: 24
+		y: 16
+		text: pane.imageSelected ? "IMAGE PREVIEW" : "PREVIEW"
+		color: Qt.alpha(Colors.foreground, 0.44)
+		font.family: "CaskaydiaCove Nerd Font Mono"
+		font.pixelSize: 10
+		font.weight: Font.DemiBold
+		font.letterSpacing: 1.8
+	}
 
 	Flickable {
 		visible: !pane.imageSelected
-		anchors.fill: parent
-		anchors.leftMargin: 12
-		anchors.rightMargin: 4
-		anchors.topMargin: 2
-		anchors.bottomMargin: 12
+		anchors {
+			left: parent.left
+			right: parent.right
+			top: label.bottom
+			bottom: parent.bottom
+			leftMargin: 24
+			rightMargin: 24
+			topMargin: 12
+			bottomMargin: 20
+		}
 		contentWidth: width
 		contentHeight: previewText.implicitHeight
 		clip: true
@@ -38,18 +52,25 @@ Rectangle {
 					? "[binary clipboard entry]"
 					: (pane.previewText || pane.item.preview || pane.item.name || ""))
 				: ""
-			color: Colors.foreground
+			color: Qt.alpha(Colors.foreground, 0.88)
 			wrapMode: Text.Wrap
 			textFormat: Text.PlainText
-			font.family: Tui.font
+			font.family: "CaskaydiaCove Nerd Font Mono"
 			font.pixelSize: 12
+			lineHeight: 1.35
 		}
 	}
 
 	Image {
 		visible: pane.imageSelected && pane.imageSource !== ""
-		anchors.fill: parent
-		anchors.margins: 12
+		anchors {
+			left: parent.left
+			right: parent.right
+			top: label.bottom
+			bottom: parent.bottom
+			margins: 24
+			topMargin: 14
+		}
 		source: pane.imageSource
 		fillMode: Image.PreserveAspectFit
 		asynchronous: true
@@ -59,10 +80,10 @@ Rectangle {
 	Text {
 		visible: pane.imageSelected && pane.imageSource === ""
 		anchors.centerIn: parent
-		text: "loading image..."
-		color: Colors.muted
-		font.family: Tui.font
-		font.pixelSize: 12
+		text: "loading image…"
+		color: Qt.alpha(Colors.foreground, 0.46)
+		font.family: "CaskaydiaCove Nerd Font Mono"
+		font.pixelSize: 11
 	}
 
 	Rectangle {
@@ -70,12 +91,13 @@ Rectangle {
 		anchors {
 			bottom: parent.bottom
 			horizontalCenter: parent.horizontalCenter
-			bottomMargin: 10
+			bottomMargin: 16
 		}
-		width: Math.min(parent.width - 24, noticeText.implicitWidth + 20)
-		height: 24
-		radius: 0
-		color: Qt.alpha(Colors.background, 0.96)
+		width: Math.min(parent.width - 32, noticeText.implicitWidth + 24)
+		height: 26
+		color: Qt.alpha(Colors.color0, 0.88)
+		border.width: 1
+		border.color: Qt.alpha(Colors.accent, 0.45)
 
 		Text {
 			id: noticeText
@@ -83,8 +105,10 @@ Rectangle {
 			anchors.centerIn: parent
 			text: pane.notice
 			color: Colors.accent
-			font.family: Tui.font
-			font.pixelSize: 11
+			font.family: "CaskaydiaCove Nerd Font Mono"
+			font.pixelSize: 10
+			font.weight: Font.DemiBold
+			font.letterSpacing: 0.4
 		}
 	}
 }

@@ -4,13 +4,14 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "../services"
 
+// Sharp flat frosted OSD meter strip matching the editorial shell language.
 Scope {
 	PanelWindow {
 		visible: Osd.visible
 		anchors.bottom: true
-		margins.bottom: 150
-		implicitWidth: 252
-		implicitHeight: 52
+		margins.bottom: 120
+		implicitWidth: 280
+		implicitHeight: 44
 		exclusiveZone: 0
 		focusable: false
 		color: "transparent"
@@ -20,8 +21,10 @@ Scope {
 
 		Rectangle {
 			anchors.fill: parent
-			radius: height / 2
-			color: Qt.alpha(Colors.color0, 0.94)
+			radius: 0
+			color: Qt.alpha(Colors.color0, 0.68)
+			border.width: 1
+			border.color: Qt.alpha(Colors.foreground, 0.16)
 
 			Row {
 				anchors {
@@ -34,20 +37,20 @@ Scope {
 				spacing: 12
 
 				Text {
-					width: 22
-					height: 22
+					width: 18
+					height: 20
 					text: Osd.icon
-					color: Colors.foreground
+					color: Colors.accent
 					horizontalAlignment: Text.AlignHCenter
 					verticalAlignment: Text.AlignVCenter
 					font.family: "CaskaydiaCove Nerd Font Propo"
-					font.pixelSize: 18
+					font.pixelSize: 16
 					font.weight: Font.DemiBold
 				}
 
 				Item {
-					width: parent.width - 22 - 42 - 24
-					height: 22
+					width: parent.width - 18 - 44 - 24
+					height: 20
 
 					Rectangle {
 						anchors {
@@ -55,8 +58,7 @@ Scope {
 							right: parent.right
 							verticalCenter: parent.verticalCenter
 						}
-						height: 5
-						radius: 2.5
+						height: 2
 						color: Qt.alpha(Colors.foreground, 0.18)
 					}
 
@@ -66,13 +68,12 @@ Scope {
 							verticalCenter: parent.verticalCenter
 						}
 						width: Math.max(0, Math.min(parent.width, parent.width * Osd.value))
-						height: 5
-						radius: 2.5
-						color: Colors.foreground
+						height: 2
+						color: Colors.accent
 
 						Behavior on width {
 							NumberAnimation {
-								duration: 130
+								duration: 120
 								easing.type: Easing.OutCubic
 							}
 						}
@@ -80,14 +81,14 @@ Scope {
 				}
 
 				Text {
-					width: 42
-					height: 22
+					width: 44
+					height: 20
 					text: Osd.text
 					color: Colors.foreground
 					horizontalAlignment: Text.AlignRight
 					verticalAlignment: Text.AlignVCenter
-					font.family: "CaskaydiaCove Nerd Font Propo"
-					font.pixelSize: 12
+					font.family: "CaskaydiaCove Nerd Font Mono"
+					font.pixelSize: 11
 					font.weight: Font.DemiBold
 				}
 			}
