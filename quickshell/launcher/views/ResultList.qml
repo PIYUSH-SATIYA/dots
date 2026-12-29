@@ -1,8 +1,8 @@
 import QtQuick
 import "../../services"
 
-// Border-free launcher list: breathing room and soft tonal selection instead of
-// box borders or hairline dividers on every row.
+// Clean launcher rows with crisp monogram initial badges and soft tonal
+// selection — zero border lines, zero terminal styling.
 ListView {
 	id: list
 
@@ -11,7 +11,7 @@ ListView {
 	signal activated(var item)
 
 	model: list.controller ? list.controller.results : []
-	spacing: 2
+	spacing: 3
 	clip: true
 	boundsBehavior: Flickable.StopAtBounds
 
@@ -23,18 +23,17 @@ ListView {
 
 		readonly property bool selected: list.controller !== null && index === list.controller.selected
 		readonly property bool hovered: rowMouse.containsMouse
-		readonly property bool hasSubtitle: !!(row.modelData && row.modelData.subtitle)
+		readonly property string initial: {
+			const name = row.modelData && row.modelData.name ? String(row.modelData.name).trim() : ""
+			return name.length > 0 ? name.charAt(0).toUpperCase() : "·"
+		}
 
 		width: list.width
-		height: 38
+		height: 44
 
 		Rectangle {
-			anchors {
-				fill: parent
-				leftMargin: 4
-				rightMargin: 4
-			}
-			radius: 7
+			anchors.fill: parent
+			radius: 9
 			color: row.selected
 				? UiPrefs.surfaceSelected
 				: (row.hovered ? UiPrefs.surfaceRaised : "transparent")
@@ -43,36 +42,54 @@ ListView {
 		Row {
 			anchors {
 				fill: parent
-				leftMargin: 16
-				rightMargin: 16
+				leftMargin: 10
+				rightMargin: 12
 			}
-			spacing: 16
+			spacing: 12
 
-			Text {
-				width: row.hasSubtitle ? Math.round(parent.width * 0.48) : parent.width
-				height: parent.height
-				text: row.modelData.name || ""
-				color: row.selected ? Colors.foreground : Qt.alpha(Colors.foreground, 0.86)
-				verticalAlignment: Text.AlignVCenter
-				elide: Text.ElideRight
-				textFormat: Text.PlainText
-				font.family: UiPrefs.font
-				font.pixelSize: 13
-				font.weight: row.selected ? Font.DemiBold : Font.Medium
+			Rectangle {
+				width: 28
+				height: 28
+				radius: 8
+				anchors.verticalCenter: parent.verticalCenter
+				color: row.selected ? Qt.alpha(Colors.accent, 0.24) : UiPrefs.surfaceRaised
+
+				Text {
+					anchors.centerIn: parent
+					text: row.initial
+					color: row.selected ? Colors.accent : Qt.alpha(Colors.foreground, 0.62)
+					font.family: UiPrefs.displayFont
+					font.pixelSize: 12
+					font.weight: Font.Bold
+				}
 			}
 
-			Text {
-				visible: row.hasSubtitle
-				width: Math.max(0, parent.width - Math.round(parent.width * 0.48) - 16)
-				height: parent.height
-				text: row.modelData.subtitle || ""
-				color: row.selected ? Qt.alpha(Colors.foreground, 0.68) : Qt.alpha(Colors.foreground, 0.44)
-				horizontalAlignment: Text.AlignRight
-				verticalAlignment: Text.AlignVCenter
-				elide: Text.ElideRight
-				textFormat: Text.PlainText
-				font.family: UiPrefs.font
-				font.pixelSize: 11
+			Column {
+				width: Math.max(0, parent.width - 40)
+				anchors.verticalCenter: parent.verticalCenter
+				spacing: 0
+
+				Text {
+					width: parent.width
+					text: row.modelData.name || ""
+					color: row.selected ? Colors.foreground : Qt.alpha(Colors.foreground, 0.88)
+					elide: Text.ElideRight
+					textFormat: Text.PlainText
+					font.family: UiPrefs.font
+					font.pixelSize: 13
+					font.weight: row.selected ? Font.DemiBold : Font.Medium
+				}
+
+				Text {
+					width: parent.width
+					visible: text !== ""
+					text: row.modelData.subtitle || ""
+					color: row.selected ? Qt.alpha(Colors.foreground, 0.62) : Qt.alpha(Colors.foreground, 0.38)
+					elide: Text.ElideRight
+					textFormat: Text.PlainText
+					font.family: UiPrefs.font
+					font.pixelSize: 11
+				}
 			}
 		}
 

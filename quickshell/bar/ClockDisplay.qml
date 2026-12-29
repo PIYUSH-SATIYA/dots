@@ -139,20 +139,23 @@ BarChunk {
 	PopupWindow {
 		id: calendarPopup
 
+		readonly property int currentMonthIndex: clock.date.getMonth()
+		readonly property var currentMonthData: root.calendarMonths[currentMonthIndex]
+
 		visible: root.calendarOpen
 		anchor.item: root
 		anchor.edges: Edges.Bottom
 		anchor.gravity: Edges.Bottom
 		anchor.margins.top: 4
 		anchor.adjustment: PopupAdjustment.Slide
-		implicitWidth: 680
-		implicitHeight: 468
+		implicitWidth: 780
+		implicitHeight: 368
 		color: "transparent"
 		grabFocus: false
 
 		Rectangle {
 			anchors.fill: parent
-			radius: 10
+			radius: 14
 			color: UiPrefs.surface
 
 			HoverHandler {
@@ -164,114 +167,180 @@ BarChunk {
 				}
 			}
 
-			Column {
-				anchors {
-					fill: parent
-					margins: 20
-					topMargin: 16
-				}
-				spacing: 12
+			Row {
+				anchors.fill: parent
+				anchors.margins: 20
+				spacing: 22
 
-				Item {
-					width: parent.width
-					height: 24
+				// ── Left hero: Today + readable current month ───────────────
+				Rectangle {
+					width: 266
+					height: parent.height
+					radius: 10
+					color: UiPrefs.surfaceRaised
 
-					Text {
+					Column {
 						anchors {
-							left: parent.left
-							verticalCenter: parent.verticalCenter
+							fill: parent
+							margins: 18
 						}
-						text: "Calendar"
-						color: Qt.alpha(Colors.foreground, 0.56)
-						font.family: UiPrefs.displayFont
-						font.pixelSize: 12
-						font.weight: Font.DemiBold
-					}
+						spacing: 12
 
-					Text {
-						anchors {
-							right: parent.right
-							verticalCenter: parent.verticalCenter
-						}
-						text: String(clock.date.getFullYear())
-						color: Colors.foreground
-						font.family: UiPrefs.displayFont
-						font.pixelSize: 18
-						font.weight: Font.Bold
-					}
-				}
-
-				Grid {
-					width: parent.width
-					columns: 4
-					rows: 3
-					columnSpacing: 16
-					rowSpacing: 12
-
-					Repeater {
-						model: root.calendarMonths
-
-						delegate: Column {
-							required property var modelData
-
-							width: 148
-							spacing: 3
+						Row {
+							spacing: 12
 
 							Text {
-								width: parent.width
-								text: modelData.name
-								color: Qt.alpha(Colors.foreground, 0.80)
+								height: 50
+								verticalAlignment: Text.AlignVCenter
+								text: Qt.formatDateTime(clock.date, "dd")
+								color: Colors.accent
 								font.family: UiPrefs.displayFont
-								font.pixelSize: 10
-								font.weight: Font.DemiBold
+								font.pixelSize: 44
+								font.weight: Font.Bold
 							}
 
-							Row {
-								width: parent.width
-								height: 12
+							Column {
+								anchors.verticalCenter: parent.verticalCenter
+								spacing: 1
 
-								Repeater {
-									model: root.weekdayLabels
+								Text {
+									text: Qt.formatDateTime(clock.date, "dddd")
+									color: Colors.foreground
+									font.family: UiPrefs.displayFont
+									font.pixelSize: 15
+									font.weight: Font.DemiBold
+								}
 
-									delegate: Text {
-										required property var modelData
+								Text {
+									text: Qt.formatDateTime(clock.date, "MMMM yyyy")
+									color: Qt.alpha(Colors.foreground, 0.56)
+									font.family: UiPrefs.font
+									font.pixelSize: 12
+								}
+							}
+						}
 
-										width: parent.width / 7
-										text: modelData
-										color: Qt.alpha(Colors.foreground, 0.34)
-										horizontalAlignment: Text.AlignHCenter
+						Row {
+							width: parent.width
+							height: 18
+
+							Repeater {
+								model: root.weekdayLabels
+
+								delegate: Text {
+									required property var modelData
+
+									width: parent.width / 7
+									text: modelData
+									color: Qt.alpha(Colors.foreground, 0.38)
+									horizontalAlignment: Text.AlignHCenter
+									font.family: UiPrefs.font
+									font.pixelSize: 10
+									font.weight: Font.DemiBold
+								}
+							}
+						}
+
+						Grid {
+							width: parent.width
+							columns: 7
+							rows: 6
+							columnSpacing: 0
+							rowSpacing: 4
+
+							Repeater {
+								model: calendarPopup.currentMonthData ? calendarPopup.currentMonthData.days : []
+
+								delegate: Rectangle {
+									required property var modelData
+
+									width: parent.width / 7
+									height: 28
+									radius: 7
+									color: modelData.today ? Colors.accent : "transparent"
+
+									Text {
+										anchors.centerIn: parent
+										text: modelData.day > 0 ? modelData.day : ""
+										color: modelData.today ? Colors.background : Qt.alpha(Colors.foreground, 0.86)
 										font.family: UiPrefs.font
-										font.pixelSize: 7
-										font.weight: Font.DemiBold
+										font.pixelSize: 11
+										font.weight: modelData.today ? Font.Bold : Font.Medium
 									}
 								}
 							}
+						}
+					}
+				}
 
-							Grid {
-								width: parent.width
-								columns: 7
-								rows: 6
-								columnSpacing: 0
-								rowSpacing: 1
+				// ── Right: compact year overview ────────────────────────────
+				Column {
+					width: parent.width - 266 - 22
+					height: parent.height
+					spacing: 12
 
-								Repeater {
-									model: modelData.days
+					Text {
+						text: String(clock.date.getFullYear())
+						color: Qt.alpha(Colors.foreground, 0.62)
+						font.family: UiPrefs.displayFont
+						font.pixelSize: 14
+						font.weight: Font.DemiBold
+					}
 
-									delegate: Rectangle {
-										required property var modelData
+					Grid {
+						width: parent.width
+						columns: 4
+						rows: 3
+						columnSpacing: 14
+						rowSpacing: 10
 
-										width: parent.width / 7
-										height: 15
-										radius: 4
-										color: modelData.today ? Colors.accent : "transparent"
+						Repeater {
+							model: root.calendarMonths
 
-										Text {
-											anchors.centerIn: parent
-											text: modelData.day > 0 ? modelData.day : ""
-											color: modelData.today ? Colors.background : Qt.alpha(Colors.foreground, 0.82)
-											font.family: UiPrefs.font
-											font.pixelSize: 9
-											font.weight: modelData.today ? Font.Bold : Font.Medium
+							delegate: Column {
+								required property var modelData
+								required property int index
+
+								readonly property bool isCurrent: index === calendarPopup.currentMonthIndex
+
+								width: (parent.width - 42) / 4
+								spacing: 3
+
+								Text {
+									width: parent.width
+									text: String(modelData.name).slice(0, 3)
+									color: isCurrent ? Colors.accent : Qt.alpha(Colors.foreground, 0.72)
+									font.family: UiPrefs.displayFont
+									font.pixelSize: 10
+									font.weight: Font.DemiBold
+								}
+
+								Grid {
+									width: parent.width
+									columns: 7
+									rows: 6
+									columnSpacing: 0
+									rowSpacing: 1
+
+									Repeater {
+										model: modelData.days
+
+										delegate: Rectangle {
+											required property var modelData
+
+											width: parent.width / 7
+											height: 11
+											radius: 3
+											color: modelData.today ? Colors.accent : "transparent"
+
+											Text {
+												anchors.centerIn: parent
+												text: modelData.day > 0 ? modelData.day : ""
+												color: modelData.today ? Colors.background : Qt.alpha(Colors.foreground, 0.68)
+												font.family: UiPrefs.font
+												font.pixelSize: 7
+												font.weight: modelData.today ? Font.Bold : Font.Normal
+											}
 										}
 									}
 								}

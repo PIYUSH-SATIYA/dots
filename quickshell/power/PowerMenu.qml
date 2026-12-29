@@ -1,28 +1,45 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.UPower
 import Quickshell.Wayland
 import "../services"
 
-// Compact centered power panel — calm matte surface, Inter typography, zero
-// border boxes or divider lines, GPU-only Translate+opacity animation.
+// Asymmetric session power sheet: live session context (time, date, uptime,
+// power mode) on the left; a ranked vertical action list on the right instead
+// of five identical boxes. Solid calm matte surface, zero border lines.
 Scope {
 	id: root
 
 	property bool opened: false
 	property int selectedIndex: 0
 	property real reveal: 0
+	property string uptimeText: ""
+	property string nowTime: Qt.formatDateTime(new Date(), "HH:mm")
+	property string nowDate: Qt.formatDateTime(new Date(), "dddd, d MMM")
+
+	readonly property string profileLabel: PowerProfiles.profile === PowerProfile.PowerSaver
+		? "Battery saver"
+		: (PowerProfiles.profile === PowerProfile.Performance ? "Performance" : "Balanced")
 
 	readonly property var actions: [
-		{ key: "1", label: "Lock", detail: "Screen", command: ["hyprlock"] },
-		{ key: "2", label: "Suspend", detail: "Sleep", command: ["sh", "-c", "pidof hyprlock >/dev/null || (hyprlock &); sleep 1; systemctl suspend"] },
-		{ key: "3", label: "Logout", detail: "Session", command: ["sh", "-c", "hyprctl dispatch 'hl.dsp.exit()'"] },
-		{ key: "4", label: "Reboot", detail: "Restart", command: ["systemctl", "reboot"] },
-		{ key: "5", label: "Power off", detail: "Shut down", destructive: true, command: ["systemctl", "poweroff"] }
+		{ key: "1", icon: "󰌾", label: "Lock", detail: "Secure session", command: ["hyprlock"] },
+		{ key: "2", icon: "󰤄", label: "Suspend", detail: "Lock and sleep", command: ["sh", "-c", "pidof hyprlock >/dev/null || (hyprlock &); sleep 1; systemctl suspend"] },
+		{ key: "3", icon: "󰍃", label: "Sign out", detail: "Exit Hyprland", command: ["sh", "-c", "hyprctl dispatch 'hl.dsp.exit()'"] },
+		{ key: "4", icon: "󰜉", label: "Restart", detail: "Reboot machine", command: ["systemctl", "reboot"] },
+		{ key: "5", icon: "󰐥", label: "Power off", detail: "Shut down completely", destructive: true, command: ["systemctl", "poweroff"] }
 	]
+
+	function refreshContext() {
+		const now = new Date()
+		root.nowTime = Qt.formatDateTime(now, "HH:mm")
+		root.nowDate = Qt.formatDateTime(now, "dddd, d MMM")
+		uptimeProc.running = true
+	}
 
 	function show() {
 		root.selectedIndex = 0
+		root.refreshContext()
 		root.opened = true
 	}
 
@@ -56,6 +73,19 @@ Scope {
 		Quickshell.execDetached(command)
 	}
 
+	Process {
+		id: uptimeProc
+
+		command: ["uptime", "-p"]
+		stdout: SplitParser {
+			onRead: line => {
+				const cleaned = String(line || "").replace(/^up\s+/, "").trim()
+				if (cleaned)
+					root.uptimeText = "Up " + cleaned
+			}
+		}
+	}
+
 	NumberAnimation {
 		id: revealAnim
 
@@ -66,7 +96,7 @@ Scope {
 
 	onOpenedChanged: {
 		revealAnim.stop()
-		const dur = UiPrefs.animDuration(root.opened ? 200 : 130)
+		const dur = UiPrefs.animDuration(root.opened ? 200 : 120)
 		if (dur === 0) {
 			root.reveal = root.opened ? 1 : 0
 			return
@@ -104,12 +134,12 @@ Scope {
 		WlrLayershell.keyboardFocus: root.opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
 		Shortcut { sequence: "Escape"; context: Qt.WindowShortcut; onActivated: root.close() }
-		Shortcut { sequence: "Left"; enabled: root.opened; onActivated: root.move(-1) }
-		Shortcut { sequence: "Right"; enabled: root.opened; onActivated: root.move(1) }
-		Shortcut { sequence: "h"; enabled: root.opened; onActivated: root.move(-1) }
-		Shortcut { sequence: "l"; enabled: root.opened; onActivated: root.move(1) }
 		Shortcut { sequence: "Up"; enabled: root.opened; onActivated: root.move(-1) }
 		Shortcut { sequence: "Down"; enabled: root.opened; onActivated: root.move(1) }
+		Shortcut { sequence: "k"; enabled: root.opened; onActivated: root.move(-1) }
+		Shortcut { sequence: "j"; enabled: root.opened; onActivated: root.move(1) }
+		Shortcut { sequence: "Left"; enabled: root.opened; onActivated: root.move(-1) }
+		Shortcut { sequence: "Right"; enabled: root.opened; onActivated: root.move(1) }
 		Shortcut { sequence: "Return"; enabled: root.opened; onActivated: root.runSelected() }
 		Shortcut { sequence: "Enter"; enabled: root.opened; onActivated: root.runSelected() }
 		Shortcut { sequence: "1"; enabled: root.opened; onActivated: root.runIndex(0) }
@@ -120,7 +150,7 @@ Scope {
 
 		Rectangle {
 			anchors.fill: parent
-			color: Qt.alpha(Colors.background, 0.48 * root.reveal)
+			color: Qt.alpha(Colors.background, 0.56 * root.reveal)
 
 			MouseArea {
 				anchors.fill: parent
@@ -128,14 +158,14 @@ Scope {
 			}
 		}
 
-		// Compact centered matte card — no full width, no outer border.
+		// Asymmetric split card: session identity left, ranked action stack right.
 		Rectangle {
 			id: card
 
 			anchors.centerIn: parent
-			width: Math.min(720, parent.width - 64)
-			height: 152
-			radius: 10
+			width: Math.min(620, parent.width - 48)
+			height: 300
+			radius: 14
 			color: UiPrefs.surface
 			opacity: root.reveal
 
@@ -147,51 +177,105 @@ Scope {
 				anchors.fill: parent
 			}
 
-			Column {
-				anchors {
-					fill: parent
-					margins: 20
-				}
-				spacing: 14
+			Row {
+				anchors.fill: parent
+				anchors.margins: 22
+				spacing: 22
 
-				Item {
-					width: parent.width
-					height: 20
+				// ── Left zone: live session identity ────────────────────────
+				Rectangle {
+					width: 228
+					height: parent.height
+					radius: 10
+					color: UiPrefs.surfaceRaised
 
-					Text {
-						anchors.left: parent.left
-						anchors.verticalCenter: parent.verticalCenter
-						text: "Power"
-						color: Colors.foreground
-						font.family: UiPrefs.displayFont
-						font.pixelSize: 15
-						font.weight: Font.DemiBold
+					Column {
+						anchors {
+							left: parent.left
+							right: parent.right
+							top: parent.top
+							margins: 20
+						}
+						spacing: 4
+
+						Text {
+							text: "SESSION"
+							color: Colors.accent
+							font.family: UiPrefs.font
+							font.pixelSize: 10
+							font.weight: Font.Bold
+							font.letterSpacing: 1.4
+						}
+
+						Item { width: 1; height: 6 }
+
+						Text {
+							text: root.nowTime
+							color: Colors.foreground
+							font.family: UiPrefs.displayFont
+							font.pixelSize: 44
+							font.weight: Font.Bold
+						}
+
+						Text {
+							text: root.nowDate
+							color: Qt.alpha(Colors.foreground, 0.62)
+							font.family: UiPrefs.font
+							font.pixelSize: 13
+							font.weight: Font.Medium
+						}
 					}
 
-					Text {
-						anchors.right: parent.right
-						anchors.verticalCenter: parent.verticalCenter
-						text: "1–5  ·  Arrows  ·  Enter  ·  Esc"
-						color: Qt.alpha(Colors.foreground, 0.42)
-						font.family: UiPrefs.font
-						font.pixelSize: 11
+					Column {
+						anchors {
+							left: parent.left
+							right: parent.right
+							bottom: parent.bottom
+							margins: 20
+						}
+						spacing: 6
+
+						Rectangle {
+							width: modeText.implicitWidth + 18
+							height: 24
+							radius: 6
+							color: Qt.alpha(Colors.accent, 0.14)
+
+							Text {
+								id: modeText
+
+								anchors.centerIn: parent
+								text: root.profileLabel
+								color: Colors.accent
+								font.family: UiPrefs.font
+								font.pixelSize: 11
+								font.weight: Font.Medium
+							}
+						}
+
+						Text {
+							visible: root.uptimeText !== ""
+							text: root.uptimeText
+							color: Qt.alpha(Colors.foreground, 0.44)
+							font.family: UiPrefs.font
+							font.pixelSize: 11
+						}
 					}
 				}
 
-				Row {
-					id: buttons
+				// ── Right zone: ranked vertical action stack ────────────────
+				Column {
+					id: actionList
 
-					width: parent.width
-					height: parent.height - 34
-					spacing: 8
-
-					readonly property real colWidth: (width - spacing * (root.actions.length - 1)) / Math.max(1, root.actions.length)
+					width: parent.width - 228 - 22
+					height: parent.height
+					spacing: 6
 
 					Repeater {
 						model: root.actions
 
 						delegate: Rectangle {
-							id: button
+							id: item
 
 							required property var modelData
 							required property int index
@@ -200,64 +284,87 @@ Scope {
 							readonly property bool selected: index === root.selectedIndex
 							readonly property color tone: destructive ? Colors.error : Colors.accent
 
-							width: buttons.colWidth
-							height: buttons.height
-							radius: 8
-							color: button.selected
-								? Qt.alpha(button.tone, 0.16)
-								: UiPrefs.surfaceRaised
+							width: actionList.width
+							height: 46
+							radius: 9
+							color: item.selected
+								? Qt.alpha(item.tone, 0.16)
+								: "transparent"
 
 							Behavior on color {
 								ColorAnimation {
-									duration: UiPrefs.animDuration(110)
+									duration: UiPrefs.animDuration(100)
 									easing.type: Easing.OutCubic
 								}
 							}
 
-							Rectangle {
+							Row {
 								anchors {
-									bottom: parent.bottom
-									horizontalCenter: parent.horizontalCenter
-									bottomMargin: 8
+									left: parent.left
+									right: keycap.left
+									verticalCenter: parent.verticalCenter
+									leftMargin: 14
+									rightMargin: 10
 								}
-								width: button.selected ? 24 : 0
-								height: 2
-								radius: 1
-								color: button.tone
-								opacity: button.selected ? 1 : 0
+								spacing: 12
 
-								Behavior on width {
-									NumberAnimation {
-										duration: UiPrefs.animDuration(120)
-										easing.type: Easing.OutCubic
+								Text {
+									width: 20
+									horizontalAlignment: Text.AlignHCenter
+									anchors.verticalCenter: parent.verticalCenter
+									text: item.modelData.icon
+									color: item.destructive
+										? (item.selected ? Colors.error : Qt.alpha(Colors.error, 0.72))
+										: (item.selected ? Colors.accent : Qt.alpha(Colors.foreground, 0.56))
+									font.family: UiPrefs.iconFont
+									font.pixelSize: 16
+								}
+
+								Column {
+									anchors.verticalCenter: parent.verticalCenter
+									spacing: 0
+
+									Text {
+										text: item.modelData.label
+										color: item.destructive
+											? (item.selected ? Colors.error : Qt.alpha(Colors.error, 0.86))
+											: (item.selected ? Colors.foreground : Qt.alpha(Colors.foreground, 0.86))
+										font.family: UiPrefs.displayFont
+										font.pixelSize: 14
+										font.weight: item.selected ? Font.DemiBold : Font.Medium
+									}
+
+									Text {
+										text: item.modelData.detail
+										color: Qt.alpha(Colors.foreground, item.selected ? 0.56 : 0.34)
+										font.family: UiPrefs.font
+										font.pixelSize: 11
 									}
 								}
 							}
 
-							Column {
-								anchors.centerIn: parent
-								anchors.verticalCenterOffset: -2
-								spacing: 2
+							Rectangle {
+								id: keycap
 
-								Text {
-									anchors.horizontalCenter: parent.horizontalCenter
-									text: button.modelData.label
-									color: button.destructive
-										? (button.selected ? Colors.error : Qt.alpha(Colors.error, 0.85))
-										: (button.selected ? Colors.foreground : Qt.alpha(Colors.foreground, 0.86))
-									textFormat: Text.PlainText
-									font.family: UiPrefs.displayFont
-									font.pixelSize: 15
-									font.weight: button.selected ? Font.DemiBold : Font.Medium
+								anchors {
+									right: parent.right
+									rightMargin: 12
+									verticalCenter: parent.verticalCenter
 								}
+								width: 22
+								height: 22
+								radius: 6
+								color: item.selected
+									? Qt.alpha(item.tone, 0.22)
+									: UiPrefs.surfaceRaised
 
 								Text {
-									anchors.horizontalCenter: parent.horizontalCenter
-									text: button.modelData.detail
-									color: Qt.alpha(Colors.foreground, button.selected ? 0.60 : 0.38)
-									textFormat: Text.PlainText
+									anchors.centerIn: parent
+									text: item.modelData.key
+									color: item.selected ? item.tone : Qt.alpha(Colors.foreground, 0.44)
 									font.family: UiPrefs.font
 									font.pixelSize: 11
+									font.weight: Font.DemiBold
 								}
 							}
 
@@ -265,8 +372,8 @@ Scope {
 								anchors.fill: parent
 								hoverEnabled: true
 								cursorShape: Qt.PointingHandCursor
-								onEntered: root.selectedIndex = button.index
-								onClicked: root.run(button.modelData.command)
+								onEntered: root.selectedIndex = item.index
+								onClicked: root.run(item.modelData.command)
 							}
 						}
 					}

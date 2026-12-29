@@ -4,9 +4,10 @@ import Quickshell.Wayland
 import "../services"
 import "views"
 
-// Calm matte command sheet anchored flush beneath the top bar. Uses constant
-// layout geometry with pure GPU Translate+opacity so Wallpapers and Themes
-// open smoothly without reflow or compositor blur thrash.
+// Spotlight Command Deck: a persistent left mode rail makes every launcher mode
+// discoverable at a glance; list modes get a live Inspector card; Wallpapers
+// and Themes use a cinematic Hero preview above a fast horizontal filmstrip;
+// Symbols get a giant glyph preview. Solid calm matte, zero borders, GPU motion.
 PanelWindow {
 	id: root
 
@@ -14,6 +15,19 @@ PanelWindow {
 	property real reveal: 0
 
 	readonly property string activeMode: root.controller ? root.controller.effectiveMode : "apps"
+	readonly property bool isListMode: root.activeMode !== "symbols" && root.activeMode !== "wallpapers" && root.activeMode !== "themes" && root.activeMode !== "clipboard"
+	readonly property bool isVisualHeroMode: root.activeMode === "wallpapers" || root.activeMode === "themes"
+	readonly property var selectedItem: root.controller ? root.controller.selectedItem : null
+
+	readonly property var modeTabs: [
+		{ id: "apps", label: "Apps", icon: "󰀻" },
+		{ id: "files", label: "Files", icon: "󰈞" },
+		{ id: "clipboard", label: "Clipboard", icon: "󰅌" },
+		{ id: "wallpapers", label: "Walls", icon: "󰸉" },
+		{ id: "themes", label: "Themes", icon: "󰏘" },
+		{ id: "keybinds", label: "Keys", icon: "󰌌" },
+		{ id: "symbols", label: "Symbols", icon: "󰞅" }
+	]
 
 	function focusSearch() {
 		if (!root.controller)
@@ -22,34 +36,19 @@ PanelWindow {
 	}
 
 	function panelWidth(mode) {
+		if (mode === "wallpapers") return 1120
+		if (mode === "themes") return 1020
 		if (mode === "clipboard") return 1040
-		if (mode === "wallpapers") return 1140
-		if (mode === "themes") return 840
-		if (mode === "files" || mode === "keybinds") return 780
-		if (mode === "symbols") return 520
-		return 660
+		if (mode === "symbols") return 760
+		return 940
 	}
 
 	function panelHeight(mode) {
-		if (mode === "clipboard") return 620
-		if (mode === "wallpapers") return 700
-		if (mode === "themes") return 560
-		if (mode === "keybinds") return 560
-		if (mode === "files" || mode === "symbols") return 520
-		return 472
-	}
-
-	function modeTitle(mode) {
-		if (mode === "clipboard") return "Clipboard"
-		if (mode === "wallpapers") return "Wallpapers"
-		if (mode === "themes") return "Themes"
-		if (mode === "files") return "Files"
-		if (mode === "keybinds") return "Keybinds"
-		if (mode === "symbols") return "Symbols"
-		if (mode === "calc") return "Calculate"
-		if (mode === "windows") return "Windows"
-		if (mode === "commands") return "Commands"
-		return "Apps"
+		if (mode === "wallpapers") return 680
+		if (mode === "themes") return 640
+		if (mode === "clipboard") return 600
+		if (mode === "symbols") return 500
+		return 520
 	}
 
 	function statusRight() {
@@ -58,9 +57,23 @@ PanelWindow {
 		return pos + " / " + len
 	}
 
-	readonly property string clipboardHints: "Enter copy  ·  Ctrl+D delete  ·  Ctrl+Shift+D clear  ·  Ctrl+E edit"
+	function itemInitial(item) {
+		const name = item && item.name ? String(item.name).trim() : ""
+		return name.length > 0 ? name.charAt(0).toUpperCase() : "·"
+	}
 
-	// Bar already reserves 28px via exclusiveZone; top margin 0 keeps it flush.
+	function actionVerb(mode) {
+		if (mode === "clipboard") return "Copy"
+		if (mode === "files") return "Open"
+		if (mode === "wallpapers" || mode === "themes") return "Apply"
+		if (mode === "symbols") return "Copy glyph"
+		if (mode === "calc") return "Copy result"
+		if (mode === "windows") return "Focus"
+		if (mode === "keybinds") return "Run"
+		return "Launch"
+	}
+
+	readonly property string clipboardHints: "Enter copy  ·  Ctrl+D delete  ·  Ctrl+Shift+D clear  ·  Ctrl+E edit"
 	readonly property real targetWidth: Math.min(root.panelWidth(root.activeMode), width - 64)
 	readonly property real targetHeight: Math.min(root.panelHeight(root.activeMode), height - 32)
 
@@ -147,9 +160,9 @@ PanelWindow {
 			if (root.controller.effectiveMode === "symbols")
 				symbolGrid.positionViewAtIndex(selected, GridView.Contain)
 			else if (root.controller.effectiveMode === "themes")
-				themeGallery.positionViewAtIndex(selected, GridView.Contain)
+				themeGallery.positionViewAtIndex(selected, ListView.Contain)
 			else if (root.controller.effectiveMode === "wallpapers")
-				wallpaperGrid.positionViewAtIndex(selected, GridView.Contain)
+				wallpaperGrid.positionViewAtIndex(selected, ListView.Contain)
 			else
 				launcherList.positionViewAtIndex(selected, ListView.Contain)
 		}
@@ -165,10 +178,9 @@ PanelWindow {
 		onActivated: root.controller.close()
 	}
 
-	// Soft click-outside backdrop.
 	Rectangle {
 		anchors.fill: parent
-		color: Qt.alpha(Colors.background, 0.30 * root.reveal)
+		color: Qt.alpha(Colors.background, 0.42 * root.reveal)
 
 		MouseArea {
 			anchors.fill: parent
@@ -176,7 +188,7 @@ PanelWindow {
 		}
 	}
 
-	// Constant-size calm matte sheet — animated via GPU Translate + opacity.
+	// Solid calm matte deck flush under the bar — GPU Translate + opacity.
 	Rectangle {
 		id: panel
 
@@ -186,207 +198,395 @@ PanelWindow {
 		height: root.targetHeight
 		color: UiPrefs.surface
 		opacity: root.reveal
+		bottomLeftRadius: 14
+		bottomRightRadius: 14
 
 		transform: Translate {
 			y: (1 - root.reveal) * -16
 		}
 
-		// Bottom rounded corners only so the top merges cleanly with the bar.
-		bottomLeftRadius: 12
-		bottomRightRadius: 12
-		topLeftRadius: 0
-		topRightRadius: 0
-
 		MouseArea {
 			anchors.fill: parent
 		}
 
-		Column {
+		Row {
 			anchors.fill: parent
 			spacing: 0
 
-			// ── Calm header ───────────────────────────────────────────────
-			Item {
-				id: metaHeader
+			// ── Left mode rail ──────────────────────────────────────────────
+			Rectangle {
+				id: modeRail
 
-				width: parent.width
-				height: 40
+				width: 132
+				height: parent.height
+				color: Qt.alpha(Colors.background, 0.28)
+				bottomLeftRadius: 14
+
+				Column {
+					anchors {
+						left: parent.left
+						right: parent.right
+						top: parent.top
+						margins: 12
+						topMargin: 18
+					}
+					spacing: 4
+
+					Repeater {
+						model: root.modeTabs
+
+						delegate: Rectangle {
+							id: tab
+
+							required property var modelData
+							readonly property bool active: root.activeMode === modelData.id
+
+							width: parent.width
+							height: 36
+							radius: 8
+							color: tab.active
+								? UiPrefs.surfaceSelected
+								: (tabMouse.containsMouse ? UiPrefs.surfaceRaised : "transparent")
+
+							Row {
+								anchors {
+									left: parent.left
+									leftMargin: 12
+									verticalCenter: parent.verticalCenter
+								}
+								spacing: 10
+
+								Text {
+									anchors.verticalCenter: parent.verticalCenter
+									text: tab.modelData.icon
+									color: tab.active ? Colors.accent : Qt.alpha(Colors.foreground, 0.48)
+									font.family: UiPrefs.iconFont
+									font.pixelSize: 13
+								}
+
+								Text {
+									anchors.verticalCenter: parent.verticalCenter
+									text: tab.modelData.label
+									color: tab.active ? Colors.foreground : Qt.alpha(Colors.foreground, 0.62)
+									font.family: UiPrefs.font
+									font.pixelSize: 12
+									font.weight: tab.active ? Font.DemiBold : Font.Medium
+								}
+							}
+
+							MouseArea {
+								id: tabMouse
+
+								anchors.fill: parent
+								hoverEnabled: true
+								cursorShape: Qt.PointingHandCursor
+								onClicked: {
+									LauncherHub.show(tab.modelData.id)
+									Qt.callLater(root.focusSearch)
+								}
+							}
+						}
+					}
+				}
 
 				Text {
 					anchors {
 						left: parent.left
 						leftMargin: 22
-						verticalCenter: parent.verticalCenter
-					}
-					text: root.modeTitle(root.activeMode)
-					color: Qt.alpha(Colors.foreground, 0.56)
-					font.family: UiPrefs.displayFont
-					font.pixelSize: 12
-					font.weight: Font.DemiBold
-				}
-
-				Row {
-					anchors {
-						right: parent.right
-						rightMargin: 22
-						verticalCenter: parent.verticalCenter
-					}
-					spacing: 14
-
-					Text {
-						visible: root.activeMode === "wallpapers"
-						text: (root.controller && root.controller.wallpaperScope === "all"
-							? "All wallpapers"
-							: (root.controller && root.controller.wallpaperTheme
-								? root.controller.wallpaperTheme
-								: "Current theme")) + "  ·  Tab"
-						color: Colors.accent
-						font.family: UiPrefs.font
-						font.pixelSize: 11
-						font.weight: Font.Medium
-					}
-
-					Text {
-						text: root.statusRight()
-						color: Qt.alpha(Colors.foreground, 0.42)
-						font.family: UiPrefs.font
-						font.pixelSize: 11
-						font.weight: Font.Medium
-					}
-				}
-			}
-
-			// ── Clean search field (no prompt symbol) ─────────────────────
-			SearchField {
-				id: searchField
-
-				width: parent.width
-				controller: root.controller
-				placeholder: root.controller ? root.controller.placeholderText : ""
-				rightHint: ""
-			}
-
-			// ── Body ──────────────────────────────────────────────────────
-			Item {
-				id: body
-
-				width: parent.width
-				height: Math.max(0, parent.height - metaHeader.height - searchField.height - (statusBar.visible ? statusBar.height : 0) - 10)
-
-				Row {
-					id: contentRow
-
-					readonly property real previewWidth: root.activeMode === "clipboard" ? Math.round(width * 0.55) : 0
-
-					anchors.fill: parent
-					anchors.leftMargin: 12
-					anchors.rightMargin: 12
-					anchors.topMargin: 8
-					spacing: root.activeMode === "clipboard" ? 16 : 0
-
-					Item {
-						id: listArea
-
-						width: root.activeMode === "clipboard"
-							? Math.max(0, contentRow.width - contentRow.previewWidth - contentRow.spacing)
-							: contentRow.width
-						height: parent.height
-
-						ResultList {
-							id: launcherList
-
-							visible: root.activeMode !== "symbols" && root.activeMode !== "wallpapers" && root.activeMode !== "themes"
-							anchors.fill: parent
-							controller: root.controller
-							onActivated: item => root.controller.activate(item)
-						}
-
-						ThemeGallery {
-							id: themeGallery
-
-							visible: root.activeMode === "themes"
-							anchors.fill: parent
-							controller: root.controller
-							onActivated: item => root.controller.activate(item)
-						}
-
-						SymbolGrid {
-							id: symbolGrid
-
-							visible: root.activeMode === "symbols"
-							anchors.fill: parent
-							controller: root.controller
-							onActivated: item => root.controller.activate(item)
-						}
-
-						WallpaperGrid {
-							id: wallpaperGrid
-
-							visible: root.activeMode === "wallpapers"
-							anchors.fill: parent
-							controller: root.controller
-							onActivated: item => root.controller.activate(item)
-						}
-
-						Text {
-							anchors.centerIn: parent
-							width: parent.width - 40
-							visible: root.controller && root.controller.results.length === 0
-							text: root.controller ? root.controller.emptyText() : ""
-							color: Qt.alpha(Colors.foreground, 0.48)
-							horizontalAlignment: Text.AlignHCenter
-							wrapMode: Text.Wrap
-							textFormat: Text.PlainText
-							font.family: UiPrefs.font
-							font.pixelSize: 13
-						}
-					}
-
-					ClipboardPreview {
-						id: previewPane
-
-						visible: root.activeMode === "clipboard"
-						width: contentRow.previewWidth
-						height: parent.height
-						item: root.controller ? root.controller.selectedItem : null
-						previewText: root.controller ? root.controller.clipboardPreview : ""
-						imageSource: root.controller ? root.controller.clipboardImageSource : ""
-						notice: root.controller ? root.controller.clipboardNotice : ""
-					}
-				}
-			}
-
-			// ── Clipboard hints footer ────────────────────────────────────
-			Item {
-				id: statusBar
-
-				visible: root.activeMode === "clipboard"
-				width: parent.width
-				height: 36
-
-				Text {
-					anchors {
-						left: parent.left
-						verticalCenter: parent.verticalCenter
-						leftMargin: 22
-					}
-					text: root.clipboardHints
-					color: Qt.alpha(Colors.foreground, 0.44)
-					font.family: UiPrefs.font
-					font.pixelSize: 11
-				}
-
-				Text {
-					anchors {
-						right: parent.right
-						verticalCenter: parent.verticalCenter
-						rightMargin: 22
+						bottom: parent.bottom
+						bottomMargin: 18
 					}
 					text: root.statusRight()
-					color: Qt.alpha(Colors.foreground, 0.44)
+					color: Qt.alpha(Colors.foreground, 0.36)
 					font.family: UiPrefs.font
 					font.pixelSize: 11
 					font.weight: Font.Medium
+				}
+			}
+
+			// ── Right main stage ────────────────────────────────────────────
+			Item {
+				id: stage
+
+				width: parent.width - modeRail.width
+				height: parent.height
+
+				Column {
+					anchors.fill: parent
+					spacing: 0
+
+					Item {
+						width: parent.width
+						height: 14
+					}
+
+					SearchField {
+						id: searchField
+
+						width: parent.width
+						controller: root.controller
+						placeholder: root.controller ? root.controller.placeholderText : ""
+						rightHint: root.activeMode === "wallpapers"
+							? ((root.controller && root.controller.wallpaperScope === "all"
+								? "All walls"
+								: (root.controller && root.controller.wallpaperTheme ? root.controller.wallpaperTheme : "Theme")) + " · Tab")
+							: ""
+					}
+
+					// Body area adapts cleanly per mode.
+					Item {
+						id: body
+
+						width: parent.width
+						height: Math.max(0, parent.height - 14 - searchField.height - (statusBar.visible ? statusBar.height : 12))
+
+						Row {
+							id: contentRow
+
+							readonly property bool hasSplit: root.isListMode || root.activeMode === "clipboard" || root.activeMode === "symbols"
+							readonly property real sideWidth: root.activeMode === "clipboard"
+								? Math.round((width - 14) * 0.56)
+								: (root.activeMode === "symbols" ? 210 : (root.isListMode ? 248 : 0))
+
+							anchors {
+								fill: parent
+								leftMargin: 16
+								rightMargin: 16
+								topMargin: 10
+								bottomMargin: 4
+							}
+							spacing: contentRow.hasSplit ? 14 : 0
+
+							Item {
+								id: primaryPane
+
+								width: contentRow.hasSplit
+									? Math.max(0, contentRow.width - contentRow.sideWidth - contentRow.spacing)
+									: contentRow.width
+								height: parent.height
+
+								ResultList {
+									id: launcherList
+
+									visible: root.isListMode || root.activeMode === "clipboard"
+									anchors.fill: parent
+									controller: root.controller
+									onActivated: item => root.controller.activate(item)
+								}
+
+								ThemeGallery {
+									id: themeGallery
+
+									visible: root.activeMode === "themes"
+									anchors.fill: parent
+									controller: root.controller
+									onActivated: item => root.controller.activate(item)
+								}
+
+								SymbolGrid {
+									id: symbolGrid
+
+									visible: root.activeMode === "symbols"
+									anchors.fill: parent
+									controller: root.controller
+									onActivated: item => root.controller.activate(item)
+								}
+
+								WallpaperGrid {
+									id: wallpaperGrid
+
+									visible: root.activeMode === "wallpapers"
+									anchors.fill: parent
+									controller: root.controller
+									onActivated: item => root.controller.activate(item)
+								}
+
+								Text {
+									anchors.centerIn: parent
+									width: parent.width - 32
+									visible: root.controller && root.controller.results.length === 0
+									text: root.controller ? root.controller.emptyText() : ""
+									color: Qt.alpha(Colors.foreground, 0.48)
+									horizontalAlignment: Text.AlignHCenter
+									wrapMode: Text.Wrap
+									textFormat: Text.PlainText
+									font.family: UiPrefs.font
+									font.pixelSize: 13
+								}
+							}
+
+							// Live Inspector card for list modes (apps/files/keys/calc/windows/commands).
+							Rectangle {
+								visible: root.isListMode
+								width: contentRow.sideWidth
+								height: parent.height
+								radius: 12
+								color: UiPrefs.surfaceRaised
+
+								Column {
+									visible: root.selectedItem !== null
+									anchors {
+										left: parent.left
+										right: parent.right
+										top: parent.top
+										margins: 22
+										topMargin: 28
+									}
+									spacing: 12
+
+									Rectangle {
+										width: 58
+										height: 58
+										radius: 14
+										color: Qt.alpha(Colors.accent, 0.16)
+
+										Text {
+											anchors.centerIn: parent
+											text: root.itemInitial(root.selectedItem)
+											color: Colors.accent
+											font.family: UiPrefs.displayFont
+											font.pixelSize: 28
+											font.weight: Font.Bold
+										}
+									}
+
+									Text {
+										width: parent.width
+										text: root.selectedItem ? (root.selectedItem.name || "") : ""
+										color: Colors.foreground
+										wrapMode: Text.Wrap
+										maximumLineCount: 2
+										elide: Text.ElideRight
+										font.family: UiPrefs.displayFont
+										font.pixelSize: 18
+										font.weight: Font.DemiBold
+									}
+
+									Text {
+										width: parent.width
+										visible: text !== ""
+										text: root.selectedItem ? (root.selectedItem.subtitle || "") : ""
+										color: Qt.alpha(Colors.foreground, 0.56)
+										wrapMode: Text.Wrap
+										maximumLineCount: 5
+										elide: Text.ElideRight
+										font.family: UiPrefs.font
+										font.pixelSize: 12
+										lineHeight: 1.35
+									}
+								}
+
+								Rectangle {
+									visible: root.selectedItem !== null
+									anchors {
+										left: parent.left
+										right: parent.right
+										bottom: parent.bottom
+										margins: 18
+									}
+									height: 36
+									radius: 8
+									color: launchBtnMouse.containsMouse ? Colors.accent : Qt.alpha(Colors.accent, 0.18)
+
+									Text {
+										anchors.centerIn: parent
+										text: root.actionVerb(root.activeMode) + "  ·  Enter"
+										color: launchBtnMouse.containsMouse ? Colors.background : Colors.accent
+										font.family: UiPrefs.font
+										font.pixelSize: 12
+										font.weight: Font.DemiBold
+									}
+
+									MouseArea {
+										id: launchBtnMouse
+
+										anchors.fill: parent
+										hoverEnabled: true
+										cursorShape: Qt.PointingHandCursor
+										onClicked: root.controller.activateSelected()
+									}
+								}
+							}
+
+							// Live Glyph Hero Inspector for Symbols mode.
+							Rectangle {
+								visible: root.activeMode === "symbols"
+								width: contentRow.sideWidth
+								height: parent.height
+								radius: 12
+								color: UiPrefs.surfaceRaised
+
+								Column {
+									anchors.centerIn: parent
+									width: parent.width - 24
+									spacing: 12
+
+									Text {
+										anchors.horizontalCenter: parent.horizontalCenter
+										text: root.selectedItem && root.selectedItem.glyph ? root.selectedItem.glyph : ""
+										color: Colors.accent
+										font.family: UiPrefs.iconFont
+										font.pixelSize: 72
+									}
+
+									Text {
+										anchors.horizontalCenter: parent.horizontalCenter
+										width: parent.width
+										horizontalAlignment: Text.AlignHCenter
+										text: root.selectedItem ? (root.selectedItem.name || "") : ""
+										color: Colors.foreground
+										wrapMode: Text.Wrap
+										maximumLineCount: 2
+										font.family: UiPrefs.displayFont
+										font.pixelSize: 13
+										font.weight: Font.DemiBold
+									}
+
+									Text {
+										anchors.horizontalCenter: parent.horizontalCenter
+										text: "Enter to copy"
+										color: Qt.alpha(Colors.foreground, 0.42)
+										font.family: UiPrefs.font
+										font.pixelSize: 11
+									}
+								}
+							}
+
+							// Clipboard detail preview.
+							ClipboardPreview {
+								id: previewPane
+
+								visible: root.activeMode === "clipboard"
+								width: contentRow.sideWidth
+								height: parent.height
+								item: root.selectedItem
+								previewText: root.controller ? root.controller.clipboardPreview : ""
+								imageSource: root.controller ? root.controller.clipboardImageSource : ""
+								notice: root.controller ? root.controller.clipboardNotice : ""
+							}
+						}
+					}
+
+					// Clipboard hints footer.
+					Item {
+						id: statusBar
+
+						visible: root.activeMode === "clipboard"
+						width: parent.width
+						height: 36
+
+						Text {
+							anchors {
+								left: parent.left
+								verticalCenter: parent.verticalCenter
+								leftMargin: 20
+							}
+							text: root.clipboardHints
+							color: Qt.alpha(Colors.foreground, 0.44)
+							font.family: UiPrefs.font
+							font.pixelSize: 11
+						}
+					}
 				}
 			}
 		}

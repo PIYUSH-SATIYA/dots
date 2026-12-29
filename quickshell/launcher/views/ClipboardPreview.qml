@@ -1,8 +1,7 @@
 import QtQuick
 import "../../services"
 
-// Border-free tonal clipboard preview pane. Monospace stays here only for
-// decoded text snippets where alignment actually helps reading.
+// Tonal clipboard preview with live type badge and character/line metrics.
 Rectangle {
 	id: pane
 
@@ -12,20 +11,61 @@ Rectangle {
 	property string notice: ""
 
 	readonly property bool imageSelected: item !== null && item.image === true
+	readonly property string effectiveText: pane.item
+		? (pane.item.binary
+			? "[binary clipboard entry]"
+			: (pane.previewText || pane.item.preview || pane.item.name || ""))
+		: ""
+	readonly property int lineCount: pane.effectiveText ? pane.effectiveText.split("\n").length : 0
+	readonly property string kindLabel: pane.imageSelected
+		? "IMAGE"
+		: (pane.item && pane.item.binary ? "BINARY" : "TEXT")
 
-	radius: 8
+	radius: 12
 	color: UiPrefs.surfaceRaised
 
-	Text {
-		id: label
+	Item {
+		id: header
 
-		x: 16
-		y: 12
-		text: pane.imageSelected ? "Image" : "Preview"
-		color: Qt.alpha(Colors.foreground, 0.44)
-		font.family: UiPrefs.font
-		font.pixelSize: 11
-		font.weight: Font.Medium
+		anchors {
+			left: parent.left
+			right: parent.right
+			top: parent.top
+			margins: 16
+		}
+		height: 22
+
+		Rectangle {
+			width: kindText.implicitWidth + 14
+			height: 20
+			radius: 5
+			color: Qt.alpha(Colors.accent, 0.16)
+			anchors.verticalCenter: parent.verticalCenter
+
+			Text {
+				id: kindText
+
+				anchors.centerIn: parent
+				text: pane.kindLabel
+				color: Colors.accent
+				font.family: UiPrefs.font
+				font.pixelSize: 9
+				font.weight: Font.Bold
+				font.letterSpacing: 1.0
+			}
+		}
+
+		Text {
+			visible: !pane.imageSelected && !(pane.item && pane.item.binary) && pane.effectiveText.length > 0
+			anchors {
+				right: parent.right
+				verticalCenter: parent.verticalCenter
+			}
+			text: pane.lineCount + (pane.lineCount === 1 ? " line" : " lines") + "  ·  " + pane.effectiveText.length + " chars"
+			color: Qt.alpha(Colors.foreground, 0.40)
+			font.family: UiPrefs.font
+			font.pixelSize: 10
+		}
 	}
 
 	Flickable {
@@ -33,12 +73,12 @@ Rectangle {
 		anchors {
 			left: parent.left
 			right: parent.right
-			top: label.bottom
+			top: header.bottom
 			bottom: parent.bottom
 			leftMargin: 16
 			rightMargin: 16
-			topMargin: 8
-			bottomMargin: 14
+			topMargin: 10
+			bottomMargin: 16
 		}
 		contentWidth: width
 		contentHeight: previewText.implicitHeight
@@ -49,17 +89,13 @@ Rectangle {
 			id: previewText
 
 			width: parent.width
-			text: pane.item
-				? (pane.item.binary
-					? "[binary clipboard entry]"
-					: (pane.previewText || pane.item.preview || pane.item.name || ""))
-				: ""
+			text: pane.effectiveText
 			color: Qt.alpha(Colors.foreground, 0.88)
 			wrapMode: Text.Wrap
 			textFormat: Text.PlainText
 			font.family: UiPrefs.monoFont
 			font.pixelSize: 12
-			lineHeight: 1.35
+			lineHeight: 1.38
 		}
 	}
 
@@ -68,7 +104,7 @@ Rectangle {
 		anchors {
 			left: parent.left
 			right: parent.right
-			top: label.bottom
+			top: header.bottom
 			bottom: parent.bottom
 			margins: 16
 			topMargin: 10
@@ -93,11 +129,11 @@ Rectangle {
 		anchors {
 			bottom: parent.bottom
 			horizontalCenter: parent.horizontalCenter
-			bottomMargin: 12
+			bottomMargin: 14
 		}
 		width: Math.min(parent.width - 24, noticeText.implicitWidth + 20)
 		height: 26
-		radius: 6
+		radius: 7
 		color: UiPrefs.surfaceDeep
 
 		Text {

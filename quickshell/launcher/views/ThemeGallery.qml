@@ -1,115 +1,203 @@
 import QtQuick
 import "../../services"
 
-// Fast, border-free theme gallery: cached preview art above a clean tonal
-// caption strip. No borders, no heavy gradients, smooth scrolling.
-GridView {
-	id: gallery
+// Cinematic Theme stage: big Hero wallpaper preview of the selected theme above
+// a sleek horizontal filmstrip of all available themes.
+Item {
+	id: root
 
 	property var controller: null
-
 	signal activated(var item)
 
-	model: gallery.controller ? gallery.controller.results : []
-	cellWidth: width / 2
-	cellHeight: 132
-	clip: true
-	cacheBuffer: 0
-	interactive: true
-	boundsBehavior: Flickable.StopAtBounds
+	readonly property var items: root.controller && root.controller.effectiveMode === "themes"
+		? root.controller.results
+		: []
+	readonly property var selectedItem: root.controller && root.controller.effectiveMode === "themes"
+		? root.controller.selectedItem
+		: null
+	readonly property string heroSource: root.selectedItem && root.selectedItem.preview
+		? "file://" + root.selectedItem.preview
+		: ""
 
-	delegate: Item {
-		id: tile
+	function positionViewAtIndex(index, mode) {
+		filmstrip.positionViewAtIndex(index, mode)
+	}
 
-		required property var modelData
-		required property int index
+	Column {
+		anchors.fill: parent
+		spacing: 12
 
-		readonly property bool selected: gallery.controller !== null && index === gallery.controller.selected
-		readonly property bool current: !!modelData.current
-		readonly property bool hovered: tileMouse.containsMouse
-
-		width: gallery.cellWidth
-		height: gallery.cellHeight
-
+		// ── Large theme preview stage ───────────────────────────────────────
 		Rectangle {
-			anchors.fill: parent
-			anchors.margins: 6
-			radius: 8
-			color: tile.selected
-				? UiPrefs.surfaceSelected
-				: (tile.hovered ? UiPrefs.surfaceHover : UiPrefs.surfaceRaised)
+			width: parent.width
+			height: Math.max(200, parent.height - filmstrip.height - 12)
+			radius: 12
+			color: UiPrefs.surfaceRaised
 			clip: true
 
 			Image {
-				id: wallpaper
-
-				anchors {
-					top: parent.top
-					left: parent.left
-					right: parent.right
-					bottom: caption.top
-				}
-				source: gallery.controller && gallery.controller.effectiveMode === "themes" && tile.modelData.preview
-					? "file://" + tile.modelData.preview
-					: ""
+				anchors.fill: parent
+				source: root.heroSource
 				fillMode: Image.PreserveAspectCrop
 				asynchronous: true
 				cache: true
-				sourceSize.width: 380
-				sourceSize.height: 110
-				opacity: tile.selected || tile.hovered ? 1 : 0.88
+				sourceSize.width: 900
+				sourceSize.height: 506
 			}
 
-			Item {
-				id: caption
-
+			Rectangle {
+				visible: root.selectedItem !== null
 				anchors {
 					left: parent.left
-					right: parent.right
 					bottom: parent.bottom
+					margins: 16
 				}
-				height: 36
+				width: Math.min(parent.width - 32, Math.max(heroMeta.implicitWidth + 32, 220))
+				height: 54
+				radius: 10
+				color: Qt.alpha(Colors.background, 0.88)
 
-				Text {
+				Column {
+					id: heroMeta
+
 					anchors {
 						left: parent.left
-						right: statusTag.left
-						leftMargin: 12
-						rightMargin: 8
+						leftMargin: 16
 						verticalCenter: parent.verticalCenter
 					}
-					text: tile.modelData.name || "Theme"
-					color: tile.selected ? Colors.foreground : Qt.alpha(Colors.foreground, 0.86)
-					elide: Text.ElideRight
-					font.family: UiPrefs.displayFont
-					font.pixelSize: 13
-					font.weight: tile.selected ? Font.DemiBold : Font.Medium
+					spacing: 1
+
+					Text {
+						text: root.selectedItem ? (root.selectedItem.name || "Theme") : ""
+						color: Colors.foreground
+						font.family: UiPrefs.displayFont
+						font.pixelSize: 16
+						font.weight: Font.Bold
+					}
+
+					Text {
+						text: root.selectedItem && root.selectedItem.current
+							? "Active theme"
+							: "Enter to apply theme"
+						color: root.selectedItem && root.selectedItem.current
+							? Colors.accent
+							: Qt.alpha(Colors.foreground, 0.62)
+						font.family: UiPrefs.font
+						font.pixelSize: 11
+						font.weight: Font.Medium
+					}
 				}
+			}
 
-				Text {
-					id: statusTag
-
-					anchors {
-						right: parent.right
-						rightMargin: 12
-						verticalCenter: parent.verticalCenter
-					}
-					text: tile.current ? "Active" : (tile.modelData.subtitle || "")
-					color: tile.current ? Colors.accent : Qt.alpha(Colors.foreground, 0.44)
-					font.family: UiPrefs.font
-					font.pixelSize: 11
-					font.weight: tile.current ? Font.DemiBold : Font.Normal
+			MouseArea {
+				anchors.fill: parent
+				cursorShape: Qt.PointingHandCursor
+				onClicked: {
+					if (root.selectedItem)
+						root.activated(root.selectedItem)
 				}
 			}
 		}
 
-		MouseArea {
-			id: tileMouse
+		// ── Horizontal theme filmstrip ──────────────────────────────────────
+		ListView {
+			id: filmstrip
 
-			anchors.fill: parent
-			hoverEnabled: true
-			cursorShape: Qt.PointingHandCursor
-			onClicked: gallery.activated(tile.modelData)
+			width: parent.width
+			height: 116
+			orientation: ListView.Horizontal
+			model: root.items
+			spacing: 10
+			clip: true
+			cacheBuffer: 0
+			boundsBehavior: Flickable.StopAtBounds
+
+			delegate: Item {
+				id: tile
+
+				required property var modelData
+				required property int index
+
+				readonly property bool selected: root.controller !== null && index === root.controller.selected
+				readonly property bool current: !!(modelData && modelData.current)
+				readonly property string thumbSource: tile.modelData && tile.modelData.preview
+					? "file://" + tile.modelData.preview
+					: ""
+
+				width: 148
+				height: filmstrip.height
+
+				Rectangle {
+					anchors.fill: parent
+					radius: 8
+					color: tile.selected
+						? UiPrefs.surfaceSelected
+						: (tileMouse.containsMouse ? UiPrefs.surfaceHover : UiPrefs.surfaceRaised)
+					clip: true
+
+					Column {
+						anchors.fill: parent
+						spacing: 0
+
+						Image {
+							width: parent.width
+							height: parent.height - 32
+							source: tile.thumbSource
+							fillMode: Image.PreserveAspectCrop
+							asynchronous: true
+							cache: true
+							sourceSize.width: 240
+							sourceSize.height: 120
+							opacity: tile.selected || tileMouse.containsMouse ? 1 : 0.72
+						}
+
+						Item {
+							width: parent.width
+							height: 32
+
+							Text {
+								anchors {
+									left: parent.left
+									right: dot.left
+									leftMargin: 10
+									rightMargin: 6
+									verticalCenter: parent.verticalCenter
+								}
+								text: tile.modelData.name || "Theme"
+								color: tile.selected ? Colors.foreground : Qt.alpha(Colors.foreground, 0.80)
+								elide: Text.ElideRight
+								font.family: UiPrefs.font
+								font.pixelSize: 11
+								font.weight: tile.selected ? Font.DemiBold : Font.Medium
+							}
+
+							Rectangle {
+								id: dot
+
+								visible: tile.current
+								anchors {
+									right: parent.right
+									rightMargin: 10
+									verticalCenter: parent.verticalCenter
+								}
+								width: 6
+								height: 6
+								radius: 3
+								color: Colors.accent
+							}
+						}
+					}
+				}
+
+				MouseArea {
+					id: tileMouse
+
+					anchors.fill: parent
+					hoverEnabled: true
+					cursorShape: Qt.PointingHandCursor
+					onClicked: root.activated(tile.modelData)
+				}
+			}
 		}
 	}
 }

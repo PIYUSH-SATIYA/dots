@@ -4,14 +4,15 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "../services"
 
-// Calm matte border-free OSD meter bar.
+// Minimal vertical OSD meter docked to the right edge — never blocks bottom
+// content, videos, or terminal prompts. Solid calm matte surface.
 Scope {
 	PanelWindow {
 		visible: Osd.visible
-		anchors.bottom: true
-		margins.bottom: 120
-		implicitWidth: 268
-		implicitHeight: 44
+		anchors.right: true
+		margins.right: 20
+		implicitWidth: 48
+		implicitHeight: 184
 		exclusiveZone: 0
 		focusable: false
 		color: "transparent"
@@ -21,57 +22,48 @@ Scope {
 
 		Rectangle {
 			anchors.fill: parent
-			radius: 10
+			radius: 14
 			color: UiPrefs.surface
 
-			Row {
+			Column {
 				anchors {
-					left: parent.left
-					right: parent.right
-					verticalCenter: parent.verticalCenter
-					leftMargin: 16
-					rightMargin: 16
+					fill: parent
+					topMargin: 12
+					bottomMargin: 12
 				}
-				spacing: 12
+				spacing: 10
 
 				Text {
-					width: 18
-					height: 20
-					text: Osd.icon
-					color: Colors.accent
-					horizontalAlignment: Text.AlignHCenter
-					verticalAlignment: Text.AlignVCenter
-					font.family: UiPrefs.iconFont
-					font.pixelSize: 16
-					font.weight: Font.DemiBold
+					anchors.horizontalCenter: parent.horizontalCenter
+					text: Osd.text.replace("%", "")
+					color: Colors.foreground
+					font.family: UiPrefs.displayFont
+					font.pixelSize: 12
+					font.weight: Font.Bold
 				}
 
 				Item {
-					width: parent.width - 18 - 40 - 24
-					height: 20
+					anchors.horizontalCenter: parent.horizontalCenter
+					width: 8
+					height: parent.height - 16 - 18 - 20
 
 					Rectangle {
-						anchors {
-							left: parent.left
-							right: parent.right
-							verticalCenter: parent.verticalCenter
-						}
-						height: 3
-						radius: 1.5
-						color: Qt.alpha(Colors.foreground, 0.16)
+						anchors.fill: parent
+						radius: 4
+						color: Qt.alpha(Colors.foreground, 0.14)
 					}
 
 					Rectangle {
 						anchors {
 							left: parent.left
-							verticalCenter: parent.verticalCenter
+							right: parent.right
+							bottom: parent.bottom
 						}
-						width: Math.max(0, Math.min(parent.width, parent.width * Osd.value))
-						height: 3
-						radius: 1.5
+						height: Math.max(0, Math.min(parent.height, parent.height * Osd.value))
+						radius: 4
 						color: Colors.accent
 
-						Behavior on width {
+						Behavior on height {
 							NumberAnimation {
 								duration: UiPrefs.animDuration(110)
 								easing.type: Easing.OutCubic
@@ -81,15 +73,11 @@ Scope {
 				}
 
 				Text {
-					width: 40
-					height: 20
-					text: Osd.text
-					color: Colors.foreground
-					horizontalAlignment: Text.AlignRight
-					verticalAlignment: Text.AlignVCenter
-					font.family: UiPrefs.font
-					font.pixelSize: 12
-					font.weight: Font.Medium
+					anchors.horizontalCenter: parent.horizontalCenter
+					text: Osd.icon
+					color: Colors.accent
+					font.family: UiPrefs.iconFont
+					font.pixelSize: 16
 				}
 			}
 		}

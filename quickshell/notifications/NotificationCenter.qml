@@ -7,19 +7,21 @@ import Quickshell.Wayland
 import "../common"
 import "../services"
 
-// Calm matte control & notification sidecar anchored FLUSH beneath the bar
-// (top margin 0 because the bar already reserves 28px via exclusiveZone).
-// Includes a reactive Motion/Animations toggle (auto-off in battery saver).
+// Bento Control & Notification stack anchored FLUSH beneath the bar (top margin 0).
+// Features wide state-aware connectivity tiles, two full-height tactile level
+// faders with integrated icon + percentage, and a calm empty-state card.
 Scope {
 	id: root
 
 	property real reveal: 0
 
-	readonly property int panelWidth: 392
-	readonly property real slideOffset: (1 - root.reveal) * 28
+	readonly property int panelWidth: 384
+	readonly property real slideOffset: (1 - root.reveal) * 24
+
+	readonly property bool btEnabled: !!(Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled)
 
 	function volumeIcon(value) {
-		if (value <= 0) return "󰕿"
+		if (Stats.muted || value <= 0) return "󰝟"
 		if (value < 50) return "󰖀"
 		return "󰕾"
 	}
@@ -59,20 +61,20 @@ Scope {
 	Timer {
 		id: volumeCommitTimer
 
-		interval: 80
+		interval: 75
 		onTriggered: {
-			Osd.setVolume(volumeSlider.dragValue)
-			Stats.volume = Math.round(volumeSlider.dragValue)
+			Osd.setVolume(volFader.dragValue)
+			Stats.volume = Math.round(volFader.dragValue)
 		}
 	}
 
 	Timer {
 		id: brightnessCommitTimer
 
-		interval: 80
+		interval: 75
 		onTriggered: {
-			Osd.setBrightness(brightnessSlider.dragValue)
-			Stats.brightness = Math.round(brightnessSlider.dragValue)
+			Osd.setBrightness(briFader.dragValue)
+			Stats.brightness = Math.round(briFader.dragValue)
 		}
 	}
 
@@ -122,7 +124,7 @@ Scope {
 			bottom: true
 			right: true
 		}
-		// Bar already owns the top 28px via exclusiveZone: 0 sits 100% flush.
+		// Flush beneath the bar (bar already reserves 28px via exclusiveZone).
 		margins {
 			top: 0
 			right: 0
@@ -173,13 +175,13 @@ Scope {
 						text: "Control"
 						color: Colors.foreground
 						font.family: UiPrefs.displayFont
-						font.pixelSize: 15
+						font.pixelSize: 16
 						font.weight: Font.DemiBold
 					}
 
 					Item {
-						width: 24
-						height: 24
+						width: 26
+						height: 26
 						anchors {
 							right: parent.right
 							rightMargin: 16
@@ -205,191 +207,385 @@ Scope {
 					}
 				}
 
-				// ── Quick toggles (border-free tonal grid) ──────────────────
+				// ── Wide connectivity bento pair ────────────────────────────
 				Row {
-					id: quickRow
+					id: connRow
 
 					anchors.horizontalCenter: parent.horizontalCenter
 					width: parent.width - 32
-					height: 58
-					spacing: 6
+					height: 60
+					spacing: 8
 
-					readonly property real btnW: (width - spacing * 4) / 5
+					// Wi-Fi tile.
+					Rectangle {
+						width: (connRow.width - 8) / 2
+						height: connRow.height
+						radius: 12
+						color: Stats.wifiConnected
+							? UiPrefs.surfaceSelected
+							: (wifiMouse.containsMouse ? UiPrefs.surfaceHover : UiPrefs.surfaceRaised)
 
-					ControlButton {
-						width: quickRow.btnW
-						height: quickRow.height
-						icon: "󰤨"
-						label: "Wi-Fi"
-						active: Stats.wifiConnected
-						onClicked: Quickshell.execDetached(["foot", "--app-id", "floating_impala", "impala"])
+						Row {
+							anchors {
+								left: parent.left
+								right: parent.right
+								verticalCenter: parent.verticalCenter
+								leftMargin: 14
+								rightMargin: 12
+							}
+							spacing: 11
+
+							Rectangle {
+								width: 32
+								height: 32
+								radius: 16
+								anchors.verticalCenter: parent.verticalCenter
+								color: Stats.wifiConnected ? Colors.accent : Qt.alpha(Colors.foreground, 0.08)
+
+								Text {
+									anchors.centerIn: parent
+									text: "󰤨"
+									color: Stats.wifiConnected ? Colors.background : Qt.alpha(Colors.foreground, 0.72)
+									font.family: UiPrefs.iconFont
+									font.pixelSize: 15
+								}
+							}
+
+							Column {
+								anchors.verticalCenter: parent.verticalCenter
+								spacing: 0
+
+								Text {
+									text: "Wi-Fi"
+									color: Colors.foreground
+									font.family: UiPrefs.displayFont
+									font.pixelSize: 12
+									font.weight: Font.DemiBold
+								}
+
+								Text {
+									text: Stats.wifiConnected ? "Connected" : "Offline"
+									color: Stats.wifiConnected ? Colors.accent : Qt.alpha(Colors.foreground, 0.45)
+									font.family: UiPrefs.font
+									font.pixelSize: 10
+								}
+							}
+						}
+
+						MouseArea {
+							id: wifiMouse
+
+							anchors.fill: parent
+							hoverEnabled: true
+							cursorShape: Qt.PointingHandCursor
+							onClicked: Quickshell.execDetached(["foot", "--app-id", "floating_impala", "impala"])
+						}
 					}
 
-					ControlButton {
-						width: quickRow.btnW
-						height: quickRow.height
-						icon: "󰂯"
-						label: "BT"
-						active: Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled
-						onClicked: Quickshell.execDetached(["foot", "--app-id", "floating_bluetui", "bluetui"])
+					// Bluetooth tile.
+					Rectangle {
+						width: (connRow.width - 8) / 2
+						height: connRow.height
+						radius: 12
+						color: root.btEnabled
+							? UiPrefs.surfaceSelected
+							: (btMouse.containsMouse ? UiPrefs.surfaceHover : UiPrefs.surfaceRaised)
+
+						Row {
+							anchors {
+								left: parent.left
+								right: parent.right
+								verticalCenter: parent.verticalCenter
+								leftMargin: 14
+								rightMargin: 12
+							}
+							spacing: 11
+
+							Rectangle {
+								width: 32
+								height: 32
+								radius: 16
+								anchors.verticalCenter: parent.verticalCenter
+								color: root.btEnabled ? Colors.accent : Qt.alpha(Colors.foreground, 0.08)
+
+								Text {
+									anchors.centerIn: parent
+									text: "󰂯"
+									color: root.btEnabled ? Colors.background : Qt.alpha(Colors.foreground, 0.72)
+									font.family: UiPrefs.iconFont
+									font.pixelSize: 15
+								}
+							}
+
+							Column {
+								anchors.verticalCenter: parent.verticalCenter
+								spacing: 0
+
+								Text {
+									text: "Bluetooth"
+									color: Colors.foreground
+									font.family: UiPrefs.displayFont
+									font.pixelSize: 12
+									font.weight: Font.DemiBold
+								}
+
+								Text {
+									text: root.btEnabled ? "Active" : "Off"
+									color: root.btEnabled ? Colors.accent : Qt.alpha(Colors.foreground, 0.45)
+									font.family: UiPrefs.font
+									font.pixelSize: 10
+								}
+							}
+						}
+
+						MouseArea {
+							id: btMouse
+
+							anchors.fill: parent
+							hoverEnabled: true
+							cursorShape: Qt.PointingHandCursor
+							onClicked: Quickshell.execDetached(["foot", "--app-id", "floating_bluetui", "bluetui"])
+						}
 					}
+				}
+
+				Item { width: 1; height: 8 }
+
+				// ── Compact 3-tile utility strip ────────────────────────────
+				Row {
+					id: utilRow
+
+					anchors.horizontalCenter: parent.horizontalCenter
+					width: parent.width - 32
+					height: 46
+					spacing: 8
+
+					readonly property real tileW: (width - 16) / 3
 
 					ControlButton {
-						width: quickRow.btnW
-						height: quickRow.height
+						width: utilRow.tileW
+						height: utilRow.height
 						icon: "󰏘"
-						label: "Pick"
+						label: "Picker"
 						onClicked: Quickshell.execDetached(["hyprpicker", "-a", "-n"])
 					}
 
 					ControlButton {
-						width: quickRow.btnW
-						height: quickRow.height
+						width: utilRow.tileW
+						height: utilRow.height
 						icon: NotificationHub.dnd ? "󰂛" : "󰂚"
-						label: "DND"
+						label: NotificationHub.dnd ? "DND On" : "DND"
 						active: NotificationHub.dnd
 						onClicked: NotificationHub.toggleDnd()
 					}
 
 					ControlButton {
-						width: quickRow.btnW
-						height: quickRow.height
+						width: utilRow.tileW
+						height: utilRow.height
 						icon: UiPrefs.animationsEnabled ? "󰓅" : "󰌪"
 						label: UiPrefs.animationMode === "auto"
-							? (UiPrefs.powerSaver ? "Off*" : "Auto")
-							: (UiPrefs.animationMode === "on" ? "On" : "Off")
+							? (UiPrefs.powerSaver ? "Motion Off*" : "Motion")
+							: (UiPrefs.animationMode === "on" ? "Motion On" : "Motion Off")
 						active: UiPrefs.animationsEnabled
 						onClicked: UiPrefs.cycleAnimationMode()
 					}
 				}
 
-				// ── Levels (volume & brightness) ────────────────────────────
+				Item { width: 1; height: 12 }
+
+				// ── Tactile full-height level faders ────────────────────────
 				Column {
-					id: levels
+					id: faders
 
-					width: parent.width
-					topPadding: 16
-					bottomPadding: 12
-					spacing: 10
+					anchors.horizontalCenter: parent.horizontalCenter
+					width: parent.width - 32
+					spacing: 8
 
-					Item {
-						width: levels.width
-						height: 24
+					// Volume fader.
+					Rectangle {
+						id: volFader
 
-						Text {
-							id: volIcon
+						property bool dragging: false
+						property real dragValue: Stats.volume
+						readonly property real displayValue: dragging ? dragValue : Stats.volume
+						readonly property real ratio: Math.max(0, Math.min(1, displayValue / 100))
 
-							x: 20
-							width: 22
-							anchors.verticalCenter: parent.verticalCenter
-							text: Stats.muted ? "󰝟" : root.volumeIcon(Stats.volume)
-							color: Stats.muted ? Colors.muted : Qt.alpha(Colors.foreground, 0.80)
-							font.family: UiPrefs.iconFont
-							font.pixelSize: 15
-
-							MouseArea {
-								anchors.fill: parent
-								cursorShape: Qt.PointingHandCursor
-								onClicked: Osd.toggleMute()
-							}
+						function valueAt(x) {
+							return Math.max(0, Math.min(100, Math.round((x / Math.max(1, width)) * 100)))
 						}
 
-						ControlSlider {
-							id: volumeSlider
+						width: faders.width
+						height: 42
+						radius: 12
+						color: UiPrefs.surfaceRaised
+						clip: true
 
+						Rectangle {
+							width: parent.width * volFader.ratio
+							height: parent.height
+							radius: 12
+							color: Stats.muted ? Qt.alpha(Colors.foreground, 0.14) : Qt.alpha(Colors.accent, 0.28)
+						}
+
+						Text {
 							anchors {
-								left: volIcon.right
-								right: volPct.left
-								leftMargin: 10
-								rightMargin: 12
+								left: parent.left
+								leftMargin: 14
 								verticalCenter: parent.verticalCenter
 							}
-							height: 20
-							from: 0
-							to: 100
-							value: Stats.volume
-							onMoved: volumeCommitTimer.restart()
-							onReleased: (value) => {
-								volumeCommitTimer.stop()
-								Osd.setVolume(value)
-								Stats.volume = Math.round(value)
-							}
+							text: root.volumeIcon(volFader.displayValue)
+							color: Stats.muted ? Colors.muted : Colors.foreground
+							font.family: UiPrefs.iconFont
+							font.pixelSize: 16
 						}
 
 						Text {
-							id: volPct
+							anchors {
+								left: parent.left
+								leftMargin: 42
+								verticalCenter: parent.verticalCenter
+							}
+							text: Stats.muted ? "Muted" : "Sound"
+							color: Qt.alpha(Colors.foreground, 0.88)
+							font.family: UiPrefs.displayFont
+							font.pixelSize: 12
+							font.weight: Font.Medium
+						}
 
+						Text {
 							anchors {
 								right: parent.right
-								rightMargin: 20
+								rightMargin: 14
 								verticalCenter: parent.verticalCenter
 							}
-							width: 38
-							horizontalAlignment: Text.AlignRight
-							text: Math.round(volumeSlider.displayValue) + "%"
-							color: Stats.muted ? Colors.muted : Qt.alpha(Colors.foreground, 0.86)
-							font.family: UiPrefs.font
-							font.pixelSize: 11
-							font.weight: Font.Medium
+							text: Math.round(volFader.displayValue) + "%"
+							color: Colors.foreground
+							font.family: UiPrefs.displayFont
+							font.pixelSize: 12
+							font.weight: Font.DemiBold
+						}
+
+						MouseArea {
+							anchors.fill: parent
+							cursorShape: Qt.PointingHandCursor
+							acceptedButtons: Qt.LeftButton | Qt.RightButton
+							onPressed: (e) => {
+								if (e.button === Qt.RightButton) {
+									Osd.toggleMute()
+									return
+								}
+								volFader.dragging = true
+								volFader.dragValue = volFader.valueAt(e.x)
+								volumeCommitTimer.restart()
+							}
+							onPositionChanged: (e) => {
+								if (!volFader.dragging) return
+								volFader.dragValue = volFader.valueAt(e.x)
+								volumeCommitTimer.restart()
+							}
+							onReleased: (e) => {
+								if (!volFader.dragging) return
+								volFader.dragValue = volFader.valueAt(e.x)
+								volFader.dragging = false
+								volumeCommitTimer.stop()
+								Osd.setVolume(volFader.dragValue)
+								Stats.volume = Math.round(volFader.dragValue)
+							}
+							onCanceled: volFader.dragging = false
 						}
 					}
 
-					Item {
-						width: levels.width
-						height: 24
+					// Brightness fader.
+					Rectangle {
+						id: briFader
 
-						Text {
-							id: briIcon
+						property bool dragging: false
+						property real dragValue: Stats.brightness
+						readonly property real displayValue: dragging ? dragValue : Stats.brightness
+						readonly property real ratio: Math.max(0, Math.min(1, displayValue / 100))
 
-							x: 20
-							width: 22
-							anchors.verticalCenter: parent.verticalCenter
-							text: root.brightnessIcon(brightnessSlider.displayValue)
-							color: Qt.alpha(Colors.foreground, 0.80)
-							font.family: UiPrefs.iconFont
-							font.pixelSize: 15
+						function valueAt(x) {
+							return Math.max(0, Math.min(100, Math.round((x / Math.max(1, width)) * 100)))
 						}
 
-						ControlSlider {
-							id: brightnessSlider
+						width: faders.width
+						height: 42
+						radius: 12
+						color: UiPrefs.surfaceRaised
+						clip: true
 
+						Rectangle {
+							width: parent.width * briFader.ratio
+							height: parent.height
+							radius: 12
+							color: Qt.alpha(Colors.accent, 0.28)
+						}
+
+						Text {
 							anchors {
-								left: briIcon.right
-								right: briPct.left
-								leftMargin: 10
-								rightMargin: 12
+								left: parent.left
+								leftMargin: 14
 								verticalCenter: parent.verticalCenter
 							}
-							height: 20
-							from: 0
-							to: 100
-							value: Stats.brightness
-							onMoved: brightnessCommitTimer.restart()
-							onReleased: (value) => {
-								brightnessCommitTimer.stop()
-								Osd.setBrightness(value)
-								Stats.brightness = Math.round(value)
-							}
+							text: root.brightnessIcon(briFader.displayValue)
+							color: Colors.foreground
+							font.family: UiPrefs.iconFont
+							font.pixelSize: 16
 						}
 
 						Text {
-							id: briPct
+							anchors {
+								left: parent.left
+								leftMargin: 42
+								verticalCenter: parent.verticalCenter
+							}
+							text: "Display"
+							color: Qt.alpha(Colors.foreground, 0.88)
+							font.family: UiPrefs.displayFont
+							font.pixelSize: 12
+							font.weight: Font.Medium
+						}
 
+						Text {
 							anchors {
 								right: parent.right
-								rightMargin: 20
+								rightMargin: 14
 								verticalCenter: parent.verticalCenter
 							}
-							width: 38
-							horizontalAlignment: Text.AlignRight
-							text: Math.round(brightnessSlider.displayValue) + "%"
-							color: Qt.alpha(Colors.foreground, 0.86)
-							font.family: UiPrefs.font
-							font.pixelSize: 11
-							font.weight: Font.Medium
+							text: Math.round(briFader.displayValue) + "%"
+							color: Colors.foreground
+							font.family: UiPrefs.displayFont
+							font.pixelSize: 12
+							font.weight: Font.DemiBold
+						}
+
+						MouseArea {
+							anchors.fill: parent
+							cursorShape: Qt.PointingHandCursor
+							onPressed: (e) => {
+								briFader.dragging = true
+								briFader.dragValue = briFader.valueAt(e.x)
+								brightnessCommitTimer.restart()
+							}
+							onPositionChanged: (e) => {
+								if (!briFader.dragging) return
+								briFader.dragValue = briFader.valueAt(e.x)
+								brightnessCommitTimer.restart()
+							}
+							onReleased: (e) => {
+								if (!briFader.dragging) return
+								briFader.dragValue = briFader.valueAt(e.x)
+								briFader.dragging = false
+								brightnessCommitTimer.stop()
+								Osd.setBrightness(briFader.dragValue)
+								Stats.brightness = Math.round(briFader.dragValue)
+							}
+							onCanceled: briFader.dragging = false
 						}
 					}
 				}
+
+				Item { width: 1; height: 8 }
 
 				// ── Media ───────────────────────────────────────────────────
 				ControlMedia {
@@ -403,7 +599,7 @@ Scope {
 					id: notifHeader
 
 					width: parent.width
-					height: 36
+					height: 38
 
 					Text {
 						anchors {
@@ -412,9 +608,9 @@ Scope {
 							verticalCenter: parent.verticalCenter
 						}
 						text: "Notifications"
-						color: Qt.alpha(Colors.foreground, 0.56)
-						font.family: UiPrefs.font
-						font.pixelSize: 11
+						color: Qt.alpha(Colors.foreground, 0.62)
+						font.family: UiPrefs.displayFont
+						font.pixelSize: 12
 						font.weight: Font.DemiBold
 					}
 
@@ -429,14 +625,14 @@ Scope {
 						color: Colors.accent
 						font.family: UiPrefs.font
 						font.pixelSize: 11
-						font.weight: Font.DemiBold
+						font.weight: Font.Bold
 					}
 				}
 
 				// ── Notification feed ───────────────────────────────────────
 				Item {
 					width: parent.width
-					height: Math.max(0, parent.height - header.height - quickRow.height - levels.height - media.height - notifHeader.height - footer.height)
+					height: Math.max(0, parent.height - header.height - connRow.height - 8 - utilRow.height - 12 - faders.height - 8 - media.height - notifHeader.height - footer.height)
 
 					ListView {
 						anchors {
@@ -457,13 +653,47 @@ Scope {
 						}
 					}
 
-					Text {
-						anchors.centerIn: parent
+					// Calm empty state instead of bare void.
+					Rectangle {
+						anchors {
+							centerIn: parent
+							verticalCenterOffset: -24
+						}
 						visible: NotificationHub.count === 0
-						text: "No notifications"
-						color: Qt.alpha(Colors.foreground, 0.36)
-						font.family: UiPrefs.font
-						font.pixelSize: 12
+						width: 220
+						height: 112
+						radius: 14
+						color: UiPrefs.surfaceRaised
+
+						Column {
+							anchors.centerIn: parent
+							spacing: 6
+
+							Text {
+								anchors.horizontalCenter: parent.horizontalCenter
+								text: "󰂚"
+								color: Qt.alpha(Colors.accent, 0.65)
+								font.family: UiPrefs.iconFont
+								font.pixelSize: 22
+							}
+
+							Text {
+								anchors.horizontalCenter: parent.horizontalCenter
+								text: "All caught up"
+								color: Qt.alpha(Colors.foreground, 0.78)
+								font.family: UiPrefs.displayFont
+								font.pixelSize: 13
+								font.weight: Font.DemiBold
+							}
+
+							Text {
+								anchors.horizontalCenter: parent.horizontalCenter
+								text: NotificationHub.dnd ? "Do Not Disturb is active" : "No unread alerts"
+								color: Qt.alpha(Colors.foreground, 0.40)
+								font.family: UiPrefs.font
+								font.pixelSize: 11
+							}
+						}
 					}
 				}
 
@@ -472,22 +702,22 @@ Scope {
 					id: footer
 
 					width: parent.width
-					height: 56
+					height: 58
 
 					Row {
 						anchors {
 							fill: parent
 							leftMargin: 16
 							rightMargin: 16
-							topMargin: 10
-							bottomMargin: 12
+							topMargin: 8
+							bottomMargin: 14
 						}
 						spacing: 8
 
 						Rectangle {
 							width: (parent.width - 8) / 2
 							height: parent.height
-							radius: 8
+							radius: 10
 							color: NotificationHub.dnd
 								? UiPrefs.surfaceSelected
 								: (dndMouse.containsMouse ? UiPrefs.surfaceHover : UiPrefs.surfaceRaised)
@@ -514,7 +744,7 @@ Scope {
 						Rectangle {
 							width: (parent.width - 8) / 2
 							height: parent.height
-							radius: 8
+							radius: 10
 							color: clearMouse.containsMouse
 								? Qt.alpha(Colors.error, 0.16)
 								: UiPrefs.surfaceRaised

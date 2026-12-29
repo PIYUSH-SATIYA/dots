@@ -95,8 +95,9 @@ Item {
 
 				const mode = field.controller.effectiveMode
 				const gridMode = mode === "symbols" || mode === "themes" || mode === "wallpapers"
-				const gridStep = mode === "symbols" ? 4 : (gridMode ? 2 : 1)
-				const pageStep = mode === "themes" || mode === "wallpapers" ? 4 : 6
+				const filmstripMode = mode === "themes" || mode === "wallpapers"
+				const gridStep = mode === "symbols" ? 4 : (filmstripMode ? 3 : 1)
+				const pageStep = filmstripMode ? 4 : 6
 
 				if (event.key === Qt.Key_Escape) {
 					field.controller.close()
