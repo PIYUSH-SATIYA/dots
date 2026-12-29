@@ -95,3 +95,8 @@ heroic*
 # Machine-specific secrets (hosted Shelf URL, etc.)
 newsboat/.env
 !newsboat.env.example
+
+btop/*
+btop/
+
+antigravity/
