@@ -130,7 +130,7 @@ BarChunk {
 
 		Behavior on opacity {
 			NumberAnimation {
-				duration: 180
+				duration: UiPrefs.animDuration(180)
 				easing.type: Easing.OutCubic
 			}
 		}
@@ -155,8 +155,8 @@ BarChunk {
 
 		Rectangle {
 			anchors.fill: parent
-			radius: 14
-			color: UiPrefs.surface
+			radius: UiPrefs.radiusSheet
+			color: UiPrefs.surfaceDense
 
 			HoverHandler {
 				onHoveredChanged: {
@@ -176,7 +176,7 @@ BarChunk {
 				Rectangle {
 					width: 266
 					height: parent.height
-					radius: 10
+					radius: UiPrefs.radiusControl
 					color: UiPrefs.surfaceRaised
 
 					Column {

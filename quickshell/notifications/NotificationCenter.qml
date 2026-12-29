@@ -220,7 +220,7 @@ Scope {
 					Rectangle {
 						width: (connRow.width - 8) / 2
 						height: connRow.height
-						radius: 12
+						radius: UiPrefs.radiusCard
 						color: Stats.wifiConnected
 							? UiPrefs.surfaceSelected
 							: (wifiMouse.containsMouse ? UiPrefs.surfaceHover : UiPrefs.surfaceRaised)
@@ -286,7 +286,7 @@ Scope {
 					Rectangle {
 						width: (connRow.width - 8) / 2
 						height: connRow.height
-						radius: 12
+						radius: UiPrefs.radiusCard
 						color: root.btEnabled
 							? UiPrefs.surfaceSelected
 							: (btMouse.containsMouse ? UiPrefs.surfaceHover : UiPrefs.surfaceRaised)
@@ -416,14 +416,14 @@ Scope {
 
 						width: faders.width
 						height: 42
-						radius: 12
+						radius: UiPrefs.radiusCard
 						color: UiPrefs.surfaceRaised
 						clip: true
 
 						Rectangle {
 							width: parent.width * volFader.ratio
 							height: parent.height
-							radius: 12
+							radius: UiPrefs.radiusCard
 							color: Stats.muted ? Qt.alpha(Colors.foreground, 0.14) : Qt.alpha(Colors.accent, 0.28)
 						}
 
@@ -510,14 +510,14 @@ Scope {
 
 						width: faders.width
 						height: 42
-						radius: 12
+						radius: UiPrefs.radiusCard
 						color: UiPrefs.surfaceRaised
 						clip: true
 
 						Rectangle {
 							width: parent.width * briFader.ratio
 							height: parent.height
-							radius: 12
+							radius: UiPrefs.radiusCard
 							color: Qt.alpha(Colors.accent, 0.28)
 						}
 
@@ -662,7 +662,7 @@ Scope {
 						visible: NotificationHub.count === 0
 						width: 220
 						height: 112
-						radius: 14
+						radius: UiPrefs.radiusSheet
 						color: UiPrefs.surfaceRaised
 
 						Column {
@@ -717,7 +717,7 @@ Scope {
 						Rectangle {
 							width: (parent.width - 8) / 2
 							height: parent.height
-							radius: 10
+							radius: UiPrefs.radiusControl
 							color: NotificationHub.dnd
 								? UiPrefs.surfaceSelected
 								: (dndMouse.containsMouse ? UiPrefs.surfaceHover : UiPrefs.surfaceRaised)
@@ -744,7 +744,7 @@ Scope {
 						Rectangle {
 							width: (parent.width - 8) / 2
 							height: parent.height
-							radius: 10
+							radius: UiPrefs.radiusControl
 							color: clearMouse.containsMouse
 								? Qt.alpha(Colors.error, 0.16)
 								: UiPrefs.surfaceRaised

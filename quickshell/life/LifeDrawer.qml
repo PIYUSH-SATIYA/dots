@@ -66,7 +66,7 @@ Scope {
 		id: taskMetrics
 
 		text: root.widestTask
-		font.family: "CaskaydiaCove Nerd Font Propo"
+		font.family: UiPrefs.font
 		font.pixelSize: 15
 		font.weight: Font.Medium
 	}
@@ -204,7 +204,9 @@ Scope {
 			width: root.panelWidth
 			height: root.panelHeight * root.heightProgress
 			visible: root.reveal > 0 && root.heightProgress > 0
-			color: Qt.alpha(Colors.color0, 0.56)
+			color: UiPrefs.surfaceDense
+			bottomLeftRadius: UiPrefs.radiusSheet
+			bottomRightRadius: UiPrefs.radiusSheet
 			clip: true
 
 			// Fixed-height surface: the growing card clips this like a blind
@@ -231,6 +233,7 @@ Scope {
 							y: 28
 							width: 6
 							height: 6
+							radius: 3
 							color: Colors.accent
 						}
 
@@ -242,7 +245,7 @@ Scope {
 							}
 							text: "LIFE"
 							color: Colors.accent
-							font.family: "CaskaydiaCove Nerd Font Mono"
+							font.family: UiPrefs.monoFont
 							font.pixelSize: 11
 							font.weight: Font.DemiBold
 							font.letterSpacing: 2.2
@@ -263,7 +266,7 @@ Scope {
 									verticalAlignment: Text.AlignVCenter
 									text: root.dayNumber()
 									color: Colors.foreground
-									font.family: "CaskaydiaCove Nerd Font Propo"
+									font.family: UiPrefs.font
 									font.pixelSize: 44
 									font.weight: Font.Bold
 								}
@@ -279,7 +282,7 @@ Scope {
 										Text {
 											text: root.weekdayName()
 											color: Colors.foreground
-											font.family: "CaskaydiaCove Nerd Font Propo"
+											font.family: UiPrefs.font
 											font.pixelSize: 15
 											font.weight: Font.DemiBold
 										}
@@ -287,7 +290,7 @@ Scope {
 										Text {
 											text: root.monthYear()
 											color: Qt.alpha(Colors.foreground, 0.55)
-											font.family: "CaskaydiaCove Nerd Font Propo"
+											font.family: UiPrefs.font
 											font.pixelSize: 12
 											font.weight: Font.Medium
 										}
@@ -320,7 +323,7 @@ Scope {
 									anchors.verticalCenter: parent.verticalCenter
 									text: LifeHub.morningDone ? "✓" : "○"
 									color: LifeHub.morningDone ? Colors.accent : Qt.alpha(Colors.foreground, 0.45)
-									font.family: "CaskaydiaCove Nerd Font Mono"
+									font.family: UiPrefs.monoFont
 									font.pixelSize: 12
 									font.weight: Font.DemiBold
 								}
@@ -335,7 +338,7 @@ Scope {
 									color: LifeHub.morningDone
 										? Colors.foreground
 										: Qt.alpha(Colors.foreground, 0.72)
-									font.family: "CaskaydiaCove Nerd Font Propo"
+									font.family: UiPrefs.font
 									font.pixelSize: 13
 									font.weight: Font.Medium
 								}
@@ -349,7 +352,7 @@ Scope {
 									color: LifeHub.morningDone
 										? Qt.alpha(Colors.foreground, 0.42)
 										: Colors.warning
-									font.family: "CaskaydiaCove Nerd Font Mono"
+									font.family: UiPrefs.monoFont
 									font.pixelSize: 10
 									font.weight: Font.DemiBold
 									font.letterSpacing: 0.4
@@ -366,7 +369,7 @@ Scope {
 									anchors.verticalCenter: parent.verticalCenter
 									text: LifeHub.eveningDone ? "✓" : "○"
 									color: LifeHub.eveningDone ? Colors.accent : Qt.alpha(Colors.foreground, 0.45)
-									font.family: "CaskaydiaCove Nerd Font Mono"
+									font.family: UiPrefs.monoFont
 									font.pixelSize: 12
 									font.weight: Font.DemiBold
 								}
@@ -381,7 +384,7 @@ Scope {
 									color: LifeHub.eveningDone
 										? Colors.foreground
 										: Qt.alpha(Colors.foreground, 0.72)
-									font.family: "CaskaydiaCove Nerd Font Propo"
+									font.family: UiPrefs.font
 									font.pixelSize: 13
 									font.weight: Font.Medium
 								}
@@ -395,7 +398,7 @@ Scope {
 									color: LifeHub.eveningDone
 										? Qt.alpha(Colors.foreground, 0.42)
 										: Colors.warning
-									font.family: "CaskaydiaCove Nerd Font Mono"
+									font.family: UiPrefs.monoFont
 									font.pixelSize: 10
 									font.weight: Font.DemiBold
 									font.letterSpacing: 0.4
@@ -425,7 +428,7 @@ Scope {
 								anchors.verticalCenter: parent.verticalCenter
 								text: "TODAY / TOP 3"
 								color: Qt.alpha(Colors.foreground, 0.52)
-								font.family: "CaskaydiaCove Nerd Font Mono"
+								font.family: UiPrefs.monoFont
 								font.pixelSize: 10
 								font.weight: Font.DemiBold
 								font.letterSpacing: 1.8
@@ -465,7 +468,7 @@ Scope {
 										verticalAlignment: Text.AlignVCenter
 										text: String(index + 1).padStart(2, "0")
 										color: Qt.alpha(Colors.accent, 0.85)
-										font.family: "CaskaydiaCove Nerd Font Mono"
+										font.family: UiPrefs.monoFont
 										font.pixelSize: 10
 										font.weight: Font.DemiBold
 										font.letterSpacing: 0.4
@@ -479,7 +482,7 @@ Scope {
 										text: modelData
 										elide: Text.ElideRight
 										color: Colors.foreground
-										font.family: "CaskaydiaCove Nerd Font Propo"
+										font.family: UiPrefs.font
 										font.pixelSize: 15
 										font.weight: Font.Medium
 									}
@@ -501,7 +504,7 @@ Scope {
 							visible: LifeHub.top3.length === 0
 							text: "No unchecked tasks in now.md"
 							color: Qt.alpha(Colors.foreground, 0.55)
-							font.family: "CaskaydiaCove Nerd Font Propo"
+							font.family: UiPrefs.font
 							font.pixelSize: 14
 							font.weight: Font.Medium
 						}
@@ -530,7 +533,7 @@ Scope {
 								color: LifeHub.inboxCount > 0
 									? Colors.warning
 									: Qt.alpha(Colors.foreground, 0.52)
-								font.family: "CaskaydiaCove Nerd Font Mono"
+								font.family: UiPrefs.monoFont
 								font.pixelSize: 10
 								font.weight: Font.DemiBold
 								font.letterSpacing: 1.8
@@ -543,7 +546,7 @@ Scope {
 								}
 								text: "ESC"
 								color: Qt.alpha(Colors.foreground, 0.32)
-								font.family: "CaskaydiaCove Nerd Font Mono"
+								font.family: UiPrefs.monoFont
 								font.pixelSize: 9
 								font.weight: Font.DemiBold
 								font.letterSpacing: 1.0
@@ -572,7 +575,7 @@ Scope {
 								color: LifeHub.inboxCount > 0
 									? Colors.warning
 									: Colors.foreground
-								font.family: "CaskaydiaCove Nerd Font Propo"
+								font.family: UiPrefs.font
 								font.pixelSize: 44
 								font.weight: Font.Bold
 							}
@@ -590,7 +593,7 @@ Scope {
 									color: LifeHub.inboxCount > 0
 										? Colors.foreground
 										: Qt.alpha(Colors.foreground, 0.55)
-									font.family: "CaskaydiaCove Nerd Font Propo"
+									font.family: UiPrefs.font
 									font.pixelSize: 13
 									font.weight: Font.Medium
 								}
@@ -598,7 +601,7 @@ Scope {
 								Text {
 									text: LifeHub.inboxCount > 0 ? "waiting" : "clear"
 									color: Qt.alpha(Colors.foreground, 0.45)
-									font.family: "CaskaydiaCove Nerd Font Mono"
+									font.family: UiPrefs.monoFont
 									font.pixelSize: 10
 									font.weight: Font.DemiBold
 									font.letterSpacing: 0.4
@@ -614,18 +617,14 @@ Scope {
 							height: 44
 							anchors.bottom: parent.bottom
 							anchors.bottomMargin: 22
-							radius: 2
+							radius: UiPrefs.radiusControl
 							color: openMouse.containsMouse
 								? Colors.accent
-								: Qt.alpha(Colors.accent, 0.14)
-							border.width: 1
-							border.color: openMouse.containsMouse
-								? Colors.accent
-								: Qt.alpha(Colors.accent, 0.55)
+								: UiPrefs.surfaceSelected
 
 							Behavior on color {
 								ColorAnimation {
-									duration: 130
+									duration: UiPrefs.animDuration(130)
 									easing.type: Easing.OutCubic
 								}
 							}
@@ -633,30 +632,29 @@ Scope {
 							Text {
 								anchors {
 									left: parent.left
-									leftMargin: 12
+									leftMargin: 14
 									verticalCenter: parent.verticalCenter
 								}
-								text: "OPEN LIFE TUI"
+								text: "Open Life"
 								color: openMouse.containsMouse
 									? Colors.background
 									: Colors.foreground
-								font.family: "CaskaydiaCove Nerd Font Mono"
-								font.pixelSize: 10
+								font.family: UiPrefs.font
+								font.pixelSize: 12
 								font.weight: Font.DemiBold
-								font.letterSpacing: 0.8
 							}
 
 							Text {
 								anchors {
 									right: parent.right
-									rightMargin: 12
+									rightMargin: 14
 									verticalCenter: parent.verticalCenter
 								}
 								text: "⏎"
 								color: openMouse.containsMouse
 									? Colors.background
 									: Colors.accent
-								font.family: "CaskaydiaCove Nerd Font Mono"
+								font.family: UiPrefs.monoFont
 								font.pixelSize: 13
 								font.weight: Font.DemiBold
 							}
@@ -674,13 +672,6 @@ Scope {
 				}
 			}
 
-			// Crisp bottom edge that travels with the unrolling blind.
-			Rectangle {
-				anchors.bottom: parent.bottom
-				width: parent.width
-				height: 1
-				color: Qt.alpha(Colors.foreground, 0.16)
-			}
 		}
 	}
 }

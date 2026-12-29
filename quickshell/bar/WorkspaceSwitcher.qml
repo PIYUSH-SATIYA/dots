@@ -56,14 +56,14 @@ Item {
 
 		Behavior on x {
 			NumberAnimation {
-				duration: 160
+				duration: UiPrefs.animDuration(160)
 				easing.type: Easing.OutCubic
 			}
 		}
 
 		Behavior on opacity {
 			NumberAnimation {
-				duration: 120
+				duration: UiPrefs.animDuration(120)
 			}
 		}
 	}
@@ -97,7 +97,7 @@ Item {
 
 					Behavior on opacity {
 						NumberAnimation {
-							duration: 120
+							duration: UiPrefs.animDuration(120)
 						}
 					}
 				}

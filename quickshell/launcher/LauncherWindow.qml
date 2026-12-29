@@ -198,8 +198,8 @@ PanelWindow {
 		height: root.targetHeight
 		color: UiPrefs.surface
 		opacity: root.reveal
-		bottomLeftRadius: 14
-		bottomRightRadius: 14
+		bottomLeftRadius: UiPrefs.radiusSheet
+		bottomRightRadius: UiPrefs.radiusSheet
 
 		transform: Translate {
 			y: (1 - root.reveal) * -16
@@ -220,7 +220,7 @@ PanelWindow {
 				width: 132
 				height: parent.height
 				color: Qt.alpha(Colors.background, 0.28)
-				bottomLeftRadius: 14
+				bottomLeftRadius: UiPrefs.radiusSheet
 
 				Column {
 					anchors {
@@ -420,7 +420,7 @@ PanelWindow {
 								visible: root.isListMode
 								width: contentRow.sideWidth
 								height: parent.height
-								radius: 12
+								radius: UiPrefs.radiusCard
 								color: UiPrefs.surfaceRaised
 
 								Column {
@@ -513,7 +513,7 @@ PanelWindow {
 								visible: root.activeMode === "symbols"
 								width: contentRow.sideWidth
 								height: parent.height
-								radius: 12
+								radius: UiPrefs.radiusCard
 								color: UiPrefs.surfaceRaised
 
 								Column {

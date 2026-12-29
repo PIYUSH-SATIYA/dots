@@ -61,7 +61,7 @@ Rectangle {
 				right: parent.right
 				verticalCenter: parent.verticalCenter
 			}
-			text: pane.lineCount + (pane.lineCount === 1 ? " line" : " lines") + "  ·  " + pane.effectiveText.length + " chars"
+			text: pane.lineCount + (pane.lineCount === 1 ? " line" : " lines") + "  ·  " + pane.effectiveText.length + (pane.effectiveText.length === 1 ? " char" : " chars")
 			color: Qt.alpha(Colors.foreground, 0.40)
 			font.family: UiPrefs.font
 			font.pixelSize: 10

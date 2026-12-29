@@ -40,7 +40,7 @@ Item {
 
 	Behavior on width {
 		NumberAnimation {
-			duration: 150
+			duration: UiPrefs.animDuration(150)
 			easing.type: Easing.OutCubic
 		}
 	}
@@ -152,7 +152,7 @@ Item {
 				text: Math.round(slider.displayValue) + "%"
 				color: Colors.foreground
 				horizontalAlignment: Text.AlignRight
-				font.family: "Inter"
+				font.family: UiPrefs.font
 				font.pixelSize: 8
 				font.weight: Font.DemiBold
 			}

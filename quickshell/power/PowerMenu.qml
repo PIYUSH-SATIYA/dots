@@ -165,7 +165,7 @@ Scope {
 			anchors.centerIn: parent
 			width: Math.min(620, parent.width - 48)
 			height: 300
-			radius: 14
+			radius: UiPrefs.radiusSheet
 			color: UiPrefs.surface
 			opacity: root.reveal
 
@@ -186,7 +186,7 @@ Scope {
 				Rectangle {
 					width: 228
 					height: parent.height
-					radius: 10
+					radius: UiPrefs.radiusControl
 					color: UiPrefs.surfaceRaised
 
 					Column {
@@ -238,7 +238,7 @@ Scope {
 						Rectangle {
 							width: modeText.implicitWidth + 18
 							height: 24
-							radius: 6
+							radius: UiPrefs.radiusSmall
 							color: Qt.alpha(Colors.accent, 0.14)
 
 							Text {
@@ -353,7 +353,7 @@ Scope {
 								}
 								width: 22
 								height: 22
-								radius: 6
+								radius: UiPrefs.radiusSmall
 								color: item.selected
 									? Qt.alpha(item.tone, 0.22)
 									: UiPrefs.surfaceRaised

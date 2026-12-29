@@ -22,7 +22,7 @@ Scope {
 
 		Rectangle {
 			anchors.fill: parent
-			radius: 14
+			radius: UiPrefs.radiusSheet
 			color: UiPrefs.surface
 
 			Column {

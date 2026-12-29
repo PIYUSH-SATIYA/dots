@@ -91,8 +91,8 @@ Row {
 
 		Rectangle {
 			anchors.fill: parent
-			radius: 12
-			color: Qt.alpha(Colors.color0, 0.97)
+			radius: UiPrefs.radiusCard
+			color: UiPrefs.surfaceDense
 
 			HoverHandler {
 				onHoveredChanged: {
@@ -117,7 +117,7 @@ Row {
 				Text {
 					text: "CPU cores"
 					color: Colors.accent
-					font.family: "CaskaydiaCove Nerd Font Propo"
+					font.family: UiPrefs.displayFont
 					font.pixelSize: 12
 					font.weight: Font.DemiBold
 				}
@@ -138,7 +138,7 @@ Row {
 							anchors.verticalCenter: parent.verticalCenter
 							text: "CPU " + index
 							color: Colors.muted
-							font.family: "CaskaydiaCove Nerd Font Propo"
+							font.family: UiPrefs.font
 							font.pixelSize: 10
 							font.weight: Font.DemiBold
 						}
@@ -166,7 +166,7 @@ Row {
 							text: Math.round(modelData) + "%"
 							color: Colors.foreground
 							horizontalAlignment: Text.AlignRight
-							font.family: "CaskaydiaCove Nerd Font Propo"
+							font.family: UiPrefs.font
 							font.pixelSize: 10
 							font.weight: Font.DemiBold
 						}

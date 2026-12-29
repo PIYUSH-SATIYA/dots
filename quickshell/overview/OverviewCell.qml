@@ -22,12 +22,12 @@ Item {
 
 	Rectangle {
 		anchors.fill: parent
-		radius: 10
+		radius: UiPrefs.radiusControl
 		color: root.selected
 			? UiPrefs.surfaceSelected
 			: root.current
 				? Qt.alpha(Colors.accent, 0.09)
-				: (root.total > 0 ? UiPrefs.surface : Qt.alpha(Colors.color0, 0.42))
+				: (root.total > 0 ? UiPrefs.surface : UiPrefs.surfaceSubtle)
 
 		Behavior on color {
 			ColorAnimation {
@@ -99,7 +99,7 @@ Item {
 			topMargin: 10
 		}
 		height: Math.min(width * root.monitorHeight / Math.max(1, root.monitorWidth), root.height * 0.42)
-		radius: 6
+		radius: UiPrefs.radiusSmall
 		color: Qt.alpha(Colors.background, root.total > 0 ? 0.36 : 0.16)
 
 		Repeater {
