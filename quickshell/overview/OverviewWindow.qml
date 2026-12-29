@@ -3,8 +3,8 @@ import Quickshell
 import Quickshell.Wayland
 import "../services"
 
-// Architectural workspace blueprint: flat frosted viewport with a crisp 5x2
-// hairline grid and editorial micro-header matching the Life shelf language.
+// Calm matte workspace overview — tonal tiles separated by clean breathing
+// room, Inter typography, zero outer frames or grid border lines.
 PanelWindow {
 	id: window
 
@@ -59,7 +59,7 @@ PanelWindow {
 
 	Rectangle {
 		anchors.fill: parent
-		color: Qt.alpha(Colors.background, 0.64)
+		color: Qt.alpha(Colors.background, 0.96)
 
 		MouseArea {
 			anchors.fill: parent
@@ -74,27 +74,18 @@ PanelWindow {
 			fill: parent
 			leftMargin: 72
 			rightMargin: 72
-			topMargin: 64
+			topMargin: 56
 			bottomMargin: 52
 		}
 		opacity: OverviewHub.open ? 1 : 0
-		scale: OverviewHub.open ? 1 : 0.99
 
 		Behavior on opacity {
 			NumberAnimation {
-				duration: 140
+				duration: UiPrefs.animDuration(150)
 				easing.type: Easing.OutCubic
 			}
 		}
 
-		Behavior on scale {
-			NumberAnimation {
-				duration: 180
-				easing.type: Easing.OutCubic
-			}
-		}
-
-		// Micro-header bar.
 		Item {
 			id: header
 
@@ -103,110 +94,84 @@ PanelWindow {
 				right: parent.right
 				top: parent.top
 			}
-			height: 36
-
-			Rectangle {
-				id: brandMark
-
-				anchors.left: parent.left
-				anchors.verticalCenter: parent.verticalCenter
-				width: 6
-				height: 6
-				color: Colors.accent
-			}
+			height: 32
 
 			Text {
 				id: titleText
 
 				anchors {
-					left: brandMark.right
-					leftMargin: 8
-					verticalCenter: brandMark.verticalCenter
+					left: parent.left
+					verticalCenter: parent.verticalCenter
 				}
-				text: "WORKSPACES"
-				color: Colors.accent
-				font.family: "CaskaydiaCove Nerd Font Mono"
-				font.pixelSize: 11
+				text: "Workspaces"
+				color: Colors.foreground
+				font.family: UiPrefs.displayFont
+				font.pixelSize: 16
 				font.weight: Font.DemiBold
-				font.letterSpacing: 2.2
 			}
 
 			Text {
 				anchors {
 					left: titleText.right
-					leftMargin: 18
-					verticalCenter: brandMark.verticalCenter
+					leftMargin: 14
+					verticalCenter: parent.verticalCenter
 				}
-				text: "ACTIVE " + String(OverviewHub.currentWorkspace).padStart(2, "0")
-				color: Qt.alpha(Colors.foreground, 0.48)
-				font.family: "CaskaydiaCove Nerd Font Mono"
-				font.pixelSize: 10
-				font.weight: Font.DemiBold
-				font.letterSpacing: 1.0
+				text: "Active " + OverviewHub.currentWorkspace
+				color: Colors.accent
+				font.family: UiPrefs.font
+				font.pixelSize: 12
+				font.weight: Font.Medium
 			}
 
 			Text {
 				anchors {
 					right: parent.right
-					verticalCenter: brandMark.verticalCenter
+					verticalCenter: parent.verticalCenter
 				}
-				text: "←→↑↓ / hjkl move   1–0 jump   ⏎ switch   esc close"
-				color: Qt.alpha(Colors.foreground, 0.40)
-				font.family: "CaskaydiaCove Nerd Font Mono"
-				font.pixelSize: 10
-				font.letterSpacing: 0.4
+				text: "Arrows / hjkl  ·  1–0  ·  Enter  ·  Esc"
+				color: Qt.alpha(Colors.foreground, 0.42)
+				font.family: UiPrefs.font
+				font.pixelSize: 11
 			}
 		}
 
-		// Outer hairline blueprint frame containing the 5x2 grid.
-		Rectangle {
-			id: frame
+		Grid {
+			id: grid
 
 			anchors {
 				left: parent.left
 				right: parent.right
 				top: header.bottom
 				bottom: parent.bottom
-				topMargin: 12
+				topMargin: 18
 			}
-			color: Qt.alpha(Colors.color0, 0.42)
-			border.width: 1
-			border.color: Qt.alpha(Colors.foreground, 0.14)
+			columns: OverviewHub.columns
+			rows: OverviewHub.rows
+			spacing: 14
 
-			Grid {
-				id: grid
+			readonly property real cellWidth: (width - (columns - 1) * spacing) / Math.max(1, columns)
+			readonly property real cellHeight: (height - (rows - 1) * spacing) / Math.max(1, rows)
 
-				anchors.fill: parent
-				columns: OverviewHub.columns
-				rows: OverviewHub.rows
-				spacing: 0
+			Repeater {
+				model: OverviewHub.columns * OverviewHub.rows
 
-				readonly property real cellWidth: width / Math.max(1, columns)
-				readonly property real cellHeight: height / Math.max(1, rows)
+				delegate: OverviewCell {
+					required property int index
 
-				Repeater {
-					model: OverviewHub.columns * OverviewHub.rows
+					readonly property var cell: window.cellAt(index)
 
-					delegate: OverviewCell {
-						required property int index
-
-						readonly property var cell: window.cellAt(index)
-
-						width: grid.cellWidth
-						height: grid.cellHeight
-						colIndex: index % OverviewHub.columns
-						rowIndex: Math.floor(index / OverviewHub.columns)
-						workspaceId: cell.id
-						total: cell.total
-						windows: cell.windows
-						cards: cell.cards
-						monitorWidth: OverviewHub.monitorWidth
-						monitorHeight: OverviewHub.monitorHeight
-						current: cell.id === OverviewHub.currentWorkspace
-						selected: index === OverviewHub.selected
-						onActivated: OverviewHub.switchTo(index)
-						onWindowActivated: OverviewHub.focusWindow(address)
-					}
+					width: grid.cellWidth
+					height: grid.cellHeight
+					workspaceId: cell.id
+					total: cell.total
+					windows: cell.windows
+					cards: cell.cards
+					monitorWidth: OverviewHub.monitorWidth
+					monitorHeight: OverviewHub.monitorHeight
+					current: cell.id === OverviewHub.currentWorkspace
+					selected: index === OverviewHub.selected
+					onActivated: OverviewHub.switchTo(index)
+					onWindowActivated: OverviewHub.focusWindow(address)
 				}
 			}
 		}

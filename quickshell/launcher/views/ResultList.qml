@@ -1,8 +1,8 @@
 import QtQuick
 import "../../services"
 
-// Editorial launcher rows: quiet hairline dividers, a thin 2px left accent rail
-// and soft tint on the selected row — no harsh inverse white blocks.
+// Border-free launcher list: breathing room and soft tonal selection instead of
+// box borders or hairline dividers on every row.
 ListView {
 	id: list
 
@@ -11,7 +11,7 @@ ListView {
 	signal activated(var item)
 
 	model: list.controller ? list.controller.results : []
-	spacing: 0
+	spacing: 2
 	clip: true
 	boundsBehavior: Flickable.StopAtBounds
 
@@ -26,39 +26,25 @@ ListView {
 		readonly property bool hasSubtitle: !!(row.modelData && row.modelData.subtitle)
 
 		width: list.width
-		height: 40
+		height: 38
 
-		Rectangle {
-			anchors.fill: parent
-			color: row.selected
-				? Qt.alpha(Colors.accent, 0.11)
-				: (row.hovered ? Qt.alpha(Colors.foreground, 0.05) : "transparent")
-
-			Behavior on color {
-				ColorAnimation {
-					duration: 90
-					easing.type: Easing.OutCubic
-				}
-			}
-		}
-
-		// Crisp left accent rail for selection.
 		Rectangle {
 			anchors {
-				left: parent.left
-				top: parent.top
-				bottom: parent.bottom
+				fill: parent
+				leftMargin: 4
+				rightMargin: 4
 			}
-			width: 2
-			color: Colors.accent
-			opacity: row.selected ? 1 : 0
+			radius: 7
+			color: row.selected
+				? UiPrefs.surfaceSelected
+				: (row.hovered ? UiPrefs.surfaceRaised : "transparent")
 		}
 
 		Row {
 			anchors {
 				fill: parent
-				leftMargin: 24
-				rightMargin: 24
+				leftMargin: 16
+				rightMargin: 16
 			}
 			spacing: 16
 
@@ -66,12 +52,12 @@ ListView {
 				width: row.hasSubtitle ? Math.round(parent.width * 0.48) : parent.width
 				height: parent.height
 				text: row.modelData.name || ""
-				color: row.selected ? Colors.foreground : Qt.alpha(Colors.foreground, 0.84)
+				color: row.selected ? Colors.foreground : Qt.alpha(Colors.foreground, 0.86)
 				verticalAlignment: Text.AlignVCenter
 				elide: Text.ElideRight
 				textFormat: Text.PlainText
-				font.family: "CaskaydiaCove Nerd Font Propo"
-				font.pixelSize: 14
+				font.family: UiPrefs.font
+				font.pixelSize: 13
 				font.weight: row.selected ? Font.DemiBold : Font.Medium
 			}
 
@@ -80,26 +66,14 @@ ListView {
 				width: Math.max(0, parent.width - Math.round(parent.width * 0.48) - 16)
 				height: parent.height
 				text: row.modelData.subtitle || ""
-				color: row.selected ? Qt.alpha(Colors.foreground, 0.72) : Qt.alpha(Colors.foreground, 0.50)
+				color: row.selected ? Qt.alpha(Colors.foreground, 0.68) : Qt.alpha(Colors.foreground, 0.44)
 				horizontalAlignment: Text.AlignRight
 				verticalAlignment: Text.AlignVCenter
 				elide: Text.ElideRight
 				textFormat: Text.PlainText
-				font.family: "CaskaydiaCove Nerd Font Mono"
+				font.family: UiPrefs.font
 				font.pixelSize: 11
 			}
-		}
-
-		Rectangle {
-			anchors {
-				left: parent.left
-				right: parent.right
-				bottom: parent.bottom
-				leftMargin: 24
-				rightMargin: 24
-			}
-			height: 1
-			color: Qt.alpha(Colors.foreground, 0.06)
 		}
 
 		MouseArea {

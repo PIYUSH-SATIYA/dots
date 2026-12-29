@@ -45,6 +45,30 @@ PanelWindow {
 		}
 	}
 
+	IpcHandler {
+		target: "ui"
+
+		function toggleAnimations() {
+			UiPrefs.toggleAnimations()
+		}
+
+		function cycleAnimations() {
+			UiPrefs.cycleAnimationMode()
+		}
+
+		function setAnimations(mode: string) {
+			UiPrefs.setAnimationMode(mode)
+		}
+
+		function status(): string {
+			return JSON.stringify({
+				animationMode: UiPrefs.animationMode,
+				powerSaver: UiPrefs.powerSaver,
+				animationsEnabled: UiPrefs.animationsEnabled,
+			})
+		}
+	}
+
 	anchors {
 		top: true
 		left: true

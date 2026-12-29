@@ -2,8 +2,8 @@ import QtQuick
 import Quickshell
 import "../services"
 
-// Editorial search bar for the launcher: clean accent prompt chevron and large
-// proportional input text without box borders. Owns all keyboard navigation.
+// Clean borderless search bar: no prompt chevron, subtle tonal surface, Inter
+// typography. Owns keyboard navigation across all launcher modes.
 Item {
 	id: field
 
@@ -23,133 +23,131 @@ Item {
 		input.focus = false
 	}
 
-	height: 54
+	height: 48
 
-	Text {
-		id: promptMark
-
-		x: 24
-		anchors.verticalCenter: parent.verticalCenter
-		text: "❯"
-		color: Colors.accent
-		font.family: "CaskaydiaCove Nerd Font Mono"
-		font.pixelSize: 16
-		font.weight: Font.DemiBold
-	}
-
-	Text {
+	Rectangle {
 		anchors {
-			left: promptMark.right
-			leftMargin: 12
-			verticalCenter: parent.verticalCenter
+			fill: parent
+			leftMargin: 16
+			rightMargin: 16
+			topMargin: 2
+			bottomMargin: 2
 		}
-		text: field.placeholder
-		visible: input.text.length === 0
-		color: Qt.alpha(Colors.foreground, 0.36)
-		font.family: "CaskaydiaCove Nerd Font Propo"
-		font.pixelSize: 17
-		font.weight: Font.Medium
-	}
+		radius: 8
+		color: UiPrefs.surfaceRaised
 
-	Text {
-		anchors {
-			right: parent.right
-			verticalCenter: parent.verticalCenter
-			rightMargin: 24
+		Text {
+			anchors {
+				left: parent.left
+				leftMargin: 14
+				verticalCenter: parent.verticalCenter
+			}
+			text: field.placeholder
+			visible: input.text.length === 0
+			color: Qt.alpha(Colors.foreground, 0.40)
+			font.family: UiPrefs.font
+			font.pixelSize: 14
 		}
-		text: field.rightHint
-		visible: text !== ""
-		color: Qt.alpha(Colors.foreground, 0.45)
-		font.family: "CaskaydiaCove Nerd Font Mono"
-		font.pixelSize: 10
-		font.letterSpacing: 0.4
-	}
 
-	TextInput {
-		id: input
-
-		anchors {
-			left: promptMark.right
-			right: parent.right
-			verticalCenter: parent.verticalCenter
-			leftMargin: 12
-			rightMargin: field.rightHint === "" ? 24 : 180
+		Text {
+			anchors {
+				right: parent.right
+				rightMargin: 14
+				verticalCenter: parent.verticalCenter
+			}
+			text: field.rightHint
+			visible: text !== ""
+			color: Qt.alpha(Colors.foreground, 0.45)
+			font.family: UiPrefs.font
+			font.pixelSize: 11
 		}
-		height: 30
-		verticalAlignment: TextInput.AlignVCenter
-		text: ""
-		color: Colors.foreground
-		selectionColor: Qt.alpha(Colors.accent, 0.32)
-		selectedTextColor: Colors.foreground
-		font.family: "CaskaydiaCove Nerd Font Propo"
-		font.pixelSize: 17
-		font.weight: Font.Medium
-		selectByMouse: true
-		clip: true
-		onTextEdited: {
-			LauncherHub.query = text
 
-			if (field.controller)
-				field.controller.selected = 0
-		}
-		Keys.onPressed: (event) => {
-			if (!field.controller)
-				return
+		TextInput {
+			id: input
 
-			const mode = field.controller.effectiveMode
-			const gridMode = mode === "symbols" || mode === "themes" || mode === "wallpapers"
-			const gridStep = mode === "symbols" ? 4 : (gridMode ? 2 : 1)
-			const pageStep = mode === "themes" || mode === "wallpapers" ? 4 : 6
+			anchors {
+				left: parent.left
+				right: parent.right
+				verticalCenter: parent.verticalCenter
+				leftMargin: 14
+				rightMargin: field.rightHint === "" ? 14 : 160
+			}
+			height: 26
+			verticalAlignment: TextInput.AlignVCenter
+			text: ""
+			color: Colors.foreground
+			selectionColor: Qt.alpha(Colors.accent, 0.30)
+			selectedTextColor: Colors.foreground
+			font.family: UiPrefs.font
+			font.pixelSize: 14
+			font.weight: Font.Medium
+			selectByMouse: true
+			clip: true
+			onTextEdited: {
+				LauncherHub.query = text
 
-			if (event.key === Qt.Key_Escape) {
-				field.controller.close()
-				event.accepted = true
-			} else if (gridMode && event.key === Qt.Key_Left) {
-				field.controller.moveSelection(-1)
-				event.accepted = true
-			} else if (gridMode && event.key === Qt.Key_Right) {
-				field.controller.moveSelection(1)
-				event.accepted = true
-			} else if (event.key === Qt.Key_Up) {
-				field.controller.moveSelection(-gridStep)
-				event.accepted = true
-			} else if (event.key === Qt.Key_Down) {
-				field.controller.moveSelection(gridStep)
-				event.accepted = true
-			} else if (event.key === Qt.Key_PageUp) {
-				field.controller.moveSelection(-pageStep)
-				event.accepted = true
-			} else if (event.key === Qt.Key_PageDown) {
-				field.controller.moveSelection(pageStep)
-				event.accepted = true
-			} else if (mode === "wallpapers" && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
-				field.controller.toggleWallpaperScope()
-				event.accepted = true
-			} else if (event.key === Qt.Key_Tab) {
-				field.controller.moveSelection(1)
-				event.accepted = true
-			} else if (event.key === Qt.Key_Backtab) {
-				field.controller.moveSelection(-1)
-				event.accepted = true
-			} else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-				field.controller.activateSelected()
-				event.accepted = true
-			} else if (mode === "clipboard" && (event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_D) {
-				if (event.modifiers & Qt.ShiftModifier)
-					field.controller.clearClipboard()
-				else
-					field.controller.deleteSelectedClipboard()
+				if (field.controller)
+					field.controller.selected = 0
+			}
+			Keys.onPressed: (event) => {
+				if (!field.controller)
+					return
 
-				event.accepted = true
-			} else if (mode === "clipboard" && (event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_E) {
-				field.controller.editSelectedClipboard()
-				event.accepted = true
-			} else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_N) {
-				field.controller.moveSelection(1)
-				event.accepted = true
-			} else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_P) {
-				field.controller.moveSelection(-1)
-				event.accepted = true
+				const mode = field.controller.effectiveMode
+				const gridMode = mode === "symbols" || mode === "themes" || mode === "wallpapers"
+				const gridStep = mode === "symbols" ? 4 : (gridMode ? 2 : 1)
+				const pageStep = mode === "themes" || mode === "wallpapers" ? 4 : 6
+
+				if (event.key === Qt.Key_Escape) {
+					field.controller.close()
+					event.accepted = true
+				} else if (gridMode && event.key === Qt.Key_Left) {
+					field.controller.moveSelection(-1)
+					event.accepted = true
+				} else if (gridMode && event.key === Qt.Key_Right) {
+					field.controller.moveSelection(1)
+					event.accepted = true
+				} else if (event.key === Qt.Key_Up) {
+					field.controller.moveSelection(-gridStep)
+					event.accepted = true
+				} else if (event.key === Qt.Key_Down) {
+					field.controller.moveSelection(gridStep)
+					event.accepted = true
+				} else if (event.key === Qt.Key_PageUp) {
+					field.controller.moveSelection(-pageStep)
+					event.accepted = true
+				} else if (event.key === Qt.Key_PageDown) {
+					field.controller.moveSelection(pageStep)
+					event.accepted = true
+				} else if (mode === "wallpapers" && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
+					field.controller.toggleWallpaperScope()
+					event.accepted = true
+				} else if (event.key === Qt.Key_Tab) {
+					field.controller.moveSelection(1)
+					event.accepted = true
+				} else if (event.key === Qt.Key_Backtab) {
+					field.controller.moveSelection(-1)
+					event.accepted = true
+				} else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+					field.controller.activateSelected()
+					event.accepted = true
+				} else if (mode === "clipboard" && (event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_D) {
+					if (event.modifiers & Qt.ShiftModifier)
+						field.controller.clearClipboard()
+					else
+						field.controller.deleteSelectedClipboard()
+
+					event.accepted = true
+				} else if (mode === "clipboard" && (event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_E) {
+					field.controller.editSelectedClipboard()
+					event.accepted = true
+				} else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_N) {
+					field.controller.moveSelection(1)
+					event.accepted = true
+				} else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_P) {
+					field.controller.moveSelection(-1)
+					event.accepted = true
+				}
 			}
 		}
 	}

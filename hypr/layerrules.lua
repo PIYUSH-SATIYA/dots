@@ -4,7 +4,7 @@
 
 ---@module 'hl'
 
--- Quickshell bar
+-- Quickshell bar (keep original subtle blur)
 
 hl.layer_rule({
 	match = {
@@ -12,64 +12,22 @@ hl.layer_rule({
 	},
 	blur = true,
 	ignore_alpha = 0.2,
-	xray = true,
+	xray = false,
 	dim_around = false,
 })
 
--- Quickshell notifications
+-- Quickshell menus use calm matte surfaces (no xray, no heavy compositor blur)
+-- for crisp readability and smooth low-cost animations.
 
 hl.layer_rule({
 	match = {
-		namespace = "^quickshell-notifications$",
+		namespace = "^quickshell-(notifications|notification-center|overview|power|osd|launcher)$",
 	},
-	blur = true,
-	ignore_alpha = 0.2,
-	xray = true,
+	blur = false,
+	xray = false,
 })
 
-hl.layer_rule({
-	match = {
-		namespace = "^quickshell-notification-center$",
-	},
-	blur = true,
-	ignore_alpha = 0.2,
-	xray = true,
-})
-
--- Quickshell workspace overview
-
-hl.layer_rule({
-	match = {
-		namespace = "^quickshell-overview$",
-	},
-	blur = true,
-	ignore_alpha = 0.2,
-	xray = true,
-})
-
--- Quickshell power menu
-
-hl.layer_rule({
-	match = {
-		namespace = "^quickshell-power$",
-	},
-	blur = true,
-	ignore_alpha = 0.2,
-	xray = true,
-})
-
--- Quickshell OSD
-
-hl.layer_rule({
-	match = {
-		namespace = "^quickshell-osd$",
-	},
-	blur = true,
-	ignore_alpha = 0.2,
-	xray = true,
-})
-
--- Quickshell Life slide-down drawer
+-- Quickshell Life slide-down drawer (no xray)
 
 hl.layer_rule({
 	match = {
@@ -77,16 +35,5 @@ hl.layer_rule({
 	},
 	blur = true,
 	ignore_alpha = 0.2,
-	xray = true,
-})
-
--- Quickshell launcher (frosted editorial command sheet)
-
-hl.layer_rule({
-	match = {
-		namespace = "^quickshell-launcher$",
-	},
-	blur = true,
-	ignore_alpha = 0.2,
-	xray = true,
+	xray = false,
 })

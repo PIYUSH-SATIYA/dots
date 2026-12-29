@@ -1,8 +1,8 @@
 import QtQuick
 import "../services"
 
-// Single cell in the architectural workspace blueprint grid: crisp hairlines,
-// large editorial numeral, minimal tiling schematic, and flat window rows.
+// Border-free tonal workspace tile: subtle surface lift separates cells without
+// drawing box lines or grid cages.
 Item {
 	id: root
 
@@ -20,60 +20,18 @@ Item {
 	signal activated()
 	signal windowActivated(string address)
 
-	// Cell background wash.
 	Rectangle {
 		anchors.fill: parent
+		radius: 10
 		color: root.selected
-			? Qt.alpha(Colors.accent, 0.10)
+			? UiPrefs.surfaceSelected
 			: root.current
-				? Qt.alpha(Colors.accent, 0.045)
-				: "transparent"
+				? Qt.alpha(Colors.accent, 0.09)
+				: (root.total > 0 ? Colors.color0 : Qt.alpha(Colors.color0, 0.50))
 
 		Behavior on color {
 			ColorAnimation {
-				duration: 100
-				easing.type: Easing.OutCubic
-			}
-		}
-	}
-
-	// Internal grid hairlines.
-	Rectangle {
-		visible: root.colIndex > 0
-		anchors {
-			left: parent.left
-			top: parent.top
-			bottom: parent.bottom
-		}
-		width: 1
-		color: Qt.alpha(Colors.foreground, 0.10)
-	}
-
-	Rectangle {
-		visible: root.rowIndex > 0
-		anchors {
-			left: parent.left
-			right: parent.right
-			top: parent.top
-		}
-		height: 1
-		color: Qt.alpha(Colors.foreground, 0.10)
-	}
-
-	// Crisp top accent rail for selection / current workspace.
-	Rectangle {
-		anchors {
-			left: parent.left
-			right: parent.right
-			top: parent.top
-		}
-		height: 2
-		color: Colors.accent
-		opacity: root.selected ? 1 : (root.current ? 0.45 : 0)
-
-		Behavior on opacity {
-			NumberAnimation {
-				duration: 110
+				duration: UiPrefs.animDuration(100)
 				easing.type: Easing.OutCubic
 			}
 		}
@@ -88,7 +46,6 @@ Item {
 		onClicked: root.activated()
 	}
 
-	// Top metadata row: editorial numeral + count / active tag.
 	Item {
 		id: cellHeader
 
@@ -96,55 +53,40 @@ Item {
 			left: parent.left
 			right: parent.right
 			top: parent.top
-			leftMargin: 18
-			rightMargin: 18
+			leftMargin: 16
+			rightMargin: 16
 			topMargin: 14
 		}
-		height: 36
+		height: 30
 
 		Text {
 			anchors.left: parent.left
 			anchors.verticalCenter: parent.verticalCenter
-			text: root.workspaceId === 10 ? "00" : String(root.workspaceId).padStart(2, "0")
+			text: root.workspaceId === 10 ? "0" : String(root.workspaceId)
 			color: root.selected || root.current
 				? Colors.accent
 				: (root.total > 0 ? Colors.foreground : Qt.alpha(Colors.foreground, 0.34))
-			font.family: "CaskaydiaCove Nerd Font Propo"
-			font.pixelSize: 28
+			font.family: UiPrefs.displayFont
+			font.pixelSize: 22
 			font.weight: Font.Bold
 		}
 
-		Column {
+		Text {
 			anchors.right: parent.right
 			anchors.verticalCenter: parent.verticalCenter
-			spacing: 1
-
-			Text {
-				anchors.right: parent.right
-				visible: root.current
-				text: "CURRENT"
-				color: Colors.accent
-				font.family: "CaskaydiaCove Nerd Font Mono"
-				font.pixelSize: 9
-				font.weight: Font.DemiBold
-				font.letterSpacing: 1.0
-			}
-
-			Text {
-				anchors.right: parent.right
-				text: root.total > 0 ? (root.total + (root.total === 1 ? " WIN" : " WINS")) : "EMPTY"
-				color: root.total > 0
-					? Qt.alpha(Colors.foreground, 0.48)
-					: Qt.alpha(Colors.foreground, 0.22)
-				font.family: "CaskaydiaCove Nerd Font Mono"
-				font.pixelSize: 9
-				font.weight: Font.DemiBold
-				font.letterSpacing: 0.8
-			}
+			text: root.current
+				? "Current"
+				: (root.total > 0 ? (root.total + (root.total === 1 ? " window" : " windows")) : "Empty")
+			color: root.current
+				? Colors.accent
+				: (root.total > 0 ? Qt.alpha(Colors.foreground, 0.48) : Qt.alpha(Colors.foreground, 0.24))
+			font.family: UiPrefs.font
+			font.pixelSize: 11
+			font.weight: root.current ? Font.Medium : Font.Normal
 		}
 	}
 
-	// Schematic tiling map: sharp hairline rectangles showing real window geometry.
+	// Clean tonal window schematic — no border boxes.
 	Rectangle {
 		id: mapFrame
 
@@ -152,14 +94,13 @@ Item {
 			left: parent.left
 			right: parent.right
 			top: cellHeader.bottom
-			leftMargin: 18
-			rightMargin: 18
-			topMargin: 12
+			leftMargin: 16
+			rightMargin: 16
+			topMargin: 10
 		}
 		height: Math.min(width * root.monitorHeight / Math.max(1, root.monitorWidth), root.height * 0.42)
-		color: Qt.alpha(Colors.background, root.total > 0 ? 0.32 : 0.14)
-		border.width: 1
-		border.color: Qt.alpha(Colors.foreground, 0.08)
+		radius: 6
+		color: Qt.alpha(Colors.background, root.total > 0 ? 0.55 : 0.25)
 
 		Repeater {
 			model: root.windows
@@ -169,34 +110,30 @@ Item {
 
 				required property var modelData
 
-				x: modelData.x / root.monitorWidth * mapFrame.width + 0.5
-				y: modelData.y / root.monitorHeight * mapFrame.height + 0.5
-				width: Math.max(4, modelData.width / root.monitorWidth * mapFrame.width - 1)
-				height: Math.max(4, modelData.height / root.monitorHeight * mapFrame.height - 1)
+				x: modelData.x / root.monitorWidth * mapFrame.width + 2
+				y: modelData.y / root.monitorHeight * mapFrame.height + 2
+				width: Math.max(4, modelData.width / root.monitorWidth * mapFrame.width - 4)
+				height: Math.max(4, modelData.height / root.monitorHeight * mapFrame.height - 4)
+				radius: 4
 				color: mapMouse.containsMouse
-					? Qt.alpha(Colors.accent, 0.18)
-					: Qt.alpha(Colors.foreground, 0.07)
-				border.width: 1
-				border.color: mapMouse.containsMouse
-					? Colors.accent
-					: Qt.alpha(Colors.foreground, 0.20)
+					? UiPrefs.surfaceSelected
+					: Qt.alpha(Colors.foreground, 0.10)
 
 				Text {
 					anchors {
 						left: parent.left
 						top: parent.top
-						leftMargin: 5
-						topMargin: 3
+						leftMargin: 6
+						topMargin: 4
 					}
-					visible: mapWindow.width > 42 && mapWindow.height > 16
-					text: String(modelData.appClass || "window").toUpperCase()
-					width: Math.max(0, mapWindow.width - 10)
+					visible: mapWindow.width > 46 && mapWindow.height > 18
+					text: String(modelData.appClass || "window")
+					width: Math.max(0, mapWindow.width - 12)
 					elide: Text.ElideRight
 					color: Colors.accent
-					font.family: "CaskaydiaCove Nerd Font Mono"
-					font.pixelSize: 8
+					font.family: UiPrefs.font
+					font.pixelSize: 9
 					font.weight: Font.DemiBold
-					font.letterSpacing: 0.4
 				}
 
 				Text {
@@ -204,15 +141,15 @@ Item {
 						left: parent.left
 						right: parent.right
 						top: parent.top
-						leftMargin: 5
-						rightMargin: 5
-						topMargin: 15
+						leftMargin: 6
+						rightMargin: 6
+						topMargin: 17
 					}
 					visible: mapWindow.width > 100 && mapWindow.height > 40
 					text: modelData.title || ""
 					elide: Text.ElideRight
-					color: Qt.alpha(Colors.foreground, 0.58)
-					font.family: "CaskaydiaCove Nerd Font Propo"
+					color: Qt.alpha(Colors.foreground, 0.62)
+					font.family: UiPrefs.font
 					font.pixelSize: 9
 				}
 
@@ -228,60 +165,46 @@ Item {
 		}
 	}
 
-	// Flat hairline window list rows (no nested rounded pills).
 	Column {
 		anchors {
 			left: parent.left
 			right: parent.right
 			top: mapFrame.bottom
-			leftMargin: 18
-			rightMargin: 18
-			topMargin: 12
+			leftMargin: 16
+			rightMargin: 16
+			topMargin: 10
 		}
-		spacing: 0
+		spacing: 4
 
 		Repeater {
 			model: root.cards
 
-			delegate: Item {
+			delegate: Rectangle {
 				id: row
 
 				required property var modelData
 				required property int index
 
 				width: parent.width
-				height: 28
-
-				Rectangle {
-					anchors.fill: parent
-					color: cardMouse.containsMouse ? Qt.alpha(Colors.foreground, 0.06) : "transparent"
-				}
-
-				Rectangle {
-					anchors {
-						left: parent.left
-						right: parent.right
-						bottom: parent.bottom
-					}
-					height: 1
-					color: Qt.alpha(Colors.foreground, 0.06)
-				}
+				height: 26
+				radius: 5
+				color: cardMouse.containsMouse ? UiPrefs.surfaceHover : "transparent"
 
 				Text {
 					id: cardClass
 
 					anchors {
 						left: parent.left
+						leftMargin: 6
 						verticalCenter: parent.verticalCenter
 					}
-					width: 72
-					text: String(modelData.appClass || "win").toUpperCase()
+					width: 82
+					text: String(modelData.appClass || "win")
 					elide: Text.ElideRight
-					color: Qt.alpha(Colors.accent, 0.85)
-					font.family: "CaskaydiaCove Nerd Font Mono"
-					font.pixelSize: 9
+					color: Qt.alpha(Colors.accent, 0.9)
+					font.family: UiPrefs.font
+					font.pixelSize: 10
 					font.weight: Font.DemiBold
-					font.letterSpacing: 0.6
 				}
 
 				Text {
@@ -289,12 +212,13 @@ Item {
 						left: cardClass.right
 						right: parent.right
 						verticalCenter: parent.verticalCenter
-						leftMargin: 8
+						leftMargin: 6
+						rightMargin: 6
 					}
 					text: modelData.title || modelData.appClass
 					elide: Text.ElideRight
-					color: Qt.alpha(Colors.foreground, 0.82)
-					font.family: "CaskaydiaCove Nerd Font Propo"
+					color: Qt.alpha(Colors.foreground, 0.84)
+					font.family: UiPrefs.font
 					font.pixelSize: 11
 				}
 
@@ -311,12 +235,12 @@ Item {
 
 		Text {
 			visible: root.total > root.cards.length
-			topPadding: 6
+			leftPadding: 6
+			topPadding: 2
 			text: "+" + (root.total - root.cards.length) + " more"
-			color: Qt.alpha(Colors.foreground, 0.34)
-			font.family: "CaskaydiaCove Nerd Font Mono"
-			font.pixelSize: 9
-			font.letterSpacing: 0.4
+			color: Qt.alpha(Colors.foreground, 0.38)
+			font.family: UiPrefs.font
+			font.pixelSize: 10
 		}
 	}
 }

@@ -2,9 +2,8 @@ import QtQuick
 import Quickshell.Services.Notifications
 import "../services"
 
-// Editorial notification entry: inside the sidecar it renders as a flat
-// hairline row with a 2px left urgency rail; as a toast popup it adds a frosted
-// surface and crisp outer hairline.
+// Border-free tonal notification card — calm matte surface, subtle urgency
+// indicator, Inter typography, zero box-border clutter.
 Rectangle {
 	id: root
 
@@ -23,33 +22,23 @@ Rectangle {
 		: ""
 	readonly property color railColor: root.critical ? Colors.error : (root.low ? Colors.muted : Colors.accent)
 
-	implicitHeight: layout.implicitHeight + 28
-	radius: 0
+	implicitHeight: layout.implicitHeight + 24
+	radius: 8
 	color: root.popup
-		? Qt.alpha(Colors.color0, 0.72)
-		: (cardMouse.containsMouse ? Qt.alpha(Colors.foreground, 0.04) : "transparent")
-	border.width: root.popup ? 1 : 0
-	border.color: Qt.alpha(Colors.foreground, 0.14)
+		? UiPrefs.surface
+		: (cardMouse.containsMouse ? UiPrefs.surfaceHover : UiPrefs.surfaceRaised)
 
 	Rectangle {
 		anchors {
 			left: parent.left
 			top: parent.top
 			bottom: parent.bottom
+			topMargin: 10
+			bottomMargin: 10
 		}
-		width: 2
+		width: 2.5
+		radius: 1.25
 		color: root.railColor
-	}
-
-	Rectangle {
-		visible: !root.popup
-		anchors {
-			left: parent.left
-			right: parent.right
-			bottom: parent.bottom
-		}
-		height: 1
-		color: Qt.alpha(Colors.foreground, 0.08)
 	}
 
 	MouseArea {
@@ -71,19 +60,19 @@ Rectangle {
 			left: parent.left
 			right: parent.right
 			top: parent.top
-			topMargin: 14
-			leftMargin: 22
-			rightMargin: 18
+			topMargin: 12
+			leftMargin: 16
+			rightMargin: 14
 		}
-		spacing: 6
+		spacing: 5
 
 		Row {
 			width: parent.width
-			spacing: 10
+			spacing: 8
 
 			Column {
-				width: parent.width - 28
-				spacing: 3
+				width: parent.width - 26
+				spacing: 2
 
 				Item {
 					width: parent.width
@@ -98,14 +87,13 @@ Rectangle {
 							rightMargin: timestampLabel.visible ? 8 : 0
 							verticalCenter: parent.verticalCenter
 						}
-						text: root.appName.toUpperCase()
-						color: root.critical ? Colors.error : Qt.alpha(Colors.foreground, 0.44)
+						text: root.appName
+						color: root.critical ? Colors.error : Qt.alpha(Colors.foreground, 0.50)
 						elide: Text.ElideRight
 						textFormat: Text.PlainText
-						font.family: "CaskaydiaCove Nerd Font Mono"
-						font.pixelSize: 9
-						font.weight: Font.DemiBold
-						font.letterSpacing: 1.2
+						font.family: UiPrefs.font
+						font.pixelSize: 11
+						font.weight: Font.Medium
 						visible: text !== ""
 					}
 
@@ -117,10 +105,10 @@ Rectangle {
 							verticalCenter: parent.verticalCenter
 						}
 						text: root.receivedLabel
-						color: Qt.alpha(Colors.foreground, 0.34)
+						color: Qt.alpha(Colors.foreground, 0.36)
 						textFormat: Text.PlainText
-						font.family: "CaskaydiaCove Nerd Font Mono"
-						font.pixelSize: 9
+						font.family: UiPrefs.font
+						font.pixelSize: 10
 						visible: !root.popup && text !== ""
 					}
 				}
@@ -133,7 +121,7 @@ Rectangle {
 					textFormat: Text.PlainText
 					maximumLineCount: 2
 					wrapMode: Text.Wrap
-					font.family: "CaskaydiaCove Nerd Font Propo"
+					font.family: UiPrefs.displayFont
 					font.pixelSize: 13
 					font.weight: Font.DemiBold
 				}
@@ -141,12 +129,12 @@ Rectangle {
 				Text {
 					width: parent.width
 					text: root.body
-					color: Qt.alpha(Colors.foreground, 0.64)
+					color: Qt.alpha(Colors.foreground, 0.66)
 					elide: Text.ElideRight
 					maximumLineCount: 3
 					wrapMode: Text.Wrap
 					textFormat: Text.PlainText
-					font.family: "CaskaydiaCove Nerd Font Propo"
+					font.family: UiPrefs.font
 					font.pixelSize: 12
 					visible: text !== ""
 				}
@@ -160,8 +148,8 @@ Rectangle {
 					anchors.centerIn: parent
 					text: "×"
 					color: closeMouse.containsMouse ? Colors.error : Qt.alpha(Colors.foreground, 0.38)
-					font.family: "CaskaydiaCove Nerd Font Mono"
-					font.pixelSize: 14
+					font.family: UiPrefs.font
+					font.pixelSize: 15
 				}
 
 				MouseArea {
@@ -180,7 +168,7 @@ Rectangle {
 
 		Flow {
 			width: parent.width
-			spacing: 8
+			spacing: 6
 			visible: root.live !== null && root.actions.length > 0
 
 			Repeater {
@@ -193,22 +181,22 @@ Rectangle {
 					required property int index
 
 					width: actionLabel.implicitWidth + 16
-					height: 22
-					color: actionMouse.containsMouse ? Qt.alpha(Colors.accent, 0.16) : "transparent"
-					border.width: 1
-					border.color: actionMouse.containsMouse ? Colors.accent : Qt.alpha(Colors.foreground, 0.18)
+					height: 24
+					radius: 6
+					color: actionMouse.containsMouse
+						? UiPrefs.surfaceSelected
+						: Qt.alpha(Colors.foreground, 0.07)
 
 					Text {
 						id: actionLabel
 
 						anchors.centerIn: parent
-						text: String(actionButton.modelData.text || "").toUpperCase()
+						text: actionButton.modelData.text || ""
 						color: actionMouse.containsMouse ? Colors.accent : Colors.foreground
 						textFormat: Text.PlainText
-						font.family: "CaskaydiaCove Nerd Font Mono"
-						font.pixelSize: 9
-						font.weight: Font.DemiBold
-						font.letterSpacing: 0.8
+						font.family: UiPrefs.font
+						font.pixelSize: 11
+						font.weight: Font.Medium
 					}
 
 					MouseArea {

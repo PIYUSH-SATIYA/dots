@@ -1,8 +1,8 @@
 import QtQuick
 import "../../services"
 
-// Wallpaper gallery: crisp uncaptioned two-column grid with thin accent bottom
-// rail on selection and generous hairline spacing.
+// Fast, border-free wallpaper grid: modest sourceSize + cached thumbnails keep
+// opening and scrolling smooth with minimal RAM/GPU overhead.
 GridView {
 	id: grid
 
@@ -13,8 +13,9 @@ GridView {
 		? grid.controller.results
 		: []
 	cellWidth: width / 2
-	cellHeight: Math.round(cellWidth * 9 / 16) + 10
+	cellHeight: Math.round(cellWidth * 9 / 16) + 12
 	clip: true
+	cacheBuffer: 0
 	interactive: true
 	boundsBehavior: Flickable.StopAtBounds
 
@@ -30,44 +31,38 @@ GridView {
 		width: grid.cellWidth
 		height: grid.cellHeight
 
-		Item {
+		Rectangle {
 			anchors.fill: parent
 			anchors.margins: 6
+			radius: 8
+			color: tile.selected ? UiPrefs.surfaceSelected : UiPrefs.surfaceRaised
 			clip: true
 
 			Image {
 				anchors.fill: parent
-				source: tile.modelData && tile.modelData.arg ? "file://" + tile.modelData.arg : ""
+				anchors.margins: tile.selected ? 2 : 0
+				source: grid.controller && grid.controller.effectiveMode === "wallpapers" && tile.modelData && tile.modelData.arg && String(tile.modelData.arg).startsWith("/")
+					? "file://" + tile.modelData.arg
+					: ""
 				fillMode: Image.PreserveAspectCrop
 				asynchronous: true
-				sourceSize.width: 600
-				sourceSize.height: 338
-				opacity: tile.selected || tile.hovered ? 1 : 0.82
-
-				Behavior on opacity {
-					NumberAnimation {
-						duration: 120
-						easing.type: Easing.OutCubic
-					}
-				}
+				cache: true
+				sourceSize.width: 440
+				sourceSize.height: 248
+				opacity: tile.selected || tile.hovered ? 1 : 0.86
 			}
+		}
 
-			Rectangle {
-				anchors.fill: parent
-				color: "transparent"
-				border.width: 1
-				border.color: tile.selected
-					? Colors.accent
-					: Qt.alpha(Colors.foreground, tile.hovered ? 0.25 : 0.10)
+		Rectangle {
+			anchors {
+				bottom: parent.bottom
+				horizontalCenter: parent.horizontalCenter
+				bottomMargin: 10
 			}
-
-			Rectangle {
-				anchors.left: parent.left
-				anchors.right: parent.right
-				anchors.bottom: parent.bottom
-				height: tile.selected ? 2 : 0
-				color: Colors.accent
-			}
+			width: tile.selected ? 36 : 0
+			height: 2
+			radius: 1
+			color: Colors.accent
 		}
 
 		MouseArea {

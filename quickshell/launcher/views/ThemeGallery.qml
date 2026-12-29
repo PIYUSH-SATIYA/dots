@@ -1,8 +1,8 @@
 import QtQuick
 import "../../services"
 
-// Editorial theme gallery: flat preview strip above a crisp caption band —
-// no heavy gradient mud over the artwork.
+// Fast, border-free theme gallery: cached preview art above a clean tonal
+// caption strip. No borders, no heavy gradients, smooth scrolling.
 GridView {
 	id: gallery
 
@@ -14,6 +14,7 @@ GridView {
 	cellWidth: width / 2
 	cellHeight: 132
 	clip: true
+	cacheBuffer: 0
 	interactive: true
 	boundsBehavior: Flickable.StopAtBounds
 
@@ -33,11 +34,10 @@ GridView {
 		Rectangle {
 			anchors.fill: parent
 			anchors.margins: 6
-			color: Qt.alpha(Colors.color0, 0.45)
-			border.width: 1
-			border.color: tile.selected
-				? Colors.accent
-				: Qt.alpha(Colors.foreground, tile.hovered ? 0.22 : 0.10)
+			radius: 8
+			color: tile.selected
+				? UiPrefs.surfaceSelected
+				: (tile.hovered ? UiPrefs.surfaceHover : UiPrefs.surfaceRaised)
 			clip: true
 
 			Image {
@@ -54,9 +54,10 @@ GridView {
 					: ""
 				fillMode: Image.PreserveAspectCrop
 				asynchronous: true
-				sourceSize.width: 420
+				cache: true
+				sourceSize.width: 380
 				sourceSize.height: 110
-				opacity: tile.selected || tile.hovered ? 1 : 0.85
+				opacity: tile.selected || tile.hovered ? 1 : 0.88
 			}
 
 			Item {
@@ -69,28 +70,20 @@ GridView {
 				}
 				height: 36
 
-				Rectangle {
-					anchors.top: parent.top
-					anchors.left: parent.left
-					anchors.right: parent.right
-					height: 1
-					color: Qt.alpha(Colors.foreground, 0.08)
-				}
-
 				Text {
 					anchors {
 						left: parent.left
 						right: statusTag.left
-						leftMargin: 10
+						leftMargin: 12
 						rightMargin: 8
 						verticalCenter: parent.verticalCenter
 					}
 					text: tile.modelData.name || "Theme"
-					color: tile.selected ? Colors.foreground : Qt.alpha(Colors.foreground, 0.82)
+					color: tile.selected ? Colors.foreground : Qt.alpha(Colors.foreground, 0.86)
 					elide: Text.ElideRight
-					font.family: "CaskaydiaCove Nerd Font Propo"
+					font.family: UiPrefs.displayFont
 					font.pixelSize: 13
-					font.weight: tile.selected ? Font.Bold : Font.Medium
+					font.weight: tile.selected ? Font.DemiBold : Font.Medium
 				}
 
 				Text {
@@ -98,26 +91,15 @@ GridView {
 
 					anchors {
 						right: parent.right
-						rightMargin: 10
+						rightMargin: 12
 						verticalCenter: parent.verticalCenter
 					}
-					text: tile.current ? "ACTIVE" : (tile.modelData.subtitle ? String(tile.modelData.subtitle).toUpperCase() : "SAMPLE")
-					color: tile.current ? Colors.accent : Qt.alpha(Colors.foreground, 0.42)
-					font.family: "CaskaydiaCove Nerd Font Mono"
-					font.pixelSize: 9
-					font.weight: Font.DemiBold
-					font.letterSpacing: 1.0
+					text: tile.current ? "Active" : (tile.modelData.subtitle || "")
+					color: tile.current ? Colors.accent : Qt.alpha(Colors.foreground, 0.44)
+					font.family: UiPrefs.font
+					font.pixelSize: 11
+					font.weight: tile.current ? Font.DemiBold : Font.Normal
 				}
-			}
-
-			Rectangle {
-				anchors {
-					left: parent.left
-					right: parent.right
-					bottom: parent.bottom
-				}
-				height: tile.selected ? 2 : 0
-				color: Colors.accent
 			}
 		}
 

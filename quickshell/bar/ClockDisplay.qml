@@ -143,19 +143,17 @@ BarChunk {
 		anchor.item: root
 		anchor.edges: Edges.Bottom
 		anchor.gravity: Edges.Bottom
-		anchor.margins.top: 0
+		anchor.margins.top: 4
 		anchor.adjustment: PopupAdjustment.Slide
-		implicitWidth: 688
-		implicitHeight: 472
+		implicitWidth: 680
+		implicitHeight: 468
 		color: "transparent"
 		grabFocus: false
 
 		Rectangle {
 			anchors.fill: parent
-			radius: 0
-			color: Qt.alpha(Colors.color0, 0.72)
-			border.width: 1
-			border.color: Qt.alpha(Colors.foreground, 0.14)
+			radius: 10
+			color: UiPrefs.surface
 
 			HoverHandler {
 				onHoveredChanged: {
@@ -176,30 +174,18 @@ BarChunk {
 
 				Item {
 					width: parent.width
-					height: 28
-
-					Rectangle {
-						id: calMark
-
-						anchors.left: parent.left
-						anchors.verticalCenter: parent.verticalCenter
-						width: 6
-						height: 6
-						color: Colors.accent
-					}
+					height: 24
 
 					Text {
 						anchors {
-							left: calMark.right
-							leftMargin: 8
-							verticalCenter: calMark.verticalCenter
+							left: parent.left
+							verticalCenter: parent.verticalCenter
 						}
-						text: "CALENDAR"
-						color: Colors.accent
-						font.family: "CaskaydiaCove Nerd Font Mono"
-						font.pixelSize: 10
+						text: "Calendar"
+						color: Qt.alpha(Colors.foreground, 0.56)
+						font.family: UiPrefs.displayFont
+						font.pixelSize: 12
 						font.weight: Font.DemiBold
-						font.letterSpacing: 2.2
 					}
 
 					Text {
@@ -209,17 +195,9 @@ BarChunk {
 						}
 						text: String(clock.date.getFullYear())
 						color: Colors.foreground
-						font.family: "CaskaydiaCove Nerd Font Propo"
-						font.pixelSize: 20
+						font.family: UiPrefs.displayFont
+						font.pixelSize: 18
 						font.weight: Font.Bold
-					}
-
-					Rectangle {
-						anchors.bottom: parent.bottom
-						anchors.left: parent.left
-						anchors.right: parent.right
-						height: 1
-						color: Qt.alpha(Colors.foreground, 0.10)
 					}
 				}
 
@@ -236,17 +214,16 @@ BarChunk {
 						delegate: Column {
 							required property var modelData
 
-							width: 150
+							width: 148
 							spacing: 3
 
 							Text {
 								width: parent.width
-								text: String(modelData.name).toUpperCase()
-								color: Qt.alpha(Colors.foreground, 0.72)
-								font.family: "CaskaydiaCove Nerd Font Mono"
-								font.pixelSize: 9
+								text: modelData.name
+								color: Qt.alpha(Colors.foreground, 0.80)
+								font.family: UiPrefs.displayFont
+								font.pixelSize: 10
 								font.weight: Font.DemiBold
-								font.letterSpacing: 1.4
 							}
 
 							Row {
@@ -263,7 +240,7 @@ BarChunk {
 										text: modelData
 										color: Qt.alpha(Colors.foreground, 0.34)
 										horizontalAlignment: Text.AlignHCenter
-										font.family: "CaskaydiaCove Nerd Font Mono"
+										font.family: UiPrefs.font
 										font.pixelSize: 7
 										font.weight: Font.DemiBold
 									}
@@ -285,14 +262,14 @@ BarChunk {
 
 										width: parent.width / 7
 										height: 15
-										radius: 0
+										radius: 4
 										color: modelData.today ? Colors.accent : "transparent"
 
 										Text {
 											anchors.centerIn: parent
 											text: modelData.day > 0 ? modelData.day : ""
 											color: modelData.today ? Colors.background : Qt.alpha(Colors.foreground, 0.82)
-											font.family: "CaskaydiaCove Nerd Font Mono"
+											font.family: UiPrefs.font
 											font.pixelSize: 9
 											font.weight: modelData.today ? Font.Bold : Font.Medium
 										}

@@ -9,3 +9,4 @@ SystemMetrics 1.0 SystemMetrics.qml
 singleton OverviewHub 1.0 OverviewHub.qml
 singleton HyprlandActions 1.0 HyprlandActions.qml
 singleton LifeHub 1.0 LifeHub.qml
+singleton UiPrefs 1.0 UiPrefs.qml

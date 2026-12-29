@@ -4,9 +4,8 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "../services"
 
-// Horizon power strip: an edge-to-edge frosted band matching the Life shelf's
-// editorial language. Five hairline-divided columns share keyboard and mouse
-// selection via a thin bottom accent rail; no nested boxes or pills.
+// Compact centered power panel — calm matte surface, Inter typography, zero
+// border boxes or divider lines, GPU-only Translate+opacity animation.
 Scope {
 	id: root
 
@@ -14,45 +13,12 @@ Scope {
 	property int selectedIndex: 0
 	property real reveal: 0
 
-	readonly property int bandHeight: 168
-	readonly property int innerWidth: 960
-
-	readonly property real lineProgress: Math.max(0, Math.min(1, root.reveal / 0.45))
-	readonly property real bandProgress: Math.max(0, Math.min(1, (root.reveal - 0.15) / 0.65))
-	readonly property real contentOpacity: Math.max(0, Math.min(1, (root.reveal - 0.28) / 0.55))
-
 	readonly property var actions: [
-		{
-			key: "1",
-			label: "Lock",
-			detail: "hyprlock",
-			command: ["hyprlock"]
-		},
-		{
-			key: "2",
-			label: "Suspend",
-			detail: "lock + sleep",
-			command: ["sh", "-c", "pidof hyprlock >/dev/null || (hyprlock &); sleep 1; systemctl suspend"]
-		},
-		{
-			key: "3",
-			label: "Logout",
-			detail: "end session",
-			command: ["sh", "-c", "hyprctl dispatch 'hl.dsp.exit()'"]
-		},
-		{
-			key: "4",
-			label: "Reboot",
-			detail: "restart",
-			command: ["systemctl", "reboot"]
-		},
-		{
-			key: "5",
-			label: "Power off",
-			detail: "shut down",
-			destructive: true,
-			command: ["systemctl", "poweroff"]
-		}
+		{ key: "1", label: "Lock", detail: "Screen", command: ["hyprlock"] },
+		{ key: "2", label: "Suspend", detail: "Sleep", command: ["sh", "-c", "pidof hyprlock >/dev/null || (hyprlock &); sleep 1; systemctl suspend"] },
+		{ key: "3", label: "Logout", detail: "Session", command: ["sh", "-c", "hyprctl dispatch 'hl.dsp.exit()'"] },
+		{ key: "4", label: "Reboot", detail: "Restart", command: ["systemctl", "reboot"] },
+		{ key: "5", label: "Power off", detail: "Shut down", destructive: true, command: ["systemctl", "poweroff"] }
 	]
 
 	function show() {
@@ -95,32 +61,28 @@ Scope {
 
 		target: root
 		property: "reveal"
-		duration: 280
 		easing.type: Easing.OutCubic
 	}
 
 	onOpenedChanged: {
 		revealAnim.stop()
+		const dur = UiPrefs.animDuration(root.opened ? 200 : 130)
+		if (dur === 0) {
+			root.reveal = root.opened ? 1 : 0
+			return
+		}
 		revealAnim.from = root.reveal
 		revealAnim.to = root.opened ? 1 : 0
-		revealAnim.duration = root.opened ? 300 : 180
+		revealAnim.duration = dur
 		revealAnim.start()
 	}
 
 	IpcHandler {
 		target: "power"
 
-		function toggle() {
-			root.toggle()
-		}
-
-		function open() {
-			root.show()
-		}
-
-		function close() {
-			root.close()
-		}
+		function toggle() { root.toggle() }
+		function open() { root.show() }
+		function close() { root.close() }
 	}
 
 	PanelWindow {
@@ -156,10 +118,9 @@ Scope {
 		Shortcut { sequence: "4"; enabled: root.opened; onActivated: root.runIndex(3) }
 		Shortcut { sequence: "5"; enabled: root.opened; onActivated: root.runIndex(4) }
 
-		// Dimmed viewport backdrop; click anywhere outside the band to close.
 		Rectangle {
 			anchors.fill: parent
-			color: Qt.alpha(Colors.background, 0.56 * root.reveal)
+			color: Qt.alpha(Colors.background, 0.48 * root.reveal)
 
 			MouseArea {
 				anchors.fill: parent
@@ -167,131 +128,69 @@ Scope {
 			}
 		}
 
-		// Opening hairline that expands across the horizon before the band opens.
+		// Compact centered matte card — no full width, no outer border.
 		Rectangle {
+			id: card
+
 			anchors.centerIn: parent
-			width: parent.width * root.lineProgress
-			height: 1
-			color: Qt.alpha(Colors.accent, 0.65 * (1 - root.bandProgress))
-			visible: opacity > 0
-		}
+			width: Math.min(720, parent.width - 64)
+			height: 152
+			radius: 10
+			color: UiPrefs.surface
+			opacity: root.reveal
 
-		// Full-width frosted horizon band.
-		Rectangle {
-			id: band
+			transform: Translate {
+				y: (1 - root.reveal) * 14
+			}
 
-			anchors.verticalCenter: parent.verticalCenter
-			anchors.left: parent.left
-			anchors.right: parent.right
-			height: root.bandHeight * root.bandProgress
-			color: Qt.alpha(Colors.color0, 0.62)
-			clip: true
-
-			// Swallow clicks inside the band.
 			MouseArea {
 				anchors.fill: parent
 			}
 
-			// Top hairline.
-			Rectangle {
-				anchors.top: parent.top
-				anchors.left: parent.left
-				anchors.right: parent.right
-				height: 1
-				color: Qt.alpha(Colors.foreground, 0.14)
-			}
+			Column {
+				anchors {
+					fill: parent
+					margins: 20
+				}
+				spacing: 14
 
-			// Bottom hairline.
-			Rectangle {
-				anchors.bottom: parent.bottom
-				anchors.left: parent.left
-				anchors.right: parent.right
-				height: 1
-				color: Qt.alpha(Colors.foreground, 0.14)
-			}
-
-			// Fixed-height inner editorial strip so the growing band clips cleanly.
-			Item {
-				anchors.horizontalCenter: parent.horizontalCenter
-				anchors.verticalCenter: parent.verticalCenter
-				width: Math.min(root.innerWidth, parent.width - 64)
-				height: root.bandHeight
-				opacity: root.contentOpacity
-
-				// Micro-header row.
 				Item {
-					id: header
+					width: parent.width
+					height: 20
 
-					anchors {
-						top: parent.top
-						left: parent.left
-						right: parent.right
-					}
-					height: 44
-
-					Rectangle {
-						id: brandMark
-
+					Text {
 						anchors.left: parent.left
 						anchors.verticalCenter: parent.verticalCenter
-						width: 6
-						height: 6
-						color: Colors.accent
-					}
-
-					Text {
-						anchors {
-							left: brandMark.right
-							leftMargin: 8
-							verticalCenter: brandMark.verticalCenter
-						}
-						text: "POWER"
-						color: Colors.accent
-						font.family: "CaskaydiaCove Nerd Font Mono"
-						font.pixelSize: 11
+						text: "Power"
+						color: Colors.foreground
+						font.family: UiPrefs.displayFont
+						font.pixelSize: 15
 						font.weight: Font.DemiBold
-						font.letterSpacing: 2.2
 					}
 
 					Text {
-						anchors {
-							right: parent.right
-							verticalCenter: parent.verticalCenter
-						}
-						text: "←→ / hl move   1–5 pick   ⏎ run   esc close"
-						color: Qt.alpha(Colors.foreground, 0.42)
-						font.family: "CaskaydiaCove Nerd Font Mono"
-						font.pixelSize: 10
-						font.weight: Font.Medium
-						font.letterSpacing: 0.4
-					}
-
-					Rectangle {
-						anchors.bottom: parent.bottom
-						anchors.left: parent.left
 						anchors.right: parent.right
-						height: 1
-						color: Qt.alpha(Colors.foreground, 0.10)
+						anchors.verticalCenter: parent.verticalCenter
+						text: "1–5  ·  Arrows  ·  Enter  ·  Esc"
+						color: Qt.alpha(Colors.foreground, 0.42)
+						font.family: UiPrefs.font
+						font.pixelSize: 11
 					}
 				}
 
-				// Five hairline-divided action columns.
 				Row {
 					id: buttons
 
-					anchors {
-						top: header.bottom
-						bottom: parent.bottom
-						left: parent.left
-						right: parent.right
-					}
+					width: parent.width
+					height: parent.height - 34
+					spacing: 8
 
-					readonly property real colWidth: width / Math.max(1, root.actions.length)
+					readonly property real colWidth: (width - spacing * (root.actions.length - 1)) / Math.max(1, root.actions.length)
 
 					Repeater {
 						model: root.actions
 
-						delegate: Item {
+						delegate: Rectangle {
 							id: button
 
 							required property var modelData
@@ -303,90 +202,62 @@ Scope {
 
 							width: buttons.colWidth
 							height: buttons.height
+							radius: 8
+							color: button.selected
+								? Qt.alpha(button.tone, 0.16)
+								: UiPrefs.surfaceRaised
 
-							// Subtle wash on the active column only.
-							Rectangle {
-								anchors.fill: parent
-								color: button.selected
-									? Qt.alpha(button.tone, 0.11)
-									: "transparent"
-
-								Behavior on color {
-									ColorAnimation {
-										duration: 120
-										easing.type: Easing.OutCubic
-									}
+							Behavior on color {
+								ColorAnimation {
+									duration: UiPrefs.animDuration(110)
+									easing.type: Easing.OutCubic
 								}
 							}
 
-							// Left column divider.
 							Rectangle {
-								anchors.left: parent.left
-								anchors.top: parent.top
-								anchors.bottom: parent.bottom
-								width: 1
-								visible: button.index > 0
-								color: Qt.alpha(Colors.foreground, 0.10)
-							}
-
-							// Active bottom rail.
-							Rectangle {
-								anchors.bottom: parent.bottom
-								anchors.left: parent.left
-								anchors.right: parent.right
+								anchors {
+									bottom: parent.bottom
+									horizontalCenter: parent.horizontalCenter
+									bottomMargin: 8
+								}
+								width: button.selected ? 24 : 0
 								height: 2
+								radius: 1
 								color: button.tone
 								opacity: button.selected ? 1 : 0
 
-								Behavior on opacity {
+								Behavior on width {
 									NumberAnimation {
-										duration: 120
+										duration: UiPrefs.animDuration(120)
 										easing.type: Easing.OutCubic
 									}
 								}
 							}
 
-							// Top-left mono index key.
-							Text {
-								x: 20
-								y: 18
-								text: "0" + button.modelData.key
-								color: button.selected
-									? button.tone
-									: Qt.alpha(Colors.foreground, 0.34)
-								font.family: "CaskaydiaCove Nerd Font Mono"
-								font.pixelSize: 10
-								font.weight: Font.DemiBold
-								font.letterSpacing: 0.8
-							}
-
-							// Label + quiet detail.
 							Column {
-								x: 20
-								anchors.bottom: parent.bottom
-								anchors.bottomMargin: 24
-								width: parent.width - 40
-								spacing: 3
+								anchors.centerIn: parent
+								anchors.verticalCenterOffset: -2
+								spacing: 2
 
 								Text {
+									anchors.horizontalCenter: parent.horizontalCenter
 									text: button.modelData.label
 									color: button.destructive
-										? (button.selected ? Colors.error : Qt.alpha(Colors.error, 0.78))
-										: (button.selected ? Colors.foreground : Qt.alpha(Colors.foreground, 0.80))
+										? (button.selected ? Colors.error : Qt.alpha(Colors.error, 0.85))
+										: (button.selected ? Colors.foreground : Qt.alpha(Colors.foreground, 0.86))
 									textFormat: Text.PlainText
-									font.family: "CaskaydiaCove Nerd Font Propo"
-									font.pixelSize: 20
-									font.weight: button.selected ? Font.Bold : Font.Medium
+									font.family: UiPrefs.displayFont
+									font.pixelSize: 15
+									font.weight: button.selected ? Font.DemiBold : Font.Medium
 								}
 
 								Text {
+									anchors.horizontalCenter: parent.horizontalCenter
 									text: button.modelData.detail
-									color: Qt.alpha(Colors.foreground, button.selected ? 0.58 : 0.36)
+									color: Qt.alpha(Colors.foreground, button.selected ? 0.60 : 0.38)
 									textFormat: Text.PlainText
-									font.family: "CaskaydiaCove Nerd Font Mono"
-									font.pixelSize: 10
-									font.weight: Font.Medium
-									font.letterSpacing: 0.4
+									font.family: UiPrefs.font
+									font.pixelSize: 11
 								}
 							}
 

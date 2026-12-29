@@ -87,9 +87,12 @@ Scope {
 			revealAnimation.stop()
 			revealAnimation.from = root.reveal
 			revealAnimation.to = LifeHub.drawerOpen ? 1 : 0
-			revealAnimation.duration = LifeHub.drawerOpen ? 440 : 300
+			revealAnimation.duration = UiPrefs.animDuration(LifeHub.drawerOpen ? 360 : 220)
 			revealAnimation.easing.type = Easing.OutCubic
-			revealAnimation.start()
+			if (revealAnimation.duration === 0)
+				root.reveal = revealAnimation.to
+			else
+				revealAnimation.start()
 		}
 	}
 

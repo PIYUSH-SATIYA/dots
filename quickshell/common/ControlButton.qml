@@ -1,8 +1,7 @@
 import QtQuick
 import "../services"
 
-// Flat hairline quick-toggle cell for the control sidecar: no rounded pill box,
-// just an icon + optional uppercase mono micro-label and a 2px bottom accent rail.
+// Border-free tonal quick-toggle button for the control center.
 Item {
 	id: root
 
@@ -13,35 +12,18 @@ Item {
 
 	signal clicked()
 
-	implicitHeight: 54
+	implicitHeight: 58
 
 	Rectangle {
 		anchors.fill: parent
+		radius: 8
 		color: root.active
-			? Qt.alpha(root.activeColor, 0.11)
-			: (mouse.containsMouse ? Qt.alpha(Colors.foreground, 0.06) : "transparent")
+			? Qt.alpha(root.activeColor, 0.16)
+			: (mouse.containsMouse ? UiPrefs.surfaceHover : UiPrefs.surfaceRaised)
 
 		Behavior on color {
 			ColorAnimation {
-				duration: 120
-				easing.type: Easing.OutCubic
-			}
-		}
-	}
-
-	Rectangle {
-		anchors {
-			left: parent.left
-			right: parent.right
-			bottom: parent.bottom
-		}
-		height: 2
-		color: root.activeColor
-		opacity: root.active ? 1 : 0
-
-		Behavior on opacity {
-			NumberAnimation {
-				duration: 120
+				duration: UiPrefs.animDuration(110)
 				easing.type: Easing.OutCubic
 			}
 		}
@@ -49,14 +31,14 @@ Item {
 
 	Column {
 		anchors.centerIn: parent
-		spacing: 4
+		spacing: 3
 
 		Text {
 			anchors.horizontalCenter: parent.horizontalCenter
 			text: root.icon
-			color: root.active ? root.activeColor : Qt.alpha(Colors.foreground, 0.78)
-			font.family: "CaskaydiaCove Nerd Font Propo"
-			font.pixelSize: 17
+			color: root.active ? root.activeColor : Qt.alpha(Colors.foreground, 0.82)
+			font.family: UiPrefs.iconFont
+			font.pixelSize: 16
 			font.weight: Font.DemiBold
 		}
 
@@ -64,11 +46,10 @@ Item {
 			visible: root.label !== ""
 			anchors.horizontalCenter: parent.horizontalCenter
 			text: root.label
-			color: root.active ? root.activeColor : Qt.alpha(Colors.foreground, 0.44)
-			font.family: "CaskaydiaCove Nerd Font Mono"
-			font.pixelSize: 9
-			font.weight: Font.DemiBold
-			font.letterSpacing: 1.0
+			color: root.active ? root.activeColor : Qt.alpha(Colors.foreground, 0.50)
+			font.family: UiPrefs.font
+			font.pixelSize: 10
+			font.weight: Font.Medium
 		}
 	}
 

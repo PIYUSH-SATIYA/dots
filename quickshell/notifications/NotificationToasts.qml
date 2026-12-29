@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import "../services"
 
-// Sharp flat frosted notification banners stacked top-right beneath the bar.
+// Calm matte notification banners positioned cleanly beneath the bar.
 PanelWindow {
 	id: window
 
@@ -13,10 +13,10 @@ PanelWindow {
 		right: true
 	}
 	margins {
-		top: 38
-		right: 12
+		top: 10
+		right: 10
 	}
-	implicitWidth: 384
+	implicitWidth: 380
 	implicitHeight: toastColumn.implicitHeight + 8
 	exclusiveZone: 0
 	focusable: false
@@ -33,7 +33,7 @@ PanelWindow {
 			right: parent.right
 			top: parent.top
 		}
-		spacing: 6
+		spacing: 8
 
 		Repeater {
 			model: NotificationHub.toasts

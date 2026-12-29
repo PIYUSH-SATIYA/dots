@@ -7,16 +7,16 @@ import Quickshell.Wayland
 import "../common"
 import "../services"
 
-// Editorial control & notification sidecar anchored flush beneath the top-right
-// edge of the bar. Single frosted surface divided by crisp 1px hairlines — no
-// nested rounded cards or pill containers.
+// Calm matte control & notification sidecar anchored FLUSH beneath the bar
+// (top margin 0 because the bar already reserves 28px via exclusiveZone).
+// Includes a reactive Motion/Animations toggle (auto-off in battery saver).
 Scope {
 	id: root
 
 	property real reveal: 0
 
-	readonly property int panelWidth: 396
-	readonly property real slideOffset: (1 - root.reveal) * root.panelWidth
+	readonly property int panelWidth: 392
+	readonly property real slideOffset: (1 - root.reveal) * 28
 
 	function volumeIcon(value) {
 		if (value <= 0) return "󰕿"
@@ -36,7 +36,6 @@ Scope {
 
 		target: root
 		property: "reveal"
-		duration: 240
 		easing.type: Easing.OutCubic
 	}
 
@@ -45,9 +44,14 @@ Scope {
 
 		function onCenterOpenChanged() {
 			revealAnim.stop()
+			const dur = UiPrefs.animDuration(NotificationHub.centerOpen ? 190 : 130)
+			if (dur === 0) {
+				root.reveal = NotificationHub.centerOpen ? 1 : 0
+				return
+			}
 			revealAnim.from = root.reveal
 			revealAnim.to = NotificationHub.centerOpen ? 1 : 0
-			revealAnim.duration = NotificationHub.centerOpen ? 240 : 180
+			revealAnim.duration = dur
 			revealAnim.start()
 		}
 	}
@@ -118,8 +122,9 @@ Scope {
 			bottom: true
 			right: true
 		}
+		// Bar already owns the top 28px via exclusiveZone: 0 sits 100% flush.
 		margins {
-			top: 28
+			top: 0
 			right: 0
 		}
 		implicitWidth: root.panelWidth
@@ -137,26 +142,15 @@ Scope {
 			onActivated: NotificationHub.centerOpen = false
 		}
 
-		// Sliding frosted architectural sidecar flush with the right edge & bar.
 		Rectangle {
 			id: sheet
 
-			x: root.slideOffset
-			y: 0
-			width: root.panelWidth
-			height: parent.height
-			color: Qt.alpha(Colors.color0, 0.60)
-			opacity: Math.max(0, Math.min(1, root.reveal * 1.4))
+			anchors.fill: parent
+			color: UiPrefs.surface
+			opacity: root.reveal
 
-			// Left hairline edge.
-			Rectangle {
-				anchors {
-					left: parent.left
-					top: parent.top
-					bottom: parent.bottom
-				}
-				width: 1
-				color: Qt.alpha(Colors.foreground, 0.14)
+			transform: Translate {
+				x: root.slideOffset
 			}
 
 			Column {
@@ -170,106 +164,69 @@ Scope {
 					width: parent.width
 					height: 48
 
-					Rectangle {
-						id: brandMark
-
-						x: 22
-						anchors.verticalCenter: parent.verticalCenter
-						width: 6
-						height: 6
-						color: Colors.accent
-					}
-
 					Text {
 						anchors {
-							left: brandMark.right
-							leftMargin: 8
-							verticalCenter: brandMark.verticalCenter
-						}
-						text: "CONTROL"
-						color: Colors.accent
-						font.family: "CaskaydiaCove Nerd Font Mono"
-						font.pixelSize: 10
-						font.weight: Font.DemiBold
-						font.letterSpacing: 2.2
-					}
-
-					Row {
-						anchors {
-							right: parent.right
-							rightMargin: 22
+							left: parent.left
+							leftMargin: 20
 							verticalCenter: parent.verticalCenter
 						}
-						spacing: 14
-
-						Text {
-							text: "ESC"
-							color: Qt.alpha(Colors.foreground, 0.30)
-							font.family: "CaskaydiaCove Nerd Font Mono"
-							font.pixelSize: 9
-							font.weight: Font.DemiBold
-							font.letterSpacing: 1.0
-							anchors.verticalCenter: parent.verticalCenter
-						}
-
-						Item {
-							width: 20
-							height: 20
-							anchors.verticalCenter: parent.verticalCenter
-
-							Text {
-								anchors.centerIn: parent
-								text: "×"
-								color: closeMouse.containsMouse ? Colors.error : Qt.alpha(Colors.foreground, 0.55)
-								font.family: "CaskaydiaCove Nerd Font Mono"
-								font.pixelSize: 16
-							}
-
-							MouseArea {
-								id: closeMouse
-
-								anchors.fill: parent
-								cursorShape: Qt.PointingHandCursor
-								hoverEnabled: true
-								onClicked: NotificationHub.centerOpen = false
-							}
-						}
+						text: "Control"
+						color: Colors.foreground
+						font.family: UiPrefs.displayFont
+						font.pixelSize: 15
+						font.weight: Font.DemiBold
 					}
 
-					Rectangle {
-						anchors.bottom: parent.bottom
-						anchors.left: parent.left
-						anchors.right: parent.right
-						height: 1
-						color: Qt.alpha(Colors.foreground, 0.10)
+					Item {
+						width: 24
+						height: 24
+						anchors {
+							right: parent.right
+							rightMargin: 16
+							verticalCenter: parent.verticalCenter
+						}
+
+						Text {
+							anchors.centerIn: parent
+							text: "×"
+							color: closeMouse.containsMouse ? Colors.error : Qt.alpha(Colors.foreground, 0.55)
+							font.family: UiPrefs.font
+							font.pixelSize: 18
+						}
+
+						MouseArea {
+							id: closeMouse
+
+							anchors.fill: parent
+							cursorShape: Qt.PointingHandCursor
+							hoverEnabled: true
+							onClicked: NotificationHub.centerOpen = false
+						}
 					}
 				}
 
-				// ── Quick toggles (hairline 4-column strip) ─────────────────
+				// ── Quick toggles (border-free tonal grid) ──────────────────
 				Row {
 					id: quickRow
 
-					width: parent.width
-					height: 62
-					spacing: 0
+					anchors.horizontalCenter: parent.horizontalCenter
+					width: parent.width - 32
+					height: 58
+					spacing: 6
+
+					readonly property real btnW: (width - spacing * 4) / 5
 
 					ControlButton {
-						width: quickRow.width / 4
+						width: quickRow.btnW
 						height: quickRow.height
 						icon: "󰤨"
-						label: "WI-FI"
+						label: "Wi-Fi"
 						active: Stats.wifiConnected
 						onClicked: Quickshell.execDetached(["foot", "--app-id", "floating_impala", "impala"])
 					}
 
-					Rectangle {
-						width: 1
-						height: quickRow.height
-						color: Qt.alpha(Colors.foreground, 0.08)
-					}
-
 					ControlButton {
-						width: quickRow.width / 4 - 1
+						width: quickRow.btnW
 						height: quickRow.height
 						icon: "󰂯"
 						label: "BT"
@@ -277,40 +234,33 @@ Scope {
 						onClicked: Quickshell.execDetached(["foot", "--app-id", "floating_bluetui", "bluetui"])
 					}
 
-					Rectangle {
-						width: 1
-						height: quickRow.height
-						color: Qt.alpha(Colors.foreground, 0.08)
-					}
-
 					ControlButton {
-						width: quickRow.width / 4 - 1
+						width: quickRow.btnW
 						height: quickRow.height
 						icon: "󰏘"
-						label: "PICK"
+						label: "Pick"
 						onClicked: Quickshell.execDetached(["hyprpicker", "-a", "-n"])
 					}
 
-					Rectangle {
-						width: 1
-						height: quickRow.height
-						color: Qt.alpha(Colors.foreground, 0.08)
-					}
-
 					ControlButton {
-						width: quickRow.width / 4 - 1
+						width: quickRow.btnW
 						height: quickRow.height
 						icon: NotificationHub.dnd ? "󰂛" : "󰂚"
 						label: "DND"
 						active: NotificationHub.dnd
 						onClicked: NotificationHub.toggleDnd()
 					}
-				}
 
-				Rectangle {
-					width: parent.width
-					height: 1
-					color: Qt.alpha(Colors.foreground, 0.10)
+					ControlButton {
+						width: quickRow.btnW
+						height: quickRow.height
+						icon: UiPrefs.animationsEnabled ? "󰓅" : "󰌪"
+						label: UiPrefs.animationMode === "auto"
+							? (UiPrefs.powerSaver ? "Off*" : "Auto")
+							: (UiPrefs.animationMode === "on" ? "On" : "Off")
+						active: UiPrefs.animationsEnabled
+						onClicked: UiPrefs.cycleAnimationMode()
+					}
 				}
 
 				// ── Levels (volume & brightness) ────────────────────────────
@@ -318,23 +268,23 @@ Scope {
 					id: levels
 
 					width: parent.width
-					topPadding: 14
-					bottomPadding: 14
-					spacing: 12
+					topPadding: 16
+					bottomPadding: 12
+					spacing: 10
 
 					Item {
 						width: levels.width
-						height: 22
+						height: 24
 
 						Text {
 							id: volIcon
 
-							x: 22
+							x: 20
 							width: 22
 							anchors.verticalCenter: parent.verticalCenter
 							text: Stats.muted ? "󰝟" : root.volumeIcon(Stats.volume)
-							color: Stats.muted ? Colors.muted : Qt.alpha(Colors.foreground, 0.78)
-							font.family: "CaskaydiaCove Nerd Font Propo"
+							color: Stats.muted ? Colors.muted : Qt.alpha(Colors.foreground, 0.80)
+							font.family: UiPrefs.iconFont
 							font.pixelSize: 15
 
 							MouseArea {
@@ -344,28 +294,11 @@ Scope {
 							}
 						}
 
-						Text {
-							id: volLabel
-
-							anchors {
-								left: volIcon.right
-								leftMargin: 6
-								verticalCenter: parent.verticalCenter
-							}
-							width: 32
-							text: "VOL"
-							color: Qt.alpha(Colors.foreground, 0.42)
-							font.family: "CaskaydiaCove Nerd Font Mono"
-							font.pixelSize: 9
-							font.weight: Font.DemiBold
-							font.letterSpacing: 1.0
-						}
-
 						ControlSlider {
 							id: volumeSlider
 
 							anchors {
-								left: volLabel.right
+								left: volIcon.right
 								right: volPct.left
 								leftMargin: 10
 								rightMargin: 12
@@ -388,57 +321,40 @@ Scope {
 
 							anchors {
 								right: parent.right
-								rightMargin: 22
+								rightMargin: 20
 								verticalCenter: parent.verticalCenter
 							}
 							width: 38
 							horizontalAlignment: Text.AlignRight
 							text: Math.round(volumeSlider.displayValue) + "%"
-							color: Stats.muted ? Colors.muted : Colors.foreground
-							font.family: "CaskaydiaCove Nerd Font Mono"
-							font.pixelSize: 10
-							font.weight: Font.DemiBold
+							color: Stats.muted ? Colors.muted : Qt.alpha(Colors.foreground, 0.86)
+							font.family: UiPrefs.font
+							font.pixelSize: 11
+							font.weight: Font.Medium
 						}
 					}
 
 					Item {
 						width: levels.width
-						height: 22
+						height: 24
 
 						Text {
 							id: briIcon
 
-							x: 22
+							x: 20
 							width: 22
 							anchors.verticalCenter: parent.verticalCenter
 							text: root.brightnessIcon(brightnessSlider.displayValue)
-							color: Qt.alpha(Colors.foreground, 0.78)
-							font.family: "CaskaydiaCove Nerd Font Propo"
+							color: Qt.alpha(Colors.foreground, 0.80)
+							font.family: UiPrefs.iconFont
 							font.pixelSize: 15
-						}
-
-						Text {
-							id: briLabel
-
-							anchors {
-								left: briIcon.right
-								leftMargin: 6
-								verticalCenter: parent.verticalCenter
-							}
-							width: 32
-							text: "BRI"
-							color: Qt.alpha(Colors.foreground, 0.42)
-							font.family: "CaskaydiaCove Nerd Font Mono"
-							font.pixelSize: 9
-							font.weight: Font.DemiBold
-							font.letterSpacing: 1.0
 						}
 
 						ControlSlider {
 							id: brightnessSlider
 
 							anchors {
-								left: briLabel.right
+								left: briIcon.right
 								right: briPct.left
 								leftMargin: 10
 								rightMargin: 12
@@ -461,24 +377,18 @@ Scope {
 
 							anchors {
 								right: parent.right
-								rightMargin: 22
+								rightMargin: 20
 								verticalCenter: parent.verticalCenter
 							}
 							width: 38
 							horizontalAlignment: Text.AlignRight
 							text: Math.round(brightnessSlider.displayValue) + "%"
-							color: Colors.foreground
-							font.family: "CaskaydiaCove Nerd Font Mono"
-							font.pixelSize: 10
-							font.weight: Font.DemiBold
+							color: Qt.alpha(Colors.foreground, 0.86)
+							font.family: UiPrefs.font
+							font.pixelSize: 11
+							font.weight: Font.Medium
 						}
 					}
-				}
-
-				Rectangle {
-					width: parent.width
-					height: 1
-					color: Qt.alpha(Colors.foreground, 0.10)
 				}
 
 				// ── Media ───────────────────────────────────────────────────
@@ -488,55 +398,54 @@ Scope {
 					width: parent.width
 				}
 
-				// ── Notifications section header ────────────────────────────
+				// ── Notifications header ────────────────────────────────────
 				Item {
 					id: notifHeader
 
 					width: parent.width
-					height: 38
+					height: 36
 
 					Text {
-						x: 22
-						anchors.verticalCenter: parent.verticalCenter
-						text: "NOTIFICATIONS"
-						color: Qt.alpha(Colors.foreground, 0.44)
-						font.family: "CaskaydiaCove Nerd Font Mono"
-						font.pixelSize: 10
+						anchors {
+							left: parent.left
+							leftMargin: 20
+							verticalCenter: parent.verticalCenter
+						}
+						text: "Notifications"
+						color: Qt.alpha(Colors.foreground, 0.56)
+						font.family: UiPrefs.font
+						font.pixelSize: 11
 						font.weight: Font.DemiBold
-						font.letterSpacing: 1.8
 					}
 
 					Text {
 						anchors {
 							right: parent.right
-							rightMargin: 22
+							rightMargin: 20
 							verticalCenter: parent.verticalCenter
 						}
+						visible: NotificationHub.count > 0
 						text: String(NotificationHub.count)
-						color: NotificationHub.count > 0 ? Colors.accent : Qt.alpha(Colors.foreground, 0.34)
-						font.family: "CaskaydiaCove Nerd Font Mono"
-						font.pixelSize: 10
+						color: Colors.accent
+						font.family: UiPrefs.font
+						font.pixelSize: 11
 						font.weight: Font.DemiBold
-					}
-
-					Rectangle {
-						anchors.bottom: parent.bottom
-						anchors.left: parent.left
-						anchors.right: parent.right
-						height: 1
-						color: Qt.alpha(Colors.foreground, 0.08)
 					}
 				}
 
 				// ── Notification feed ───────────────────────────────────────
 				Item {
 					width: parent.width
-					height: Math.max(0, parent.height - header.height - quickRow.height - 1 - levels.height - 1 - media.height - notifHeader.height - footer.height)
+					height: Math.max(0, parent.height - header.height - quickRow.height - levels.height - media.height - notifHeader.height - footer.height)
 
 					ListView {
-						anchors.fill: parent
+						anchors {
+							fill: parent
+							leftMargin: 16
+							rightMargin: 16
+						}
 						model: NotificationHub.history.slice()
-						spacing: 0
+						spacing: 8
 						clip: true
 						boundsBehavior: Flickable.StopAtBounds
 
@@ -551,11 +460,10 @@ Scope {
 					Text {
 						anchors.centerIn: parent
 						visible: NotificationHub.count === 0
-						text: "all clear"
-						color: Qt.alpha(Colors.foreground, 0.34)
-						font.family: "CaskaydiaCove Nerd Font Mono"
-						font.pixelSize: 11
-						font.letterSpacing: 0.6
+						text: "No notifications"
+						color: Qt.alpha(Colors.foreground, 0.36)
+						font.family: UiPrefs.font
+						font.pixelSize: 12
 					}
 				}
 
@@ -564,38 +472,33 @@ Scope {
 					id: footer
 
 					width: parent.width
-					height: 46
-
-					Rectangle {
-						anchors.top: parent.top
-						anchors.left: parent.left
-						anchors.right: parent.right
-						height: 1
-						color: Qt.alpha(Colors.foreground, 0.12)
-					}
+					height: 56
 
 					Row {
-						anchors.fill: parent
+						anchors {
+							fill: parent
+							leftMargin: 16
+							rightMargin: 16
+							topMargin: 10
+							bottomMargin: 12
+						}
+						spacing: 8
 
-						Item {
-							width: footer.width / 2
-							height: footer.height
-
-							Rectangle {
-								anchors.fill: parent
-								color: dndMouse.containsMouse
-									? Qt.alpha(Colors.accent, 0.12)
-									: "transparent"
-							}
+						Rectangle {
+							width: (parent.width - 8) / 2
+							height: parent.height
+							radius: 8
+							color: NotificationHub.dnd
+								? UiPrefs.surfaceSelected
+								: (dndMouse.containsMouse ? UiPrefs.surfaceHover : UiPrefs.surfaceRaised)
 
 							Text {
 								anchors.centerIn: parent
-								text: NotificationHub.dnd ? "DND · ON" : "DND · OFF"
-								color: NotificationHub.dnd ? Colors.accent : Qt.alpha(Colors.foreground, 0.72)
-								font.family: "CaskaydiaCove Nerd Font Mono"
-								font.pixelSize: 10
-								font.weight: Font.DemiBold
-								font.letterSpacing: 1.2
+								text: NotificationHub.dnd ? "DND On" : "DND Off"
+								color: NotificationHub.dnd ? Colors.accent : Colors.foreground
+								font.family: UiPrefs.font
+								font.pixelSize: 12
+								font.weight: Font.Medium
 							}
 
 							MouseArea {
@@ -609,30 +512,20 @@ Scope {
 						}
 
 						Rectangle {
-							width: 1
-							height: footer.height
-							color: Qt.alpha(Colors.foreground, 0.10)
-						}
-
-						Item {
-							width: footer.width / 2 - 1
-							height: footer.height
-
-							Rectangle {
-								anchors.fill: parent
-								color: clearMouse.containsMouse
-									? Qt.alpha(Colors.error, 0.14)
-									: "transparent"
-							}
+							width: (parent.width - 8) / 2
+							height: parent.height
+							radius: 8
+							color: clearMouse.containsMouse
+								? Qt.alpha(Colors.error, 0.16)
+								: UiPrefs.surfaceRaised
 
 							Text {
 								anchors.centerIn: parent
-								text: "CLEAR ALL"
-								color: clearMouse.containsMouse ? Colors.error : Qt.alpha(Colors.foreground, 0.72)
-								font.family: "CaskaydiaCove Nerd Font Mono"
-								font.pixelSize: 10
-								font.weight: Font.DemiBold
-								font.letterSpacing: 1.2
+								text: "Clear all"
+								color: clearMouse.containsMouse ? Colors.error : Colors.foreground
+								font.family: UiPrefs.font
+								font.pixelSize: 12
+								font.weight: Font.Medium
 							}
 
 							MouseArea {
@@ -653,28 +546,11 @@ Scope {
 	IpcHandler {
 		target: "notifications"
 
-		function toggleCenter() {
-			NotificationHub.toggleCenter()
-		}
-
-		function openCenter() {
-			NotificationHub.centerOpen = true
-		}
-
-		function closeCenter() {
-			NotificationHub.centerOpen = false
-		}
-
-		function toggleDnd() {
-			NotificationHub.toggleDnd()
-		}
-
-		function closeOldest() {
-			NotificationHub.closeOldest()
-		}
-
-		function clearAll() {
-			NotificationHub.clearAll()
-		}
+		function toggleCenter() { NotificationHub.toggleCenter() }
+		function openCenter() { NotificationHub.centerOpen = true }
+		function closeCenter() { NotificationHub.centerOpen = false }
+		function toggleDnd() { NotificationHub.toggleDnd() }
+		function closeOldest() { NotificationHub.closeOldest() }
+		function clearAll() { NotificationHub.clearAll() }
 	}
 }

@@ -1,8 +1,7 @@
 import QtQuick
 import "../../services"
 
-// Four-column unicode symbol grid: hairline cells with a soft wash and bottom
-// accent rail instead of harsh inverse white squares.
+// Border-free four-column symbol grid using soft tonal selection.
 GridView {
 	id: grid
 
@@ -29,29 +28,18 @@ GridView {
 
 		Rectangle {
 			anchors.fill: parent
+			anchors.margins: 4
+			radius: 8
 			color: symbolCell.selected
-				? Qt.alpha(Colors.accent, 0.14)
-				: (symbolMouse.containsMouse ? Qt.alpha(Colors.foreground, 0.06) : "transparent")
-			border.width: 1
-			border.color: Qt.alpha(Colors.foreground, 0.06)
-		}
-
-		Rectangle {
-			anchors {
-				left: parent.left
-				right: parent.right
-				bottom: parent.bottom
-			}
-			height: 2
-			color: Colors.accent
-			opacity: symbolCell.selected ? 1 : 0
+				? UiPrefs.surfaceSelected
+				: (symbolMouse.containsMouse ? UiPrefs.surfaceHover : "transparent")
 		}
 
 		Text {
 			anchors.centerIn: parent
 			text: symbolCell.modelData.glyph || ""
 			color: symbolCell.selected ? Colors.accent : Colors.foreground
-			font.family: Tui.font
+			font.family: UiPrefs.iconFont
 			font.pixelSize: 28
 		}
 
