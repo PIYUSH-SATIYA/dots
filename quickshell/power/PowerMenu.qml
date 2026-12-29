@@ -150,7 +150,7 @@ Scope {
 
 		Rectangle {
 			anchors.fill: parent
-			color: Qt.alpha(Colors.background, 0.56 * root.reveal)
+			color: Qt.alpha(Colors.background, 0.12 * root.reveal)
 
 			MouseArea {
 				anchors.fill: parent

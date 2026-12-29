@@ -116,7 +116,7 @@ hl.config({
 	decoration = {
 		blur = {
 			enabled = true,
-			size = 3,
+			size = 6,
 			xray = false,
 			special = true,
 			popups = true,

@@ -16,14 +16,15 @@ hl.layer_rule({
 	dim_around = false,
 })
 
--- Quickshell menus use calm matte surfaces (no xray, no heavy compositor blur)
--- for crisp readability and smooth low-cost animations.
+-- Quickshell menus use translucent frosted glass (no xray) with crisp
+-- readability over a smooth compositor blur.
 
 hl.layer_rule({
 	match = {
 		namespace = "^quickshell-(notifications|notification-center|overview|power|osd|launcher)$",
 	},
-	blur = false,
+	blur = true,
+	ignore_alpha = 0.2,
 	xray = false,
 })
 

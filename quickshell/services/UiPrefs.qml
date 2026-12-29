@@ -29,14 +29,15 @@ Singleton {
 	readonly property string iconFont: "CaskaydiaCove Nerd Font Propo"
 	readonly property string monoFont: "CaskaydiaCove Nerd Font Mono"
 
-	// Solid calm matte surface tokens — zero ghosting, zero xray noise,
-	// minimal compositor cost, no border boxes needed for hierarchy.
-	readonly property color surface: Colors.color0
-	readonly property color surfaceDeep: Colors.background
-	readonly property color surfaceRaised: Qt.alpha(Colors.foreground, 0.06)
-	readonly property color surfaceHover: Qt.alpha(Colors.foreground, 0.10)
-	readonly property color surfaceSelected: Qt.alpha(Colors.accent, 0.17)
-	readonly property color backdrop: Qt.alpha(Colors.background, 0.52)
+	// Frosted glass surface tokens — translucent enough to feel light while
+	// pairing with Hyprland blur (size 6, passes 3, xray false) so contents
+	// stay crisp and legible without explicit border boxes.
+	readonly property color surface: Qt.alpha(Colors.color0, 0.62)
+	readonly property color surfaceDeep: Qt.alpha(Colors.background, 0.68)
+	readonly property color surfaceRaised: Qt.alpha(Colors.foreground, 0.08)
+	readonly property color surfaceHover: Qt.alpha(Colors.foreground, 0.12)
+	readonly property color surfaceSelected: Qt.alpha(Colors.accent, 0.19)
+	readonly property color backdrop: Qt.alpha(Colors.background, 0.12)
 
 	readonly property string prefsPath: Quickshell.env("HOME") + "/.local/state/quickshell/ui-prefs.json"
 
