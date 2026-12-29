@@ -39,7 +39,7 @@ GridView {
 			anchors.centerIn: parent
 			text: symbolCell.modelData.glyph || ""
 			color: symbolCell.selected ? Colors.accent : Colors.foreground
-			font.family: UiPrefs.iconFont
+			font.family: symbolCell.modelData && symbolCell.modelData.isEmoji ? "Noto Color Emoji" : UiPrefs.iconFont
 			font.pixelSize: 28
 		}
 

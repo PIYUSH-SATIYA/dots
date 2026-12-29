@@ -15,6 +15,7 @@ Item {
 	signal focusRequested()
 
 	readonly property string dataScript: Quickshell.env("HOME") + "/.config/quickshell/scripts/launcher-data.py"
+	readonly property string fzfScript: Quickshell.env("HOME") + "/.config/quickshell/scripts/launcher-fzf.py"
 	readonly property string clipboardEditScript: Quickshell.env("HOME") + "/.config/quickshell/scripts/clipboard-edit.sh"
 
 	LauncherModel {
@@ -54,6 +55,11 @@ Item {
 	property int querySerial: 0
 	property bool queryBusy: false
 	property bool queryPending: false
+	property int fzfSerial: 0
+	property bool fzfBusy: false
+	property bool fzfPending: false
+
+	readonly property bool fzfMode: !root.remoteMode && !root.specialMode
 
 	function requestFocus() {
 		root.focusRequested()
@@ -66,6 +72,7 @@ Item {
 	function toggleWallpaperScope() {
 		root.wallpaperScope = root.wallpaperScope === "theme" ? "all" : "theme"
 		root.selected = 0
+		root.scheduleFzf()
 	}
 
 	function close() {
@@ -254,6 +261,58 @@ Item {
 		root.message = ""
 	}
 
+	function scheduleFzf() {
+		if (!LauncherHub.open || !root.fzfMode) {
+			root.clearFzf()
+			return
+		}
+
+		if (root.effectiveQuery.trim())
+			fzfTimer.restart()
+		else
+			root.clearFzf()
+	}
+
+	function startFzf() {
+		const q = root.effectiveQuery.trim()
+		if (!root.fzfMode || !q) {
+			root.fzfPending = false
+			return
+		}
+
+		const scope = root.effectiveMode === "wallpapers"
+			? (root.wallpaperScope === "all" || !root.wallpaperTheme ? "all" : root.wallpaperTheme)
+			: ""
+
+		root.fzfBusy = true
+		root.fzfPending = false
+		fzfProcess.serial = root.fzfSerial
+		fzfProcess.requestMode = root.effectiveMode
+		fzfProcess.requestQuery = q
+		fzfProcess.requestScope = scope
+		fzfProcess.requestKey = model.currentFzfKey()
+		fzfProcess.running = true
+	}
+
+	function requestFzf() {
+		root.fzfSerial += 1
+
+		if (root.fzfBusy || fzfProcess.running) {
+			root.fzfPending = true
+			return
+		}
+
+		root.startFzf()
+	}
+
+	function clearFzf() {
+		root.fzfSerial += 1
+		root.fzfPending = false
+		fzfTimer.stop()
+		model.fzfIndices = null
+		model.fzfKey = ""
+	}
+
 	Component.onCompleted: {
 		if (LauncherHub.open) {
 			root.refreshCatalog()
@@ -267,6 +326,7 @@ Item {
 		function onOpenChanged() {
 			if (!LauncherHub.open) {
 				root.clearRemote()
+				root.clearFzf()
 				clipboard.reset()
 				return
 			}
@@ -277,6 +337,7 @@ Item {
 			clipboard.clearNotice()
 			root.refreshCatalog()
 			root.scheduleRemote()
+			root.scheduleFzf()
 			root.syncClipboard()
 			root.refreshClipboardPreview()
 			Qt.callLater(root.requestFocus)
@@ -290,6 +351,7 @@ Item {
 			root.remoteItems = []
 			clipboard.clearNotice()
 			root.scheduleRemote()
+			root.scheduleFzf()
 			root.syncClipboard()
 			root.refreshClipboardPreview()
 			Qt.callLater(root.requestFocus)
@@ -309,6 +371,7 @@ Item {
 			root.remoteItems = []
 			clipboard.clearNotice()
 			root.scheduleRemote()
+			root.scheduleFzf()
 			root.syncClipboard()
 			root.refreshClipboardPreview()
 			Qt.callLater(root.requestFocus)
@@ -317,6 +380,7 @@ Item {
 		function onEffectiveQueryChanged() {
 			root.selected = 0
 			root.scheduleRemote()
+			root.scheduleFzf()
 		}
 
 		function onSelectedItemChanged() {
@@ -339,6 +403,61 @@ Item {
 		}
 	}
 
+	Timer {
+		id: fzfTimer
+
+		interval: 45
+		onTriggered: {
+			if (LauncherHub.open && root.fzfMode && root.effectiveQuery.trim())
+				root.requestFzf()
+		}
+	}
+
+	Process {
+		id: fzfProcess
+
+		property int serial: 0
+		property string requestMode: "apps"
+		property string requestQuery: ""
+		property string requestScope: ""
+		property string requestKey: ""
+
+		command: ["python3", root.fzfScript, fzfProcess.requestMode, fzfProcess.requestQuery, fzfProcess.requestScope]
+
+		stdout: StdioCollector {
+			onStreamFinished: {
+				if (fzfProcess.serial !== root.fzfSerial)
+					return
+
+				const text = this.text.trim()
+				if (!text) {
+					model.fzfIndices = []
+					model.fzfKey = fzfProcess.requestKey
+					return
+				}
+
+				try {
+					const data = JSON.parse(text)
+					model.fzfIndices = Array.isArray(data) ? data : []
+					model.fzfKey = fzfProcess.requestKey
+				} catch (error) {
+					model.fzfIndices = null
+					model.fzfKey = ""
+				}
+			}
+		}
+
+		onExited: {
+			root.fzfBusy = false
+
+			if (root.fzfPending || fzfProcess.serial !== root.fzfSerial) {
+				root.fzfPending = false
+				if (LauncherHub.open && root.fzfMode && root.effectiveQuery.trim())
+					root.startFzf()
+			}
+		}
+	}
+
 	Process {
 		id: catalogProcess
 
@@ -358,6 +477,8 @@ Item {
 						root.catalog = data
 						root.catalogLoaded = true
 						root.message = ""
+						if (LauncherHub.open && root.fzfMode && root.effectiveQuery.trim())
+							root.scheduleFzf()
 					}
 				} catch (error) {
 					root.message = "Launcher data failed to load"

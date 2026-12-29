@@ -41,8 +41,8 @@ Item {
 				fillMode: Image.PreserveAspectCrop
 				asynchronous: true
 				cache: true
-				sourceSize.width: 900
-				sourceSize.height: 506
+				sourceSize.width: 1120
+				sourceSize.height: 630
 			}
 
 			Rectangle {
@@ -109,7 +109,7 @@ Item {
 			model: root.items
 			spacing: 10
 			clip: true
-			cacheBuffer: 0
+			cacheBuffer: 1600
 			boundsBehavior: Flickable.StopAtBounds
 
 			delegate: Item {
@@ -120,9 +120,12 @@ Item {
 
 				readonly property bool selected: root.controller !== null && index === root.controller.selected
 				readonly property bool current: !!(modelData && modelData.current)
-				readonly property string thumbSource: tile.modelData && tile.modelData.preview
-					? "file://" + tile.modelData.preview
-					: ""
+				readonly property string thumbSource: {
+					if (!tile.modelData)
+						return ""
+					const path = tile.modelData.thumb || tile.modelData.preview || ""
+					return String(path).startsWith("/") ? ("file://" + path) : ""
+				}
 
 				width: 148
 				height: filmstrip.height
@@ -146,8 +149,8 @@ Item {
 							fillMode: Image.PreserveAspectCrop
 							asynchronous: true
 							cache: true
-							sourceSize.width: 240
-							sourceSize.height: 120
+							sourceSize.width: 368
+							sourceSize.height: 224
 							opacity: tile.selected || tileMouse.containsMouse ? 1 : 0.72
 						}
 

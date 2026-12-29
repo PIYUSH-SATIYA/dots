@@ -525,8 +525,8 @@ PanelWindow {
 										anchors.horizontalCenter: parent.horizontalCenter
 										text: root.selectedItem && root.selectedItem.glyph ? root.selectedItem.glyph : ""
 										color: Colors.accent
-										font.family: UiPrefs.iconFont
-										font.pixelSize: 72
+										font.family: root.selectedItem && root.selectedItem.isEmoji ? "Noto Color Emoji" : UiPrefs.iconFont
+										font.pixelSize: 64
 									}
 
 									Text {
@@ -540,6 +540,20 @@ PanelWindow {
 										font.family: UiPrefs.displayFont
 										font.pixelSize: 13
 										font.weight: Font.DemiBold
+									}
+
+									Text {
+										anchors.horizontalCenter: parent.horizontalCenter
+										width: parent.width
+										horizontalAlignment: Text.AlignHCenter
+										visible: text !== ""
+										text: root.selectedItem ? (root.selectedItem.subtitle || "") : ""
+										color: Qt.alpha(Colors.foreground, 0.48)
+										wrapMode: Text.Wrap
+										maximumLineCount: 2
+										elide: Text.ElideRight
+										font.family: UiPrefs.font
+										font.pixelSize: 10
 									}
 
 									Text {

@@ -98,6 +98,18 @@ QtObject {
 	property int selected: 0
 	property bool catalogLoaded: false
 	property string message: ""
+	property var fzfIndices: null
+	property string fzfKey: ""
+
+	function currentFzfKey() {
+		const q = model.effectiveQuery.trim()
+		if (!q)
+			return ""
+		const scope = model.effectiveMode === "wallpapers"
+			? (model.wallpaperScope === "all" || !model.wallpaperTheme ? "all" : model.wallpaperTheme)
+			: ""
+		return model.effectiveMode + "\n" + scope + "\n" + q
+	}
 
 	function computeResults() {
 		const query = Utils.normalize(model.effectiveQuery.trim())
@@ -143,15 +155,41 @@ QtObject {
 			}]
 		}
 
+		const source = model.effectiveMode === "wallpapers"
+			? model.wallpaperItems
+			: (model.catalog[model.effectiveMode] || [])
+
+		if (!query) {
+			if (model.effectiveMode === "wallpapers") {
+				const scoped = model.wallpaperScope === "all" || !model.wallpaperTheme
+					? source
+					: source.filter(entry => entry.theme === model.wallpaperTheme)
+				return scoped
+			}
+			return source.slice(0, 100)
+		}
+
+		// Primary path: ranked integer indices returned by fzf.
+		if (Array.isArray(model.fzfIndices) && model.fzfKey === model.currentFzfKey()) {
+			const mapped = []
+			for (let i = 0; i < model.fzfIndices.length; i++) {
+				const entry = source[model.fzfIndices[i]]
+				if (entry)
+					mapped.push(entry)
+			}
+			return mapped
+		}
+
+		// Instant interim fallback while fzf finishes (~25 ms) so typing never
+		// flashes an empty list.
 		if (model.effectiveMode === "wallpapers") {
 			const scoped = model.wallpaperScope === "all" || !model.wallpaperTheme
-				? model.wallpaperItems
-				: model.wallpaperItems.filter(entry => entry.theme === model.wallpaperTheme)
-
+				? source
+				: source.filter(entry => entry.theme === model.wallpaperTheme)
 			return Utils.scoreItems(scoped, query)
 		}
 
-		return Utils.scoreItems(model.catalog[model.effectiveMode] || [], query)
+		return Utils.scoreItems(source, query)
 	}
 
 	function emptyText() {

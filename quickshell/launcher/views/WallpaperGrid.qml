@@ -16,9 +16,12 @@ Item {
 	readonly property var selectedItem: root.controller && root.controller.effectiveMode === "wallpapers"
 		? root.controller.selectedItem
 		: null
-	readonly property string heroSource: root.selectedItem && root.selectedItem.arg && String(root.selectedItem.arg).startsWith("/")
-		? "file://" + root.selectedItem.arg
-		: ""
+	readonly property string heroSource: {
+		if (!root.selectedItem)
+			return ""
+		const path = root.selectedItem.preview || root.selectedItem.arg || ""
+		return String(path).startsWith("/") ? ("file://" + path) : ""
+	}
 
 	function positionViewAtIndex(index, mode) {
 		filmstrip.positionViewAtIndex(index, mode)
@@ -44,8 +47,8 @@ Item {
 				fillMode: Image.PreserveAspectCrop
 				asynchronous: true
 				cache: true
-				sourceSize.width: 960
-				sourceSize.height: 540
+				sourceSize.width: 1120
+				sourceSize.height: 630
 			}
 
 			// Minimal quiet caption pill in bottom-left corner of the hero.
@@ -95,7 +98,7 @@ Item {
 			model: root.items
 			spacing: 10
 			clip: true
-			cacheBuffer: 0
+			cacheBuffer: 2400
 			boundsBehavior: Flickable.StopAtBounds
 
 			delegate: Item {
@@ -105,9 +108,12 @@ Item {
 				required property int index
 
 				readonly property bool selected: root.controller !== null && index === root.controller.selected
-				readonly property string thumbSource: tile.modelData && tile.modelData.arg && String(tile.modelData.arg).startsWith("/")
-					? "file://" + tile.modelData.arg
-					: ""
+				readonly property string thumbSource: {
+					if (!tile.modelData)
+						return ""
+					const path = tile.modelData.thumb || tile.modelData.arg || ""
+					return String(path).startsWith("/") ? ("file://" + path) : ""
+				}
 
 				width: 184
 				height: filmstrip.height
@@ -125,8 +131,8 @@ Item {
 						fillMode: Image.PreserveAspectCrop
 						asynchronous: true
 						cache: true
-						sourceSize.width: 240
-						sourceSize.height: 135
+						sourceSize.width: 368
+						sourceSize.height: 224
 						opacity: tile.selected || tileMouse.containsMouse ? 1 : 0.68
 					}
 				}
